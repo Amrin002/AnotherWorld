@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **`T-001`–`T-012`** & **`T-016`** `DONE` → Tinggal 1 tiket lagi (**`T-017`: Dungeon Ancient Depths Lantai 1–5 & Boss 1**) untuk menyelesaikan **MVP v0.1**!
+**Tahap Aktif Saat Ini:** 🎉 **Milestone 2 — MVP Playable v0.1 (`T-001`–`T-012`, `T-016`–`T-017`) SELESAI!** → Siap masuk ekspansi **`[v1.0]`** (`T-013` *Silverlake & Ironpeak*, `T-014` *Cooking & Crafting*, `T-015` *Animal Raising & Housing*)!
 
 ---
 
@@ -284,7 +284,7 @@
 ---
 
 ### `T-017` — Dungeon *Ancient Depths* Lantai 1–5 & Boss 1 (🎯 Penutup MVP v0.1!) `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `dungeon_progress` & `dungeon_boss_cooldowns`, validasi lantai & checkpoint bersama, Boss Lantai 5 dengan cooldown 1 hari in-game / 60 menit (**2A**), peti harta, dan scene `AncientDepthsFloor.tscn`.
 * **Tujuan:** Menyelesaikan **Milestone 2 (MVP Playable v0.1)** — seluruh loop inti game dapat dimainkan berdua dari bertani hingga menaklukkan Boss pertama!
 * **Kriteria Selesai (Acceptance Criteria):**

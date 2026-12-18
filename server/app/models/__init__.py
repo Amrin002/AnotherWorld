@@ -2,6 +2,7 @@
 
 from app.models.account import Account
 from app.models.character import Character
+from app.models.dungeon import DungeonBossCooldown, DungeonProgress
 from app.models.economy import CurrencyTransaction
 from app.models.farm import FarmPlot
 from app.models.inventory import CharacterEquipment, InventoryItem, SharedStorageItem
@@ -12,6 +13,8 @@ __all__ = [
     "Character",
     "CharacterEquipment",
     "CurrencyTransaction",
+    "DungeonBossCooldown",
+    "DungeonProgress",
     "FarmPlot",
     "InventoryItem",
     "SharedStorageItem",

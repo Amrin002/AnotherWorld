@@ -49,4 +49,4 @@ func _on_enter_dungeon() -> void:
 		"change_region",
 		{"region": "ancient_depths", "spawn_x": 120.0, "spawn_y": 135.0}
 	)
-	region_label.text = "Menuju Ancient Depths..."
+	get_tree().change_scene_to_file("res://scenes/world/AncientDepthsFloor.tscn")
