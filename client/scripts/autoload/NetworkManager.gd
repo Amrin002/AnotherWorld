@@ -213,6 +213,26 @@ func send_player_move(pos: Vector2, facing: String, is_moving: bool) -> void:
 	})
 
 
+func send_battle_start(monster_codes: Array, region: String = "whispering_forest", floor: Variant = null) -> void:
+	var payload := {"monster_codes": monster_codes, "region": region}
+	if floor != null:
+		payload["floor"] = int(floor)
+	send_ws_event("battle_start", payload)
+
+
+func send_battle_join_assist() -> void:
+	send_ws_event("battle_join_assist", {})
+
+
+func send_battle_action(action: String, target_id: String = "", item_code: String = "") -> void:
+	var payload := {"action": action}
+	if not target_id.is_empty():
+		payload["target_id"] = target_id
+	if not item_code.is_empty():
+		payload["item_code"] = item_code
+	send_ws_event("battle_action", payload)
+
+
 func _open_socket() -> void:
 	_ws = WebSocketPeer.new()
 	_auth_sent = false
@@ -287,6 +307,14 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_partner_disconnected(payload)
 		"player_moved":
 			GameState.apply_partner_moved(payload)
+		"battle_started":
+			GameState.apply_battle_started(payload)
+		"partner_battle_invite":
+			GameState.apply_partner_battle_invite(payload)
+		"battle_turn_resolved":
+			GameState.apply_battle_turn_resolved(payload)
+		"battle_ended":
+			GameState.apply_battle_ended(payload)
 		"pong":
 			pass
 		"action_error":

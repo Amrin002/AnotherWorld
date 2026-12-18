@@ -8,6 +8,10 @@ signal partner_disconnected(partner_data: Dictionary)
 signal partner_moved(move_data: Dictionary)
 signal ws_status_changed(connected: bool, status_text: String)
 signal server_error_received(code: String, message: String)
+signal battle_started(battle_data: Dictionary)
+signal partner_battle_invite(invite_data: Dictionary)
+signal battle_turn_resolved(turn_data: Dictionary)
+signal battle_ended(ended_data: Dictionary)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -15,6 +19,7 @@ var active_world: Dictionary = {}
 var self_character: Dictionary = {}
 var partner_state: Dictionary = {"online": false}
 var world_clock: Dictionary = {}
+var active_battle: Dictionary = {}
 var is_ws_connected: bool = false
 
 
@@ -52,3 +57,23 @@ func apply_partner_moved(payload: Dictionary) -> void:
 	partner_state["online"] = true
 	partner_state.merge(payload, true)
 	partner_moved.emit(payload)
+
+
+func apply_battle_started(payload: Dictionary) -> void:
+	active_battle = payload.duplicate(true)
+	battle_started.emit(active_battle)
+
+
+func apply_partner_battle_invite(payload: Dictionary) -> void:
+	partner_battle_invite.emit(payload)
+
+
+func apply_battle_turn_resolved(payload: Dictionary) -> void:
+	if payload.has("battle"):
+		active_battle = payload["battle"].duplicate(true)
+	battle_turn_resolved.emit(payload)
+
+
+func apply_battle_ended(payload: Dictionary) -> void:
+	active_battle = {}
+	battle_ended.emit(payload)

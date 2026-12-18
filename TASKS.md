@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)** & **`T-007`–`T-009`** `DONE` → Siap lanjut ke **`T-010` (`BattleScene.tscn` & Pop-up "Gabung Bantu" di Godot 4)**!
+**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)** & **Fase 4 RPG Core (`T-007`–`T-010`)** `DONE` → Siap masuk **Fase 5 (`T-011`: Shared Farming Berbasis Timestamp UTC Offline)**!
 
 ---
 
@@ -165,7 +165,7 @@
 ---
 
 ### `T-010` — `BattleScene.tscn` & Pop-up "Gabung Bantu" di Godot 4 `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membangun tampilan pertarungan *turn-based* terpisah (`BattleScene.tscn`) di Godot 4 dengan 4 tombol aksi besar ramah *touchscreen* & desktop, bar HP party/monster, log damage/crit, animasi serangan ringan, serta pop-up `JoinBattleToast.tscn` untuk fitur **1C**.
 * **Tujuan:** Membuat pertarungan terasa seru, jelas dibaca di layar HP maupun PC, dan terhubung mulus dengan `combat_engine.py`.
 * **Kriteria Selesai (Acceptance Criteria):**
