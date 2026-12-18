@@ -1,13 +1,11 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3: Prototype** (`T-001` s/d `T-005` selesai; tinggal `T-006` untuk integrasi 2 pemain!)
+**Tahap Aktif Saat Ini:** **Fase 3: Prototype** selesai diimplementasikan (`T-001` s/d `T-006`, menunggu tes lokal di Windows) → Siap masuk **Fase 4: RPG Core (`T-007`)**!
 
 ---
 
-## Fase 3 — Prototype Tickets (Fokus Saat Ini)
-
-Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami dan diuji.
+## Fase 3 — Prototype Tickets (Selesai Diimplementasikan)
 
 ### `T-001` — Inisialisasi Kerangka Backend FastAPI & Koneksi PostgreSQL
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
@@ -83,19 +81,19 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 * **Tujuan:** Memastikan fondasi visual 2D pixel art, collision, dan kontrol dasar (Keyboard + siap Touch) bekerja mulus sebelum disambungkan ke jaringan.
 * **Kriteria Selesai (Acceptance Criteria):**
   * Karakter bisa digerakkan 4 arah (`WASD`/Arrow) dengan animasi idle & walk sederhana.
-  * Karakter tidak bisa menembus tembok/batas `TileMapLayer`.
+  * Karakter tidak bisa menembus tembok/batas peta.
   * `Camera2D` mengikuti karakter dengan mulus.
 * **Dependensi:** `TDD.md`.
 * **Langkah Implementasi:**
   1. Buat `client/project.godot` dan struktur folder `scenes/` & `scripts/`.
-  2. Buat `GreenvaleVillage.tscn` dengan placeholder tileset 16x16.
+  2. Buat `GreenvaleVillage.tscn` dengan tekstur 16x16 prosedural.
   3. Buat `Player.tscn` (`CharacterBody2D`, `Camera2D`, `CollisionShape2D`).
 * **Kebutuhan Testing:** Jalankan scene di Godot 4, verifikasi gerak, animasi, dan tabrakan tembok.
 
 ---
 
 ### `T-006` — Integrasi Klien Godot 4 ↔ Server FastAPI (Uji Coba 2 Pemain!)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Deskripsi:** Membuat Autoload `GameConfig.gd`, `GameState.gd`, `NetworkManager.gd`, layar `LoginScene` + `WorldLobbyScene` (Invite Code), serta `RemotePlayer.tscn` dengan *lerp interpolation*.
 * **Tujuan:** Mencapai **Milestone 1 (Playable Multiplayer Prototype)**: 2 pemain bisa login dari 2 jendela Godot dan berjalan bersama di 1 dunia secara real-time.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -111,8 +109,312 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 
 ---
 
-## Backlog Ringkas (Fase 4 — RPG Core, Setelah Fase 3 Selesai)
-* `T-007`: Kustomisasi Karakter + Leveling + Alokasi 5 Atribut (Server & Client).
-* `T-008`: Personal Inventory, Shared Storage (Anti-Duplikasi) & Equipment (Weapon/Armor).
-* `T-009`: Turn-Based Combat Engine di Server + Unit Tests (4 Aksi, 1C Gabung Bantu, 3A Individual Drop, 5A Co-op Revive).
-* `T-010`: `BattleScene.tscn` & Pop-up "Gabung Bantu" di Godot 4.
+## Fase 4 — RPG Core Tickets (`[MVP v0.1]`)
+
+### `T-007` — Kustomisasi Karakter, EXP Curve, Leveling & Alokasi 5 Atribut `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan perhitungan EXP/Level-up (+5 Stat Points per level, maks. 10 di MVP / 50 di v1.0), endpoint `POST /api/v1/worlds/{world_id}/character/allocate-stats`, perhitungan statistik turunan dari `server/config/formulas.json` (Max HP, Physical/Magic ATK, DEF, Crit%), serta UI Panel Status & Kustomisasi Karakter di Godot 4.
+* **Tujuan:** Pemain dapat membentuk gaya bermain bebas (*classless*) dengan mengalokasikan STR, VIT, AGI, INT, dan LUK.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Alokasi poin gagal jika melebihi `stat_points` yang tersedia atau bernilai negatif.
+  * Statistik turunan (`max_hp`, `physical_atk`, `defense`, `crit_chance`) dihitung 100% di server berdasarkan `formulas.json`.
+  * Klien Godot menampilkan panel status, sisa *stat points*, dan tampilan warna pakaian/rambut sesuai kustomisasi.
+* **Dependensi:** `T-003`, `T-006`.
+* **Langkah Implementasi:**
+  1. Buat loader `formulas.json` & fungsi rumus statistik di `server/app/services/stats_service.py`.
+  2. Tambahkan endpoint `/allocate-stats` & update response `/character`.
+  3. Buat `CharacterStatusModal.tscn` & pilihan kustomisasi di Godot 4.
+* **Kebutuhan Testing:** Unit test `pytest` untuk rumus stat, naik level (+5 poin), dan penolakan alokasi poin ilegal.
+
+---
+
+### `T-008` — Personal Inventory, Shared Storage (Anti-Duplikasi) & Equipment `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat tabel `inventory_items`, `shared_storage_items`, `character_equipment`, kamus item `server/config/items.json` (5 *Rarity*), endpoint transfer Personal ↔ Shared (`SELECT ... FOR UPDATE`), endpoint pasang/lepas `weapon` & `armor`, serta UI Inventory di Godot 4.
+* **Tujuan:** Mendukung penyimpanan pribadi, gudang bersama rumah yang aman dari duplikasi item, dan peningkatan stat dari equipment.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Item yang bisa ditumpuk (*stackable*) tergabung rapi dengan `quantity`.
+  * Transfer bersamaan oleh 2 pemain dari *Shared Storage* diproses aman tanpa duplikasi.
+  * Memasang senjata/armor langsung memperbarui ATK/DEF karakter di server.
+* **Dependensi:** `T-007`.
+* **Langkah Implementasi:**
+  1. Buat model & migrasi Alembic `0003_inventory_and_equipment.py`.
+  2. Buat `server/config/items.json` dan `server/app/services/inventory_service.py` dengan `FOR UPDATE`.
+  3. Tambahkan endpoint `/storage/transfer`, `/character/equip`, dan `/config/master`.
+  4. Buat `InventoryModal.tscn` (tab Personal, Shared Storage, Equipment) di Godot 4.
+* **Kebutuhan Testing:** Unit test konkurensi `pytest` (`asyncio.gather` 2 pemain mengambil item terakhir bersamaan → tepat 1 berhasil, 1 ditolak).
+
+---
+
+### `T-009` — Turn-Based Combat Engine di Server (1C, 3A, 5A) `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membangun mesin pertarungan *turn-based* otoritatif di server (`server/app/game_server/combat_engine.py`), kamus monster `server/config/monsters.json`, dan event WebSocket (`battle_start`, `partner_battle_invite`, `battle_join_assist`, `battle_action`, `battle_turn_resolved`, `battle_ended`).
+* **Tujuan:** Menyediakan combat JRPG klasik (Attack, Defend, Item, Escape) yang 100% dihitung dan divalidasi server.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Urutan giliran ditentukan atribut `AGI` dan hanya aktor aktif yang boleh mengirim aksi.
+  * Mendukung notifikasi **"Gabung Bantu" (1C)** bagi rekan yang berada di area berbeda, lalu mengembalikan rekan ke posisi awal setelah battle usai.
+  * Kemenangan memberi **Individual Drop & Full EXP (3A)** ke tiap peserta.
+  * Mendukung **Co-op Revive (5A)** dengan *Revive Herb*; jika semua kalah, kembali ke Greenvale Village dan kehilangan **5% Personal Gold** (level/EXP/equipment aman).
+* **Dependensi:** `T-004`, `T-008`.
+* **Langkah Implementasi:**
+  1. Buat `server/config/monsters.json` (2–3 monster awal + Boss Lantai 5).
+  2. Buat modul pure logic `combat_engine.py` (damage, crit, defend 50%, item heal/revive, escape ditolak untuk Boss, AI monster).
+  3. Integrasikan state `active_battle` ke `WorldRoom` & `ws_router.py`.
+* **Kebutuhan Testing:** Unit test `pytest` lengkap untuk semua 4 perintah, 1C Gabung Bantu, 3A Individual Drop, dan 5A Revive/Soft Penalty.
+
+---
+
+### `T-010` — `BattleScene.tscn` & Pop-up "Gabung Bantu" di Godot 4 `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membangun tampilan pertarungan *turn-based* terpisah (`BattleScene.tscn`) di Godot 4 dengan 4 tombol aksi besar ramah *touchscreen* & desktop, bar HP party/monster, log damage/crit, animasi serangan ringan, serta pop-up `JoinBattleToast.tscn` untuk fitur **1C**.
+* **Tujuan:** Membuat pertarungan terasa seru, jelas dibaca di layar HP maupun PC, dan terhubung mulus dengan `combat_engine.py`.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Tombol aksi hanya aktif saat giliran karakter lokal.
+  * Rekan yang terpisah melihat pop-up **"Rekan sedang bertarung — [Gabung Bantu]"** dan langsung masuk `BattleScene` saat mengkliknya.
+  * Layar hasil (*Victory/Defeat*) menampilkan EXP, Gold, dan item yang didapat sebelum kembali ke peta.
+* **Dependensi:** `T-009`.
+* **Langkah Implementasi:**
+  1. Tambahkan handler event battle di `NetworkManager.gd` & sinyal di `GameState.gd`.
+  2. Buat `BattleScene.tscn` + `BattleScene.gd` dan `JoinBattleToast.tscn`.
+  3. Sambungkan perpindahan peta ↔ `BattleScene`.
+* **Kebutuhan Testing:** Uji 2 jendela Godot lokal: Pemain 1 mulai battle, Pemain 2 menekan "Gabung Bantu", tes Attack/Defend/Revive hingga menang/kalah.
+
+---
+
+## Fase 5 — Life Simulation & Ekonomi Hybrid Tickets
+
+### `T-011` — Shared Farming Berbasis Timestamp UTC Offline (4b-A) `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat tabel `farm_plots`, event WebSocket `farm_plant`, `farm_water`, `farm_harvest` (dengan `SELECT ... FOR UPDATE`), serta interaksi petak kebun 6x3 di `GreenvaleVillage.tscn` untuk 2–3 jenis tanaman (`turnip`, `wheat`, `golden_berry`).
+* **Tujuan:** Kedua pemain dapat bertani bersama secara real-time, dan tanaman tetap tumbuh mengikuti jam UTC server saat keduanya offline.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Setelah ditanam dan disiram 1x, `ready_at` dihitung server; tanaman siap panen walau server sempat kosong/pemain offline.
+  * Kedua pemain melihat perubahan petak kebun seketika (`farm_plot_updated`).
+  * Panen bersamaan oleh 2 pemain di petak yang sama tidak menghasilkan panen ganda.
+* **Dependensi:** `T-008`.
+* **Langkah Implementasi:**
+  1. Buat model `FarmPlot` & migrasi Alembic `0004_farm_plots.py`.
+  2. Buat `farm_service.py` dengan transaksi `FOR UPDATE` & sambungkan ke `ws_router.py`.
+  3. Buat `FarmPlot.tscn` interaktif (status kosong / bibit / disiram / siap panen) di Godot 4.
+* **Kebutuhan Testing:** Unit test `pytest` simulasi waktu offline sebelum & sesudah `ready_at` + tes panen konkuren.
+
+---
+
+### `T-012` — Ekonomi Hybrid, Rumah Bersama & NPC Toko Pertama `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat tabel `currency_transactions` (audit log), endpoint `shop/buy`, `shop/sell`, `economy/donate` (`Personal Gold` → `Household Gold`), scene `SharedHouse.tscn` (akses *Shared Storage*), serta 1 NPC Pedagang di Greenvale Village.
+* **Tujuan:** Menghubungkan hasil bertani & petualangan ke sistem ekonomi hybrid yang sepenuhnya divalidasi server.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Jual hasil tani bersama menambah `Household Gold`; jual loot pribadi menambah `Personal Gold`.
+  * Pemain bisa menyumbang `Personal Gold` ke `Household Gold` dan membeli bibit/potion/equipment (harga 100% dari config server).
+  * Setiap perubahan gold tercatat di `currency_transactions`.
+* **Dependensi:** `T-008`, `T-011`.
+* **Langkah Implementasi:**
+  1. Buat model `CurrencyTransaction` & migrasi `0005_currency_transactions.py`.
+  2. Buat `economy_service.py` & endpoint `/shop/buy`, `/shop/sell`, `/economy/donate`.
+  3. Buat `SharedHouse.tscn`, pintu masuk-keluar desa ↔ rumah, dan `ShopModal.tscn` di Godot 4.
+* **Kebutuhan Testing:** Unit test `pytest` saldo kurang ditolak, sumbangan atomik, dan verifikasi catatan audit log.
+
+---
+
+### `T-013` — Woodcutting, Gathering, Fishing (*Silverlake*) & Mining (*Ironpeak*) `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan wilayah *Silverlake* dan *Ironpeak*, tabel `world_resource_nodes` (regenerasi berbasis `respawn_at` UTC), serta aktivitas tebang pohon, kumpul herbal/jamur, memancing, dan menambang bijih/permata (tanpa stamina sesuai `4a-A`).
+* **Tujuan:** Memperluas eksplorasi dunia dan menyediakan bahan mentah untuk *Cooking*, *Crafting*, dan *Housing*.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Sumber daya yang diambil masuk ke inventory dan otomatis tumbuh kembali setelah durasi `respawn_at` UTC.
+  * Mini-interaksi memancing & menambang nyaman dipakai di layar sentuh maupun desktop.
+* **Dependensi:** `T-012`.
+* **Langkah Implementasi:**
+  1. Buat migrasi `world_resource_nodes` & config `resources.json`.
+  2. Buat service & event WebSocket gathering/fishing/mining.
+  3. Buat scene `Silverlake.tscn` dan `Ironpeak.tscn` di Godot 4.
+* **Kebutuhan Testing:** Unit test regenerasi berbasis timestamp + tes 2 pemain mengumpulkan sumber daya di wilayah berbeda.
+
+---
+
+### `T-014` — Sistem Cooking & Crafting di Rumah Bersama `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan resep `server/config/recipes.json`, endpoint validasi crafting/cooking di server, serta stasiun *Kitchen* & *Crafting Table* di dalam `SharedHouse.tscn`.
+* **Tujuan:** Mengubah hasil panen, ikan, herbal, kayu, dan bijih menjadi makanan (pemulih HP & *buff* temporer) serta senjata/armor/alat lebih kuat.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Server memverifikasi kecukupan bahan (dari Personal Inventory atau Shared Storage) dalam satu transaksi atomik.
+  * Makanan hasil masakan bisa dipakai di luar maupun di dalam `BattleScene`.
+* **Dependensi:** `T-013`.
+* **Langkah Implementasi:**
+  1. Buat `recipes.json` dan `crafting_service.py`.
+  2. Tambahkan efek *temporary buff* pada `combat_engine.py`.
+  3. Buat `CraftingModal.tscn` & `CookingModal.tscn` di Godot 4.
+* **Kebutuhan Testing:** Unit test bahan tidak cukup ditolak, transaksi atomik pengurangan bahan + penambahan hasil.
+
+---
+
+### `T-015` — Animal Raising & Housing Upgrades (Furnitur & Perluasan Kebun) `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan tabel `world_animals` (ayam, sapi, domba dengan `next_product_at` UTC), `house_furniture`, serta sistem upgrade level rumah dan perluasan grid lahan tani memakai `Household Gold` + material kayu/batu.
+* **Tujuan:** Menjadikan rumah bersama sebagai pusat progresi kooperatif jangka panjang.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Hewan ternak menghasilkan telur/susu/wol otomatis saat pemain offline berdasarkan jam UTC server.
+  * Upgrade rumah/kebun memotong `Household Gold` secara aman dan langsung terlihat oleh kedua pemain.
+* **Dependensi:** `T-014`.
+* **Langkah Implementasi:**
+  1. Buat migrasi `world_animals` & `house_furniture`.
+  2. Buat `housing_service.py` & `animal_service.py`.
+  3. Tambahkan UI dekorasi & kandang ternak di Godot 4.
+* **Kebutuhan Testing:** Unit test produksi ternak offline & upgrade rumah dengan `Household Gold`.
+
+---
+
+## Fase 6 — Adventure & Dungeon Tickets
+
+### `T-016` — Wilayah *Whispering Forest* & Monster Encounters `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat scene peta `WhisperingForest.tscn` terhubung ke timur *Greenvale Village*, visual monster berkeliaran, dan pemicu `battle_start` saat pemain menyentuh monster (langsung berdua jika rekan dekat, atau solo + notifikasi **1C** jika rekan di desa).
+* **Tujuan:** Menghubungkan area aman desa dengan area petualangan pertama.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Perpindahan *Greenvale Village* ↔ *Whispering Forest* tersinkronisasi melalui `change_region`.
+  * Pemain bisa bertarung melawan 2–3 variasi monster hutan dan mendapatkan EXP, *Personal Gold*, serta loot.
+* **Dependensi:** `T-010`, `T-012`.
+* **Langkah Implementasi:**
+  1. Buat `WhisperingForest.tscn` & portal transisi di `GreenvaleVillage.tscn`.
+  2. Buat `MonsterSpawn.tscn` pemicu event `battle_start`.
+  3. Verifikasi `RemotePlayer` hanya tampil ketika rekan berada di `region` yang sama.
+* **Kebutuhan Testing:** Uji 2 pemain: 1 di hutan lawan monster, 1 di desa menerima pop-up "Gabung Bantu".
+
+---
+
+### `T-017` — Dungeon *Ancient Depths* Lantai 1–5 & Boss 1 (🎯 Penutup MVP v0.1!) `[MVP v0.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat tabel `dungeon_progress` & `dungeon_boss_cooldowns`, validasi lantai & checkpoint bersama, Boss Lantai 5 dengan cooldown 1 hari in-game / 60 menit (**2A**), peti harta, dan scene `AncientDepthsFloor.tscn`.
+* **Tujuan:** Menyelesaikan **Milestone 2 (MVP Playable v0.1)** — seluruh loop inti game dapat dimainkan berdua dari bertani hingga menaklukkan Boss pertama!
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Membuka lantai baru & checkpoint Lantai 5 tersimpan sebagai progres bersama dunia.
+  * Boss Lantai 5 menolak `Escape`, memvalidasi kemenangan di server, memberi hadiah langka, dan mengaktifkan cooldown 60 menit (**2A**).
+  * Setelah kalah di dungeon, checkpoint Lantai 5 tetap terjaga.
+* **Dependensi:** `T-016`.
+* **Langkah Implementasi:**
+  1. Buat model & migrasi `0006_dungeon_progress.py`.
+  2. Buat `dungeon_service.py` (validasi lantai, checkpoint, Boss cooldown UTC, peti harta).
+  3. Buat `AncientDepthsFloor.tscn` (Lantai 1–4 monster normal, Lantai 5 ruang Boss).
+* **Kebutuhan Testing:** Unit test `pytest` cooldown Boss 60 menit + uji playthrough penuh MVP v0.1 dari Register sampai kalahkan Boss Lantai 5!
+
+---
+
+### `T-018` — Ekspansi Dungeon *Ancient Depths* Lantai 6–15 (Boss 2 & Boss 3) `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan monster tingkat menengah (Lantai 6–9), Boss 2 (Lantai 10 + Checkpoint 2), monster elite (Lantai 11–14), Boss 3 (Lantai 15 + Checkpoint 3), status efek dasar (Poison/Stun/Buff), dan equipment *Rare/Epic/Legendary*.
+* **Tujuan:** Menyediakan tantangan RPG jangka panjang menuju Level 50.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Semua 15 lantai dan 3 Boss memiliki pola serangan, cooldown, checkpoint, dan tabel loot terpisah di `monsters.json`.
+* **Dependensi:** `T-017`.
+* **Langkah Implementasi:**
+  1. Perluas `monsters.json` & `items.json` untuk Lantai 6–15.
+  2. Tambahkan dukungan status effect pada `combat_engine.py` dan `BattleScene.tscn`.
+* **Kebutuhan Testing:** Unit test mekanik status effect & Boss 2/3; uji balance kesulitan party 2 pemain.
+
+---
+
+### `T-019` — Sistem Quest, Dialog NPC & Narasi Misteri Isekai Bertahap `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Membuat tabel `world_quests`, sistem dialog NPC modular (`server/config/quests.json`), interaksi prasasti/artefak reruntuhan di dungeon, dan progres cerita misteri tanpa cutscene paksa.
+* **Tujuan:** Menghidupkan dunia *Another World* dan menyajikan petunjuk bertahap tentang asal-usul kedua karakter.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Progres quest cerita tersimpan bersama di server dan memberi hadiah *Personal Gold* / EXP / petunjuk lore.
+  * Pemain bebas mengerjakan quest kapan saja tanpa memblokir aktivitas bertani/eksplorasi.
+* **Dependensi:** `T-017`.
+* **Langkah Implementasi:**
+  1. Buat migrasi `world_quests` & `quest_service.py`.
+  2. Buat `DialogueBox.tscn` & `QuestLogModal.tscn` di Godot 4.
+* **Kebutuhan Testing:** Unit test validasi syarat selesai quest & pencegahan klaim hadiah ganda.
+
+---
+
+## Fase 7 — Persistent World & Polish Tickets (`[v1.0]`)
+
+### `T-020` — World Clock Penuh (Siang/Malam), Cuaca & Jadwal NPC `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menghubungkan `world_clock.py` dengan efek pencahayaan siang/sore/malam (`CanvasModulate`) di Godot 4, sistem cuaca deterministik dari server (cerah/hujan), serta jadwal perpindahan posisi NPC desa sesuai jam in-game.
+* **Tujuan:** Membuat dunia terasa hidup dan dinamis meski tanpa simulasi berat saat kosong.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Kedua pemain melihat fase waktu dan cuaca yang identik di saat bersamaan.
+  * NPC berpindah lokasi (misal toko buka siang, pulang malam) mengikuti jam server.
+* **Dependensi:** `T-017`.
+* **Langkah Implementasi:**
+  1. Tambahkan kalkulator cuaca deterministik di `world_clock.py`.
+  2. Tambahkan `DayNightController.gd` & jadwal NPC di `GreenvaleVillage.gd`.
+* **Kebutuhan Testing:** Uji konsistensi jam & cuaca pada 2 klien sekaligus.
+
+---
+
+### `T-021` — Reconnection Penuh (Termasuk Tengah Battle) & Audit Keamanan `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Memastikan pemain yang putus sinyal di tengah `BattleScene` otomatis masuk kembali ke giliran battle yang masih aktif saat login ulang (dengan *grace period*), serta audit rate-limiting dan transaksi anti-duplikasi seluruh endpoint.
+* **Tujuan:** Menjamin pengalaman multiplayer stabil di jaringan seluler (Android/iOS) dan Web.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Menutup & membuka ulang klien saat battle berlangsung langsung memulihkan `BattleScene` dengan HP & giliran akurat.
+  * Seluruh tes konkurensi anti-duplikasi (storage, farm, economy, world join) lolos 100%.
+* **Dependensi:** `T-010`, `T-017`.
+* **Langkah Implementasi:**
+  1. Isi field `active_battle` pada pesan `world_joined` di `ws_router.py`.
+  2. Tangani pemulihan otomatis `active_battle` di `GameState.gd` & `GreenvaleVillage.gd`.
+  3. Tambahkan suite test konkurensi menyeluruh di `server/tests/`.
+* **Kebutuhan Testing:** Simulasi matikan internet / refresh tab di tengah battle lalu sambungkan kembali.
+
+---
+
+### `T-022` — Kontrol Layar Sentuh (Mobile), Audio & Polish UI `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menambahkan `TouchControls.tscn` (Virtual Joystick + tombol Interaksi yang otomatis muncul di perangkat sentuh), *safe area* untuk layar ber-notch, serta BGM & SFX *cozy fantasy* dengan tombol *mute*.
+* **Tujuan:** Membuat game nyaman dimainkan di Android/iOS sama baiknya dengan PC/Web.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Semua tombol UI memiliki ukuran sentuh nyaman (minimal setara 48dp).
+  * Virtual Joystick tampil otomatis di layar sentuh dan tersembunyi di desktop.
+* **Dependensi:** `T-017`.
+* **Langkah Implementasi:**
+  1. Buat `TouchControls.tscn` yang mengisi `Player.touch_direction`.
+  2. Buat `AudioManager.gd` untuk BGM desa/hutan/battle & SFX aksi.
+* **Kebutuhan Testing:** Uji kontrol di layar sentuh HP atau emulator mobile.
+
+---
+
+## Fase 8 — Cross-Platform Release Tickets (`[v1.0]`)
+
+### `T-023` — Deploy Authoritative Server Produksi (HTTPS + WSS + PostgreSQL) `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Menyiapkan Dockerfile/deployment untuk server FastAPI + PostgreSQL terkelola dengan sertifikat SSL (`https://` & `wss://`), rotasi secret `.env`, dan backup database berkala.
+* **Tujuan:** Menyediakan 1 server pusat online agar kedua pemain dapat bermain dari mana saja lintas perangkat.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * `https://<domain>/health` mengembalikan `connected` dan `wss://<domain>/ws/...` dapat diakses dari Browser, PC, dan HP.
+* **Dependensi:** `T-021`.
+* **Langkah Implementasi:**
+  1. Buat `server/Dockerfile` & panduan deploy produksi.
+  2. Jalankan migrasi `alembic upgrade head` di database produksi.
+* **Kebutuhan Testing:** Uji login, Invite Code, dan WebSocket ke server produksi dari 2 jaringan internet berbeda.
+
+---
+
+### `T-024` — Ekspor & Verifikasi Lintas Platform: Windows PC & Web Browser `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Mengatur preset ekspor Godot 4 untuk **Windows (.exe)** dan **Web (HTML5 single-threaded + Compatibility Renderer)**, lalu menguji permainan co-op antara 1 pemain di Windows PC dan 1 pemain di Web Browser.
+* **Tujuan:** Memastikan versi PC dan Web berjalan stabil tanpa masalah CORS/WebSocket/WebGL.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Pemain Windows PC dan Pemain Web Browser masuk ke 1 dunia yang sama, bertani, dan menaklukkan Boss bersama tanpa error.
+* **Dependensi:** `T-023`.
+* **Langkah Implementasi:**
+  1. Konfigurasi `export_presets.cfg` untuk Windows & Web.
+  2. Hosting hasil build Web di HTTPS dan verifikasi `CORS_ORIGINS` server.
+* **Kebutuhan Testing:** Checklist QA lintas browser (Chrome, Edge, Firefox, Safari).
+
+---
+
+### `T-025` — Ekspor & Verifikasi Lintas Platform: Android & iOS `[v1.0]`
+* **Status:** `TODO`
+* **Deskripsi:** Mengatur preset ekspor Godot 4 untuk **Android (APK/AAB)** dan **iOS (Xcode di macOS)**, lalu memverifikasi co-op lintas semua 4 platform (Android ↔ iOS ↔ Web ↔ Windows PC) pada server dan dunia yang sama.
+* **Tujuan:** Mencapai **Milestone 3 (Full Cross-Platform Release v1.0)** sesuai target awal proyek.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Semua aturan gameplay, UI sentuh, *reconnection*, dan data dunia konsisten di Android, iOS, Web, dan Windows PC.
+* **Dependensi:** `T-022`, `T-024`.
+* **Langkah Implementasi:**
+  1. Setup Android SDK & ekspor APK uji; tes di perangkat Android asli.
+  2. Ekspor proyek Xcode di macOS & tes di perangkat iOS (TestFlight).
+* **Kebutuhan Testing:** Sesi uji main co-op end-to-end lintas perangkat + verifikasi *offline progression* setelah menutup aplikasi.

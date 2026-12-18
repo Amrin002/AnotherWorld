@@ -11,8 +11,8 @@
 | :--- | :--- | :--- |
 | **Fase 1: Design** | Konsep inti, aturan co-op (1C, 2A, 3A, 4a-A, 4b-A, 5A, 6A), `GDD.md` | ✅ Selesai |
 | **Fase 2: Technical Design** | `ARCHITECTURE.md`, `DATABASE.md`, `API_SPEC.md`, `TDD.md`, `ROADMAP.md`, `TASKS.md`, `CHANGELOG.md` | ✅ Selesai |
-| **Fase 3: Prototype** | Setup proyek FastAPI + PostgreSQL + Godot 4, Auth/Invite Code, gerak 2 pemain di 1 map | 🔜 **Berikutnya** |
-| **Fase 4: RPG Core** | Character creation, leveling, 5 atribut, personal inventory, equipment, turn-based combat (1C, 3A, 5A) | ⏳ Menunggu |
+| **Fase 3: Prototype** | Setup proyek FastAPI + PostgreSQL + Godot 4, Auth/Invite Code, gerak 2 pemain di 1 map | ✅ Kode Selesai *(Menunggu Tes Lokal)* |
+| **Fase 4: RPG Core** | Character creation, leveling, 5 atribut, personal inventory, equipment, turn-based combat (1C, 3A, 5A) | 🔜 **Berikutnya** |
 | **Fase 5: Life Simulation** | Shared Farming (timestamp offline), Shared Storage, Ekonomi Hybrid, lalu bertahap ke Fishing/Mining/Cooking/Crafting/Housing | ⏳ Menunggu |
 | **Fase 6: Adventure** | Whispering Forest, Ancient Depths Lantai 1–5 + Boss 1 *(MVP v0.1 selesai di sini)*, lalu perluasan ke Lantai 6–15 & wilayah lain | ⏳ Menunggu |
 | **Fase 7: Persistent World** | World Clock penuh, cuaca, jadwal NPC, *reconnection* penuh, polish *offline progression* | ⏳ Menunggu |

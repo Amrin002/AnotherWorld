@@ -1,31 +1,125 @@
 extends Node2D
 
-## Peta Uji Greenvale Village untuk Prototype (Tiket T-005).
-## Menampilkan Rumah Bersama, Kebun Bersama (grid 6x3), jalur desa, serta batas tabrakan.
+## Peta Uji Greenvale Village — sekarang terintegrasi dengan Multiplayer 2 Pemain (Tiket T-006)!
+## Tetap bisa dijalankan offline secara langsung (F6) tanpa server menyala.
 
 const MAP_WIDTH: int = 640
 const MAP_HEIGHT: int = 400
+const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
+
+var _remote_player: Node2D = null
 
 @onready var ground_layer: Node2D = $GroundLayer
 @onready var farm_layer: Node2D = $FarmLayer
+@onready var ysort_entities: Node2D = $YSortEntities
 @onready var player: CharacterBody2D = $YSortEntities/Player
+@onready var title_label: Label = $HUD/MarginContainer/VBoxContainer/TitleLabel
 @onready var coord_label: Label = $HUD/MarginContainer/VBoxContainer/CoordLabel
+@onready var hint_label: Label = $HUD/MarginContainer/VBoxContainer/HintLabel
 
 
 func _ready() -> void:
 	_build_ground_tiles()
 	_build_farm_grid()
-	if player != null and player.has_method("set_camera_limits"):
-		player.set_camera_limits(0, 0, MAP_WIDTH, MAP_HEIGHT)
+
+	if player != null:
+		if player.has_method("set_camera_limits"):
+			player.set_camera_limits(0, 0, MAP_WIDTH, MAP_HEIGHT)
+		if player.has_signal("moved_network_tick"):
+			player.moved_network_tick.connect(_on_player_moved_network_tick)
+
+	# Sambungkan sinyal GameState jika bermain Online (Co-op)
+	GameState.world_joined.connect(_on_world_joined)
+	GameState.partner_connected.connect(_on_partner_connected)
+	GameState.partner_disconnected.connect(_on_partner_disconnected)
+	GameState.partner_moved.connect(_on_partner_moved)
+	GameState.ws_status_changed.connect(_on_ws_status_changed)
+
+	_apply_initial_hud()
 
 
 func _process(_delta: float) -> void:
 	if player != null and coord_label != null:
-		coord_label.text = "Posisi: (%.0f, %.0f) | Arah: %s" % [
+		var partner_text := "Rekan: Online" if bool(GameState.partner_state.get("online", false)) else "Rekan: Offline"
+		coord_label.text = "Pos: (%.0f, %.0f) | %s" % [
 			player.global_position.x,
 			player.global_position.y,
-			player.facing
+			partner_text
 		]
+
+
+func _apply_initial_hud() -> void:
+	if GameState.active_world.is_empty():
+		title_label.text = "Greenvale Village (Mode Offline)"
+		hint_label.text = "WASD / Panah: Jalan"
+		return
+
+	var code := str(GameState.active_world.get("invite_code", "-"))
+	title_label.text = "Greenvale Village | Kode: %s" % code
+	hint_label.text = "Menghubungkan ke server..."
+
+	if not GameState.self_character.is_empty():
+		var char_name := str(GameState.self_character.get("name", "Player"))
+		player.set_character_identity(char_name, Color("#3a8f5c"), Color("#3b2f2f"))
+
+
+func _on_player_moved_network_tick(pos: Vector2, facing: String, is_moving: bool) -> void:
+	NetworkManager.send_player_move(pos, facing, is_moving)
+
+
+func _on_world_joined(payload: Dictionary) -> void:
+	var self_data: Dictionary = payload.get("self", {})
+	if not self_data.is_empty() and player != null:
+		player.global_position = Vector2(
+			float(self_data.get("x", player.global_position.x)),
+			float(self_data.get("y", player.global_position.y))
+		)
+		player.set_character_identity(
+			str(self_data.get("name", "Player")),
+			Color("#3a8f5c"),
+			Color("#3b2f2f")
+		)
+
+	var clock: Dictionary = payload.get("world_clock", {})
+	var day_num := int(clock.get("day", 1))
+	var phase := str(clock.get("phase", "day"))
+	hint_label.text = "Hari %d (%s) | WASD / Panah: Jalan" % [day_num, phase]
+
+	var partner: Dictionary = payload.get("partner", {})
+	if bool(partner.get("online", false)):
+		_spawn_or_update_remote_player(partner, true)
+
+
+func _on_partner_connected(partner_data: Dictionary) -> void:
+	_spawn_or_update_remote_player(partner_data, true)
+
+
+func _on_partner_disconnected(_partner_data: Dictionary) -> void:
+	if _remote_player != null:
+		_remote_player.queue_free()
+		_remote_player = null
+
+
+func _on_partner_moved(move_data: Dictionary) -> void:
+	_spawn_or_update_remote_player(move_data, false)
+
+
+func _on_ws_status_changed(connected: bool, status_text: String) -> void:
+	if not connected:
+		hint_label.text = status_text
+
+
+func _spawn_or_update_remote_player(data: Dictionary, is_initial: bool) -> void:
+	if _remote_player == null:
+		_remote_player = REMOTE_PLAYER_SCENE.instantiate()
+		ysort_entities.add_child(_remote_player)
+		_remote_player.apply_initial_state(data)
+		return
+
+	if is_initial:
+		_remote_player.apply_initial_state(data)
+	else:
+		_remote_player.apply_network_update(data)
 
 
 func _build_ground_tiles() -> void:
@@ -37,7 +131,6 @@ func _build_ground_tiles() -> void:
 	grass_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground_layer.add_child(grass_rect)
 
-	# Jalan tanah hangat dari depan Rumah Bersama menuju Kebun & gerbang timur
 	var path_h := ColorRect.new()
 	path_h.color = Color("#c8a878")
 	path_h.position = Vector2(110, 176)
@@ -52,7 +145,6 @@ func _build_ground_tiles() -> void:
 
 
 func _build_farm_grid() -> void:
-	# Grid 6x3 petak lahan tani bersama (siap disambungkan ke farm_plots di Fase 5)
 	var soil_tex := PixelArtFactory.create_farm_soil_tile()
 	var origin := Vector2(310, 232)
 	var tile_size := 20

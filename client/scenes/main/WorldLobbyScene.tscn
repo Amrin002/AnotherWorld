@@ -1,0 +1,94 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/WorldLobbyScene.gd" id="1_lobby"]
+
+[node name="WorldLobbyScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lobby")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.11, 0.16, 0.14, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="HeaderLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Lobby Dunia"
+
+[node name="CreateRow" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WorldNameInput" type="LineEdit" parent="Margin/VBox/CreateRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+placeholder_text = "Nama dunia baru (contoh: Greenvale Kita)"
+
+[node name="CreateButton" type="Button" parent="Margin/VBox/CreateRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Buat Dunia"
+
+[node name="JoinRow" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InviteCodeInput" type="LineEdit" parent="Margin/VBox/JoinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+placeholder_text = "Masukkan Invite Code rekan (contoh: AW-7K9P)"
+
+[node name="JoinButton" type="Button" parent="Margin/VBox/JoinRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Gabung"
+
+[node name="CharNameInput" type="LineEdit" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+placeholder_text = "Nama karaktermu di dunia ini"
+
+[node name="WorldList" type="ItemList" parent="Margin/VBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+
+[node name="EnterButton" type="Button" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Masuk Dunia"
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "Memuat..."
+autowrap_mode = 3
+
+[connection signal="pressed" from="Margin/VBox/CreateRow/CreateButton" to="." method="_on_create_world_pressed"]
+[connection signal="pressed" from="Margin/VBox/JoinRow/JoinButton" to="." method="_on_join_world_pressed"]
+[connection signal="pressed" from="Margin/VBox/EnterButton" to="." method="_on_enter_world_pressed"]

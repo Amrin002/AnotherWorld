@@ -1,0 +1,251 @@
+extends Node
+
+## Pengelola komunikasi REST API (HTTPRequest) dan Real-Time WebSocket (WebSocketPeer).
+## Bekerja seragam di Windows PC, Web Browser, Android, dan iOS.
+
+const PING_INTERVAL_SECONDS: float = 15.0
+const RECONNECT_DELAY_SECONDS: float = 3.0
+const MAX_RECONNECT_ATTEMPTS: int = 5
+
+var _ws: WebSocketPeer = WebSocketPeer.new()
+var _active_world_id: String = ""
+var _ws_should_connect: bool = false
+var _auth_sent: bool = false
+var _was_open: bool = false
+var _ping_timer: float = 0.0
+var _reconnect_timer: float = 0.0
+var _reconnect_attempts: int = 0
+
+
+# ==============================================================================
+# REST API (HTTP/HTTPS)
+# ==============================================================================
+
+func request_json(
+	method: int,
+	path: String,
+	body: Dictionary = {},
+	auth_required: bool = true
+) -> Dictionary:
+	var http := HTTPRequest.new()
+	add_child(http)
+
+	var url := GameConfig.api_base_url + path
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	if auth_required and not GameState.jwt_token.is_empty():
+		headers.append("Authorization: Bearer " + GameState.jwt_token)
+
+	var body_text := "" if method == HTTPClient.METHOD_GET else JSON.stringify(body)
+	var err := http.request(url, headers, method, body_text)
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "status": 0, "data": {}, "error_message": "Gagal menghubungi server."}
+
+	var response: Array = await http.request_completed
+	http.queue_free()
+
+	var result_code: int = response[0]
+	var status_code: int = response[1]
+	var raw_bytes: PackedByteArray = response[3]
+
+	if result_code != HTTPRequest.RESULT_SUCCESS:
+		return {
+			"ok": false,
+			"status": 0,
+			"data": {},
+			"error_message": "Tidak bisa terhubung ke server (%s)." % GameConfig.api_base_url,
+		}
+
+	var text := raw_bytes.get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(text) if not text.is_empty() else {}
+	if parsed == null:
+		parsed = {}
+
+	if status_code >= 200 and status_code < 300:
+		return {"ok": true, "status": status_code, "data": parsed, "error_message": ""}
+
+	var err_msg := "Permintaan ditolak server (HTTP %d)." % status_code
+	if typeof(parsed) == TYPE_DICTIONARY and parsed.has("error"):
+		err_msg = str(parsed["error"].get("message", err_msg))
+	elif typeof(parsed) == TYPE_DICTIONARY and parsed.has("detail"):
+		err_msg = str(parsed["detail"])
+
+	return {"ok": false, "status": status_code, "data": parsed, "error_message": err_msg}
+
+
+func register(email: String, username: String, password: String) -> Dictionary:
+	var res := await request_json(
+		HTTPClient.METHOD_POST,
+		"/auth/register",
+		{"email": email, "username": username, "password": password},
+		false
+	)
+	if res["ok"]:
+		GameState.jwt_token = str(res["data"].get("access_token", ""))
+		GameState.account = res["data"].get("account", {})
+	return res
+
+
+func login(email: String, password: String) -> Dictionary:
+	var res := await request_json(
+		HTTPClient.METHOD_POST,
+		"/auth/login",
+		{"email": email, "password": password},
+		false
+	)
+	if res["ok"]:
+		GameState.jwt_token = str(res["data"].get("access_token", ""))
+		GameState.account = res["data"].get("account", {})
+	return res
+
+
+func create_world(world_name: String) -> Dictionary:
+	return await request_json(HTTPClient.METHOD_POST, "/worlds", {"name": world_name}, true)
+
+
+func join_world(invite_code: String) -> Dictionary:
+	return await request_json(HTTPClient.METHOD_POST, "/worlds/join", {"invite_code": invite_code}, true)
+
+
+func list_worlds() -> Dictionary:
+	return await request_json(HTTPClient.METHOD_GET, "/worlds", {}, true)
+
+
+func create_character(world_id: String, char_name: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/character" % world_id,
+		{"name": char_name},
+		true
+	)
+
+
+func get_character(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/character" % world_id,
+		{},
+		true
+	)
+
+
+# ==============================================================================
+# REAL-TIME WEBSOCKET
+# ==============================================================================
+
+func connect_to_world(world_id: String) -> void:
+	disconnect_world()
+	_active_world_id = world_id
+	_ws_should_connect = true
+	_reconnect_attempts = 0
+	_open_socket()
+
+
+func disconnect_world() -> void:
+	_ws_should_connect = false
+	_active_world_id = ""
+	_auth_sent = false
+	_was_open = false
+	GameState.is_ws_connected = false
+	if _ws.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		_ws.close()
+
+
+func send_ws_event(event_type: String, payload: Dictionary = {}) -> void:
+	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	var envelope := {"type": event_type, "payload": payload}
+	_ws.send_text(JSON.stringify(envelope))
+
+
+func send_player_move(pos: Vector2, facing: String, is_moving: bool) -> void:
+	if not GameState.is_ws_connected:
+		return
+	send_ws_event("player_move", {
+		"x": snappedf(pos.x, 0.1),
+		"y": snappedf(pos.y, 0.1),
+		"facing": facing,
+		"is_moving": is_moving,
+	})
+
+
+func _open_socket() -> void:
+	_ws = WebSocketPeer.new()
+	_auth_sent = false
+	_was_open = false
+	var url := "%s/worlds/%s" % [GameConfig.ws_base_url, _active_world_id]
+	var err := _ws.connect_to_url(url)
+	if err != OK:
+		GameState.ws_status_changed.emit(false, "Gagal membuka WebSocket...")
+	else:
+		GameState.ws_status_changed.emit(false, "Menghubungkan ke dunia...")
+
+
+func _process(delta: float) -> void:
+	if not _ws_should_connect:
+		return
+
+	_ws.poll()
+	var state := _ws.get_ready_state()
+
+	if state == WebSocketPeer.STATE_OPEN:
+		if not _auth_sent:
+			_auth_sent = true
+			_was_open = true
+			_reconnect_attempts = 0
+			_ping_timer = 0.0
+			# Kirim token JWT lewat pesan pertama "auth" sesuai API_SPEC.md
+			send_ws_event("auth", {"token": GameState.jwt_token})
+
+		while _ws.get_available_packet_count() > 0:
+			var raw := _ws.get_packet().get_string_from_utf8()
+			_handle_ws_message(raw)
+
+		_ping_timer += delta
+		if _ping_timer >= PING_INTERVAL_SECONDS:
+			_ping_timer = 0.0
+			send_ws_event("ping", {})
+
+	elif state == WebSocketPeer.STATE_CLOSED:
+		if _was_open or GameState.is_ws_connected:
+			_was_open = false
+			GameState.is_ws_connected = false
+			GameState.ws_status_changed.emit(false, "Terputus. Menghubungkan ulang...")
+
+		if _reconnect_attempts < MAX_RECONNECT_ATTEMPTS:
+			_reconnect_timer += delta
+			if _reconnect_timer >= RECONNECT_DELAY_SECONDS:
+				_reconnect_timer = 0.0
+				_reconnect_attempts += 1
+				GameState.ws_status_changed.emit(
+					false,
+					"Menghubungkan ulang (%d/%d)..." % [_reconnect_attempts, MAX_RECONNECT_ATTEMPTS]
+				)
+				_open_socket()
+
+
+func _handle_ws_message(raw_text: String) -> void:
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+
+	var msg_type := str(parsed.get("type", ""))
+	var payload: Dictionary = parsed.get("payload", {})
+
+	match msg_type:
+		"world_joined":
+			GameState.is_ws_connected = true
+			GameState.ws_status_changed.emit(true, "Terhubung")
+			GameState.apply_world_joined(payload)
+		"partner_connected":
+			GameState.apply_partner_connected(payload)
+		"partner_disconnected":
+			GameState.apply_partner_disconnected(payload)
+		"player_moved":
+			GameState.apply_partner_moved(payload)
+		"pong":
+			pass
+		"action_error":
+			var code := str(payload.get("code", "ERROR"))
+			var message := str(payload.get("message", "Terjadi kesalahan di server."))
+			GameState.server_error_received.emit(code, message)

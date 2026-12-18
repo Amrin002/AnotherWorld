@@ -6,7 +6,10 @@ Semua perubahan penting pada desain, arsitektur, dan implementasi proyek dicatat
 
 ## [Unreleased]
 
-### Fase 3 — Prototype (Sedang Berjalan)
+### Fase 3 — Prototype (Kode Selesai — Menunggu Tes Lokal)
+* Melengkapi daftar tiket detail di `TASKS.md` (`T-007` s/d `T-025`, lengkap dari Fase 4 RPG Core hingga Fase 8 Cross-Platform Release dengan penanda `[MVP v0.1]` vs `[v1.0]`) dan menyinkronkan ringkasannya di `HISTORY.md`.
+* Menambahkan `HISTORY.md` — ringkasan lengkap riwayat proyek, seluruh keputusan desain/arsitektur terkunci, daftar file, status verifikasi jujur, dan prompt handoff siap pakai untuk melanjutkan pengembangan di Antigravity.
+* `T-006`: Menyelesaikan integrasi klien Godot 4 ↔ server FastAPI — menambahkan 3 Autoload (`GameConfig.gd`, `GameState.gd`, `NetworkManager.gd` dengan REST + WebSocket + `ping/pong` + *auto-reconnect*), `LoginScene.tscn`, `WorldLobbyScene.tscn` (Buat/Gabung Dunia via Invite Code), `RemotePlayer.tscn` (*lerp interpolation*), dan menghubungkan `GreenvaleVillage.gd` ke sinkronisasi 2 pemain real-time.
 * `T-005`: Membuat proyek klien Godot 4 (`client/project.godot` Compatibility Renderer + viewport pixel-art `480x270`), `PixelArtFactory.gd` (tekstur 16x16 prosedural tanpa aset eksternal rusak), `Player.tscn`/`Player.gd` (gerakan 4 arah, animasi jalan, kamera, sinyal sinkronisasi 12 Hz), peta uji `GreenvaleVillage.tscn` (Rumah Bersama, Kebun 6x3, tabrakan tembok), serta `client/README.md`.
 * `T-004`: Menambahkan Real-Time Game Server WebSocket (`/ws/worlds/{world_id}`) — `world_clock.py` (Jam Dunia UTC), `room_manager.py` (`WorldRoom` maks. 2 pemain & auto-cleanup memori), `ws_router.py` (autentikasi pesan pertama `auth`, `ping/pong`, `player_move` → `player_moved`, `change_region`, dan simpan posisi saat disconnect), serta unit test `tests/test_websocket.py`.
 * `T-003`: Menambahkan manajemen dunia bersama & karakter dasar — model `World`, `WorldMembership`, `Character`, migrasi Alembic `0002_create_worlds_and_characters`, service `world_service.py` (Invite Code `AW-XXXX` + kunci `FOR UPDATE` maks. 2 pemain), endpoint `/api/v1/worlds` & `/character`, serta unit test `tests/test_worlds.py`.

@@ -7,8 +7,14 @@ config_version=5
 
 config/name="Project Another World"
 config/description="A New World, A New Life, An Unknown Destiny."
-run/main_scene="res://scenes/world/GreenvaleVillage.tscn"
+run/main_scene="res://scenes/main/LoginScene.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+
+GameConfig="*res://scripts/autoload/GameConfig.gd"
+GameState="*res://scripts/autoload/GameState.gd"
+NetworkManager="*res://scripts/autoload/NetworkManager.gd"
 
 [display]
 
