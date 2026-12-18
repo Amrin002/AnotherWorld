@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **Fase 4 (`T-007`–`T-010`)**, & **`T-011`–`T-012`** `DONE` → Tinggal **`T-016` & `T-017`** untuk penutup **MVP v0.1** (atau lanjut **`T-013`** untuk fitur v1.0)!
+**Tahap Aktif Saat Ini:** **`T-001`–`T-012`** & **`T-016`** `DONE` → Tinggal 1 tiket lagi (**`T-017`: Dungeon Ancient Depths Lantai 1–5 & Boss 1**) untuk menyelesaikan **MVP v0.1**!
 
 ---
 
@@ -268,7 +268,7 @@
 ## Fase 6 — Adventure & Dungeon Tickets
 
 ### `T-016` — Wilayah *Whispering Forest* & Monster Encounters `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat scene peta `WhisperingForest.tscn` terhubung ke timur *Greenvale Village*, visual monster berkeliaran, dan pemicu `battle_start` saat pemain menyentuh monster (langsung berdua jika rekan dekat, atau solo + notifikasi **1C** jika rekan di desa).
 * **Tujuan:** Menghubungkan area aman desa dengan area petualangan pertama.
 * **Kriteria Selesai (Acceptance Criteria):**
