@@ -1,0 +1,6 @@
+{
+  "name": "Project Another World",
+  "description": "A New World, A New Life, An Unknown Destiny — Cooperative 2-player fantasy RPG and life simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,18 @@
+{
+  "max_level": 50,
+  "mvp_max_level": 10,
+  "stat_points_per_level": 5,
+  "base_hp": 100,
+  "hp_per_level": 10,
+  "hp_per_vit": 12,
+  "atk_per_str": 2.5,
+  "matk_per_int": 2.5,
+  "def_per_vit": 1.5,
+  "base_crit_chance": 0.05,
+  "crit_per_luk": 0.005,
+  "max_crit_chance": 0.5,
+  "crit_multiplier": 1.5,
+  "defend_damage_reduction": 0.5,
+  "death_personal_gold_loss_rate": 0.05,
+  "default_day_length_minutes": 60
+}

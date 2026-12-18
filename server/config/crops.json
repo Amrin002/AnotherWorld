@@ -1,0 +1,26 @@
+{
+  "turnip": {
+    "name": "Turnip",
+    "seed_item_code": "turnip_seed",
+    "harvest_item_code": "turnip_crop",
+    "growth_minutes": 15,
+    "seed_price": 20,
+    "sell_price": 45
+  },
+  "wheat": {
+    "name": "Wheat",
+    "seed_item_code": "wheat_seed",
+    "harvest_item_code": "wheat_crop",
+    "growth_minutes": 30,
+    "seed_price": 35,
+    "sell_price": 80
+  },
+  "golden_berry": {
+    "name": "Golden Berry",
+    "seed_item_code": "golden_berry_seed",
+    "harvest_item_code": "golden_berry_crop",
+    "growth_minutes": 60,
+    "seed_price": 60,
+    "sell_price": 150
+  }
+}
