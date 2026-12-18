@@ -17,7 +17,7 @@ from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
-from app.services import stats_service
+from app.services import farm_service, stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -422,6 +422,36 @@ async def world_websocket_endpoint(
                         {"type": "battle_ended", "payload": resolution["ended"]}
                     )
                     room.active_battle = None
+
+            elif event_type in ("farm_plant", "farm_water", "farm_harvest"):
+                try:
+                    grid_x = int(payload["grid_x"])
+                    grid_y = int(payload["grid_y"])
+                except (KeyError, TypeError, ValueError):
+                    await _send_error(websocket, "INVALID_PAYLOAD", "Koordinat kebun grid_x/grid_y tidak valid.", req_id)
+                    continue
+
+                async with AsyncSessionLocal() as db:
+                    try:
+                        if event_type == "farm_plant":
+                            seed_code = str(payload.get("seed_item_code", ""))
+                            plot_data = await farm_service.plant_crop(db, world_id, grid_x, grid_y, seed_code)
+                        elif event_type == "farm_water":
+                            plot_data = await farm_service.water_plot(db, world_id, grid_x, grid_y)
+                        else:
+                            harvest_res = await farm_service.harvest_plot(db, world_id, grid_x, grid_y)
+                            plot_data = harvest_res["plot"]
+                    except AppError as exc:
+                        await _send_error(websocket, exc.code, exc.message, req_id)
+                        continue
+
+                await room.broadcast(
+                    {
+                        "type": "farm_plot_updated",
+                        "req_id": req_id,
+                        "payload": plot_data,
+                    }
+                )
 
             else:
                 await _send_error(

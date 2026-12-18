@@ -12,6 +12,7 @@ signal battle_started(battle_data: Dictionary)
 signal partner_battle_invite(invite_data: Dictionary)
 signal battle_turn_resolved(turn_data: Dictionary)
 signal battle_ended(ended_data: Dictionary)
+signal farm_plot_updated(plot_data: Dictionary)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -77,3 +78,7 @@ func apply_battle_turn_resolved(payload: Dictionary) -> void:
 func apply_battle_ended(payload: Dictionary) -> void:
 	active_battle = {}
 	battle_ended.emit(payload)
+
+
+func apply_farm_plot_updated(payload: Dictionary) -> void:
+	farm_plot_updated.emit(payload)

@@ -233,6 +233,18 @@ func send_battle_action(action: String, target_id: String = "", item_code: Strin
 	send_ws_event("battle_action", payload)
 
 
+func send_farm_plant(grid_x: int, grid_y: int, seed_item_code: String) -> void:
+	send_ws_event("farm_plant", {"grid_x": grid_x, "grid_y": grid_y, "seed_item_code": seed_item_code})
+
+
+func send_farm_water(grid_x: int, grid_y: int) -> void:
+	send_ws_event("farm_water", {"grid_x": grid_x, "grid_y": grid_y})
+
+
+func send_farm_harvest(grid_x: int, grid_y: int) -> void:
+	send_ws_event("farm_harvest", {"grid_x": grid_x, "grid_y": grid_y})
+
+
 func _open_socket() -> void:
 	_ws = WebSocketPeer.new()
 	_auth_sent = false
@@ -315,6 +327,8 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_battle_turn_resolved(payload)
 		"battle_ended":
 			GameState.apply_battle_ended(payload)
+		"farm_plot_updated":
+			GameState.apply_farm_plot_updated(payload)
 		"pong":
 			pass
 		"action_error":

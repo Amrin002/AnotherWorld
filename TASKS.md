@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)** & **Fase 4 RPG Core (`T-007`–`T-010`)** `DONE` → Siap masuk **Fase 5 (`T-011`: Shared Farming Berbasis Timestamp UTC Offline)**!
+**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **Fase 4 (`T-007`–`T-010`)**, & **`T-011`** `DONE` → Siap lanjut ke **`T-012` (Ekonomi Hybrid, Rumah Bersama & NPC Toko Pertama)**!
 
 ---
 
@@ -184,7 +184,7 @@
 ## Fase 5 — Life Simulation & Ekonomi Hybrid Tickets
 
 ### `T-011` — Shared Farming Berbasis Timestamp UTC Offline (4b-A) `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `farm_plots`, event WebSocket `farm_plant`, `farm_water`, `farm_harvest` (dengan `SELECT ... FOR UPDATE`), serta interaksi petak kebun 6x3 di `GreenvaleVillage.tscn` untuk 2–3 jenis tanaman (`turnip`, `wheat`, `golden_berry`).
 * **Tujuan:** Kedua pemain dapat bertani bersama secara real-time, dan tanaman tetap tumbuh mengikuti jam UTC server saat keduanya offline.
 * **Kriteria Selesai (Acceptance Criteria):**
