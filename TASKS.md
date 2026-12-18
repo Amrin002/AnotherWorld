@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3: Prototype** (`T-001` diimplementasikan, menunggu verifikasi lokal di Windows)
+**Tahap Aktif Saat Ini:** **Fase 3: Prototype** (`T-001` s/d `T-005` selesai; tinggal `T-006` untuk integrasi 2 pemain!)
 
 ---
 
@@ -27,7 +27,7 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 ---
 
 ### `T-002` — Sistem Autentikasi (Register, Login, JWT)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Deskripsi:** Membuat tabel `accounts` dan endpoint `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, serta `GET /api/v1/auth/me`.
 * **Tujuan:** Setiap pemain memiliki akun independen dan token JWT yang aman untuk REST API & WebSocket.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -44,7 +44,7 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 ---
 
 ### `T-003` — Manajemen Dunia Bersama & Invite Code (Maks. 2 Pemain)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Deskripsi:** Membuat tabel `worlds`, `world_memberships`, `characters` (dasar) serta endpoint `POST /worlds`, `POST /worlds/join`, dan `GET /worlds`.
 * **Tujuan:** Memungkinkan Pemain 1 membuat dunia (mendapat `invite_code`, misal `AW-7392`) dan Pemain 2 bergabung ke dunia yang sama secara aman.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -61,7 +61,7 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 ---
 
 ### `T-004` — WebSocket World Room & Sinkronisasi Posisi 2 Pemain (Server)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Deskripsi:** Membangun endpoint `WS /ws/worlds/{world_id}` lengkap dengan autentikasi pesan pertama (`auth`), `ping/pong`, `player_move`, dan broadcast `player_moved`.
 * **Tujuan:** Menjadi fondasi real-time multiplayer di mana 2 pemain saling melihat pergerakan satu sama lain.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -78,7 +78,7 @@ Kita mengerjakan tiket **satu per satu secara berurutan** agar mudah dipahami da
 ---
 
 ### `T-005` — Setup Proyek Godot 4, TileMap Uji & Gerakan Karakter Lokal
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Deskripsi:** Membuat proyek Godot 4 (`client/`) dengan Compatibility Renderer, resolusi pixel art `480x270`, peta uji *Greenvale Village* sederhana, dan `Player.tscn` yang bisa berjalan 4 arah + kamera mengikuti pemain.
 * **Tujuan:** Memastikan fondasi visual 2D pixel art, collision, dan kontrol dasar (Keyboard + siap Touch) bekerja mulus sebelum disambungkan ke jaringan.
 * **Kriteria Selesai (Acceptance Criteria):**

@@ -36,9 +36,13 @@ Copy-Item .env.example .env
 ```
 Buka `server\.env` dan ganti `password_postgres_kamu` dengan password PostgreSQL milikmu.
 
-## 4. Menjalankan Server
+## 4. Menjalankan Migrasi Database & Server
 Masih di PowerShell folder `server/` (dengan `(.venv)` aktif):
 ```powershell
+# Buat / perbarui tabel PostgreSQL otomatis
+alembic upgrade head
+
+# Jalankan server FastAPI
 uvicorn app.main:app --reload
 ```
 Buka browser dan kunjungi:

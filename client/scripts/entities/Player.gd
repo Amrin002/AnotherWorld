@@ -1,0 +1,115 @@
+extends CharacterBody2D
+
+## Karakter pemain lokal untuk Prototype (Fase 3 - Tiket T-005).
+## Mendukung kontrol Keyboard (WASD/Panah) dan siap menerima arah dari Touch Joystick.
+
+signal moved_network_tick(pos: Vector2, facing: String, is_moving: bool)
+
+@export var move_speed: float = 90.0
+@export var display_name: String = "Player 1"
+@export var outfit_color: Color = Color("#3a8f5c")
+@export var hair_color: Color = Color("#3b2f2f")
+
+const NETWORK_SEND_INTERVAL: float = 0.08  # ~12.5 Hz sesuai API_SPEC.md
+const WALK_ANIM_INTERVAL: float = 0.18
+
+var facing: String = "down"
+var is_moving: bool = false
+var touch_direction: Vector2 = Vector2.ZERO
+
+var _anim_timer: float = 0.0
+var _step_frame: int = 0
+var _net_timer: float = 0.0
+var _last_sent_moving: bool = false
+var _last_sent_pos: Vector2 = Vector2.ZERO
+
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var name_label: Label = $NameLabel
+@onready var camera: Camera2D = $Camera2D
+
+
+func _ready() -> void:
+	name_label.text = display_name
+	_last_sent_pos = global_position
+	_refresh_sprite()
+
+
+func set_character_identity(char_name: String, new_outfit: Color, new_hair: Color) -> void:
+	display_name = char_name
+	outfit_color = new_outfit
+	hair_color = new_hair
+	if is_node_ready():
+		name_label.text = display_name
+		_refresh_sprite()
+
+
+func set_camera_limits(left: int, top: int, right: int, bottom: int) -> void:
+	if camera == null:
+		return
+	camera.limit_left = left
+	camera.limit_top = top
+	camera.limit_right = right
+	camera.limit_bottom = bottom
+
+
+func _physics_process(delta: float) -> void:
+	var input_dir := _read_movement_input()
+	velocity = input_dir * move_speed
+	move_and_slide()
+
+	is_moving = velocity.length_squared() > 1.0
+	if is_moving:
+		_update_facing(input_dir)
+		_anim_timer += delta
+		if _anim_timer >= WALK_ANIM_INTERVAL:
+			_anim_timer = 0.0
+			_step_frame = 1 - _step_frame
+			_refresh_sprite()
+	elif _step_frame != 0:
+		_step_frame = 0
+		_anim_timer = 0.0
+		_refresh_sprite()
+
+	_emit_network_sync(delta)
+
+
+func _read_movement_input() -> Vector2:
+	if touch_direction.length_squared() > 0.01:
+		return touch_direction.normalized()
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+
+
+func _update_facing(dir: Vector2) -> void:
+	var new_facing := facing
+	if absf(dir.x) > absf(dir.y):
+		new_facing = "right" if dir.x > 0.0 else "left"
+	else:
+		new_facing = "down" if dir.y > 0.0 else "up"
+
+	if new_facing != facing:
+		facing = new_facing
+		_refresh_sprite()
+
+
+func _refresh_sprite() -> void:
+	if sprite != null:
+		sprite.texture = PixelArtFactory.create_character_texture(
+			outfit_color,
+			hair_color,
+			facing,
+			_step_frame
+		)
+
+
+func _emit_network_sync(delta: float) -> void:
+	_net_timer += delta
+	if _net_timer < NETWORK_SEND_INTERVAL:
+		return
+
+	var pos_changed := global_position.distance_squared_to(_last_sent_pos) > 0.25
+	var state_changed := is_moving != _last_sent_moving
+	if pos_changed or state_changed:
+		_net_timer = 0.0
+		_last_sent_pos = global_position
+		_last_sent_moving = is_moving
+		moved_network_tick.emit(global_position, facing, is_moving)
