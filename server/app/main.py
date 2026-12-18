@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.inventory_router import router as inventory_router
 from app.api.worlds_router import router as worlds_router
 from app.auth.router import router as auth_router
 from app.config.settings import get_settings
@@ -43,6 +44,7 @@ app.add_exception_handler(AppError, app_error_handler)
 # Registrasi router per modul
 app.include_router(auth_router)
 app.include_router(worlds_router)
+app.include_router(inventory_router)
 app.include_router(ws_router)
 
 

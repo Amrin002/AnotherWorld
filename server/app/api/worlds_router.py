@@ -5,16 +5,21 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.worlds_schemas import (
+    AllocateStatsRequest,
+    AllocateStatsResponse,
+    CharacterCustomization,
     CharacterPublic,
     CreateCharacterRequest,
     CreateWorldRequest,
+    DerivedStats,
     JoinWorldRequest,
     WorldSummary,
 )
 from app.auth.dependencies import get_current_account
 from app.db.session import get_db
 from app.models.account import Account
-from app.services import world_service
+from app.models.character import Character
+from app.services import stats_service, world_service
 
 router = APIRouter(prefix="/api/v1/worlds", tags=["Worlds & Characters"])
 
@@ -77,6 +82,16 @@ async def list_my_worlds_endpoint(
     return [WorldSummary(**item) for item in items]
 
 
+def _serialize_character(character: Character) -> CharacterPublic:
+    """Mengonversi model Character menjadi CharacterPublic lengkap dengan statistik turunan."""
+    derived = stats_service.compute_derived_stats(character)
+    data = CharacterPublic.model_validate(character)
+    data.max_hp = int(derived["max_hp"])
+    data.exp_to_next_level = stats_service.exp_required_for_next_level(character.level)
+    data.derived = DerivedStats(**derived)
+    return data
+
+
 @router.post(
     "/{world_id}/character",
     response_model=CharacterPublic,
@@ -96,7 +111,7 @@ async def create_character_endpoint(
         name=body.name,
         customization=body.customization.model_dump(),
     )
-    return CharacterPublic.model_validate(character)
+    return _serialize_character(character)
 
 
 @router.get("/{world_id}/character", response_model=CharacterPublic)
@@ -107,4 +122,48 @@ async def get_character_endpoint(
 ) -> CharacterPublic:
     """Mengambil detail karakter milik akun pada dunia tertentu."""
     character = await world_service.get_character(db, world_id, current_account)
-    return CharacterPublic.model_validate(character)
+    return _serialize_character(character)
+
+
+@router.post(
+    "/{world_id}/character/allocate-stats",
+    response_model=AllocateStatsResponse,
+)
+async def allocate_stats_endpoint(
+    world_id: uuid.UUID,
+    body: AllocateStatsRequest,
+    current_account: Account = Depends(get_current_account),
+    db: AsyncSession = Depends(get_db),
+) -> AllocateStatsResponse:
+    """Mengalokasikan stat_points ke 5 atribut utama (STR, VIT, AGI, INT, LUK)."""
+    character = await world_service.get_character(db, world_id, current_account)
+    result = stats_service.allocate_stat_points(
+        character,
+        str_add=body.str,
+        vit_add=body.vit,
+        agi_add=body.agi,
+        int_add=body.int_stat,
+        luk_add=body.luk,
+    )
+    await db.commit()
+    await db.refresh(character)
+    return AllocateStatsResponse(
+        stat_points_remaining=result["stat_points_remaining"],
+        stats=result["stats"],
+        derived=DerivedStats(**result["derived"]),
+    )
+
+
+@router.patch("/{world_id}/character/customization", response_model=CharacterPublic)
+async def update_customization_endpoint(
+    world_id: uuid.UUID,
+    body: CharacterCustomization,
+    current_account: Account = Depends(get_current_account),
+    db: AsyncSession = Depends(get_db),
+) -> CharacterPublic:
+    """Memperbarui tampilan kustomisasi karakter (rambut, pakaian, kulit, gender)."""
+    character = await world_service.get_character(db, world_id, current_account)
+    character.customization = body.model_dump()
+    await db.commit()
+    await db.refresh(character)
+    return _serialize_character(character)

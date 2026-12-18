@@ -1,14 +1,14 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3: Prototype** selesai diimplementasikan (`T-001` s/d `T-006`, menunggu tes lokal di Windows) → Siap masuk **Fase 4: RPG Core (`T-007`)**!
+**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **`T-007`**, & **`T-008`** `DONE` → Siap lanjut ke **`T-009` (Turn-Based Combat Engine di Server)**!
 
 ---
 
 ## Fase 3 — Prototype Tickets (Selesai Diimplementasikan)
 
 ### `T-001` — Inisialisasi Kerangka Backend FastAPI & Koneksi PostgreSQL
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat struktur folder `server/`, file konfigurasi `.env.example`, koneksi database async PostgreSQL, dan endpoint `GET /health`.
 * **Tujuan:** Memastikan server backend lokal bisa menyala dan terhubung ke PostgreSQL dengan bersih sebelum menambah fitur autentikasi.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -25,7 +25,7 @@
 ---
 
 ### `T-002` — Sistem Autentikasi (Register, Login, JWT)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `accounts` dan endpoint `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, serta `GET /api/v1/auth/me`.
 * **Tujuan:** Setiap pemain memiliki akun independen dan token JWT yang aman untuk REST API & WebSocket.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -42,7 +42,7 @@
 ---
 
 ### `T-003` — Manajemen Dunia Bersama & Invite Code (Maks. 2 Pemain)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `worlds`, `world_memberships`, `characters` (dasar) serta endpoint `POST /worlds`, `POST /worlds/join`, dan `GET /worlds`.
 * **Tujuan:** Memungkinkan Pemain 1 membuat dunia (mendapat `invite_code`, misal `AW-7392`) dan Pemain 2 bergabung ke dunia yang sama secara aman.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -59,7 +59,7 @@
 ---
 
 ### `T-004` — WebSocket World Room & Sinkronisasi Posisi 2 Pemain (Server)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membangun endpoint `WS /ws/worlds/{world_id}` lengkap dengan autentikasi pesan pertama (`auth`), `ping/pong`, `player_move`, dan broadcast `player_moved`.
 * **Tujuan:** Menjadi fondasi real-time multiplayer di mana 2 pemain saling melihat pergerakan satu sama lain.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -76,7 +76,7 @@
 ---
 
 ### `T-005` — Setup Proyek Godot 4, TileMap Uji & Gerakan Karakter Lokal
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat proyek Godot 4 (`client/`) dengan Compatibility Renderer, resolusi pixel art `480x270`, peta uji *Greenvale Village* sederhana, dan `Player.tscn` yang bisa berjalan 4 arah + kamera mengikuti pemain.
 * **Tujuan:** Memastikan fondasi visual 2D pixel art, collision, dan kontrol dasar (Keyboard + siap Touch) bekerja mulus sebelum disambungkan ke jaringan.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -93,7 +93,7 @@
 ---
 
 ### `T-006` — Integrasi Klien Godot 4 ↔ Server FastAPI (Uji Coba 2 Pemain!)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat Autoload `GameConfig.gd`, `GameState.gd`, `NetworkManager.gd`, layar `LoginScene` + `WorldLobbyScene` (Invite Code), serta `RemotePlayer.tscn` dengan *lerp interpolation*.
 * **Tujuan:** Mencapai **Milestone 1 (Playable Multiplayer Prototype)**: 2 pemain bisa login dari 2 jendela Godot dan berjalan bersama di 1 dunia secara real-time.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -112,7 +112,7 @@
 ## Fase 4 — RPG Core Tickets (`[MVP v0.1]`)
 
 ### `T-007` — Kustomisasi Karakter, EXP Curve, Leveling & Alokasi 5 Atribut `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan perhitungan EXP/Level-up (+5 Stat Points per level, maks. 10 di MVP / 50 di v1.0), endpoint `POST /api/v1/worlds/{world_id}/character/allocate-stats`, perhitungan statistik turunan dari `server/config/formulas.json` (Max HP, Physical/Magic ATK, DEF, Crit%), serta UI Panel Status & Kustomisasi Karakter di Godot 4.
 * **Tujuan:** Pemain dapat membentuk gaya bermain bebas (*classless*) dengan mengalokasikan STR, VIT, AGI, INT, dan LUK.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -129,7 +129,7 @@
 ---
 
 ### `T-008` — Personal Inventory, Shared Storage (Anti-Duplikasi) & Equipment `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `inventory_items`, `shared_storage_items`, `character_equipment`, kamus item `server/config/items.json` (5 *Rarity*), endpoint transfer Personal ↔ Shared (`SELECT ... FOR UPDATE`), endpoint pasang/lepas `weapon` & `armor`, serta UI Inventory di Godot 4.
 * **Tujuan:** Mendukung penyimpanan pribadi, gudang bersama rumah yang aman dari duplikasi item, dan peningkatan stat dari equipment.
 * **Kriteria Selesai (Acceptance Criteria):**

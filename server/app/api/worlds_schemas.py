@@ -64,6 +64,28 @@ class CreateCharacterRequest(BaseModel):
         return cleaned
 
 
+class DerivedStats(BaseModel):
+    max_hp: int
+    physical_atk: int
+    magic_atk: int
+    defense: int
+    crit_chance: float
+
+
+class AllocateStatsRequest(BaseModel):
+    str: int = Field(default=0)
+    vit: int = Field(default=0)
+    agi: int = Field(default=0)
+    int_stat: int = Field(default=0)
+    luk: int = Field(default=0)
+
+
+class AllocateStatsResponse(BaseModel):
+    stat_points_remaining: int
+    stats: dict[str, int]
+    derived: DerivedStats
+
+
 class CharacterPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,6 +96,7 @@ class CharacterPublic(BaseModel):
     customization: dict[str, Any]
     level: int
     exp: int
+    exp_to_next_level: int = 0
     stat_points: int
     str: int
     vit: int
@@ -82,6 +105,7 @@ class CharacterPublic(BaseModel):
     luk: int
     current_hp: int
     max_hp: int
+    derived: DerivedStats | None = None
     personal_gold: int
     current_region: str
     pos_x: float

@@ -129,6 +129,50 @@ func get_character(world_id: String) -> Dictionary:
 	)
 
 
+func allocate_stats(world_id: String, allocation: Dictionary) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/character/allocate-stats" % world_id,
+		allocation,
+		true
+	)
+
+
+func update_customization(world_id: String, customization: Dictionary) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_PATCH,
+		"/worlds/%s/character/customization" % world_id,
+		customization,
+		true
+	)
+
+
+func get_master_config() -> Dictionary:
+	return await request_json(HTTPClient.METHOD_GET, "/config/master", {}, false)
+
+
+func get_storage(world_id: String) -> Dictionary:
+	return await request_json(HTTPClient.METHOD_GET, "/worlds/%s/storage" % world_id, {}, true)
+
+
+func transfer_storage(world_id: String, direction: String, item_code: String, quantity: int) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/storage/transfer" % world_id,
+		{"direction": direction, "item_code": item_code, "quantity": quantity},
+		true
+	)
+
+
+func equip_item(world_id: String, slot: String, item_code: Variant) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/character/equip" % world_id,
+		{"slot": slot, "item_code": item_code},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================

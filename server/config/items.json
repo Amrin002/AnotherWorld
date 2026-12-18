@@ -1,0 +1,126 @@
+{
+  "rarities": ["common", "uncommon", "rare", "epic", "legendary"],
+  "items": {
+    "health_potion_s": {
+      "code": "health_potion_s",
+      "name": "Health Potion (S)",
+      "category": "consumable",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 25,
+      "sell_price": 10,
+      "heal_hp": 60
+    },
+    "revive_herb": {
+      "code": "revive_herb",
+      "name": "Revive Herb",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 20,
+      "buy_price": 80,
+      "sell_price": 30,
+      "revive": true,
+      "revive_hp_percent": 0.5
+    },
+    "turnip_seed": {
+      "code": "turnip_seed",
+      "name": "Turnip Seed",
+      "category": "seed",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 15,
+      "sell_price": 5,
+      "crop_code": "turnip"
+    },
+    "turnip": {
+      "code": "turnip",
+      "name": "Turnip",
+      "category": "crop",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 35,
+      "is_shared_farm_product": true
+    },
+    "wooden_sword": {
+      "code": "wooden_sword",
+      "name": "Wooden Sword",
+      "category": "weapon",
+      "slot": "weapon",
+      "rarity": "common",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 60,
+      "sell_price": 25,
+      "bonus_atk": 8,
+      "bonus_matk": 0
+    },
+    "iron_blade": {
+      "code": "iron_blade",
+      "name": "Iron Blade",
+      "category": "weapon",
+      "slot": "weapon",
+      "rarity": "uncommon",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 180,
+      "sell_price": 75,
+      "bonus_atk": 18,
+      "bonus_matk": 0
+    },
+    "forest_staff": {
+      "code": "forest_staff",
+      "name": "Forest Staff",
+      "category": "weapon",
+      "slot": "weapon",
+      "rarity": "rare",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 240,
+      "sell_price": 100,
+      "bonus_atk": 6,
+      "bonus_matk": 24
+    },
+    "leather_tunic": {
+      "code": "leather_tunic",
+      "name": "Leather Tunic",
+      "category": "armor",
+      "slot": "armor",
+      "rarity": "common",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 70,
+      "sell_price": 30,
+      "bonus_def": 6
+    },
+    "guardian_mail": {
+      "code": "guardian_mail",
+      "name": "Guardian Mail",
+      "category": "armor",
+      "slot": "armor",
+      "rarity": "epic",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 450,
+      "sell_price": 180,
+      "bonus_def": 20
+    },
+    "ancient_relic_blade": {
+      "code": "ancient_relic_blade",
+      "name": "Ancient Relic Blade",
+      "category": "weapon",
+      "slot": "weapon",
+      "rarity": "legendary",
+      "stackable": false,
+      "max_stack": 1,
+      "buy_price": 0,
+      "sell_price": 500,
+      "bonus_atk": 42,
+      "bonus_matk": 15
+    }
+  }
+}
