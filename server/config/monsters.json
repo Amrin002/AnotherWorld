@@ -1,0 +1,74 @@
+{
+  "monsters": {
+    "forest_slime": {
+      "code": "forest_slime",
+      "name": "Forest Slime",
+      "region": "whispering_forest",
+      "is_boss": false,
+      "level": 1,
+      "max_hp": 70,
+      "atk": 14,
+      "defense": 4,
+      "agi": 4,
+      "exp_reward": 45,
+      "gold_reward": 20,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.45, "quantity": 1},
+        {"item_code": "turnip_seed", "chance": 0.3, "quantity": 1}
+      ]
+    },
+    "shadow_wolf": {
+      "code": "shadow_wolf",
+      "name": "Shadow Wolf",
+      "region": "whispering_forest",
+      "is_boss": false,
+      "level": 3,
+      "max_hp": 115,
+      "atk": 22,
+      "defense": 7,
+      "agi": 8,
+      "exp_reward": 85,
+      "gold_reward": 40,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.5, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 0.25, "quantity": 1}
+      ]
+    },
+    "cave_golem": {
+      "code": "cave_golem",
+      "name": "Cave Golem",
+      "region": "ancient_depths",
+      "is_boss": false,
+      "level": 4,
+      "max_hp": 160,
+      "atk": 26,
+      "defense": 14,
+      "agi": 3,
+      "exp_reward": 120,
+      "gold_reward": 65,
+      "drop_table": [
+        {"item_code": "iron_blade", "chance": 0.2, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 0.35, "quantity": 1}
+      ]
+    },
+    "ancient_guardian": {
+      "code": "ancient_guardian",
+      "name": "Ancient Guardian (Boss Lantai 5)",
+      "region": "ancient_depths",
+      "floor": 5,
+      "is_boss": true,
+      "level": 5,
+      "max_hp": 320,
+      "atk": 34,
+      "defense": 16,
+      "agi": 7,
+      "exp_reward": 350,
+      "gold_reward": 200,
+      "drop_table": [
+        {"item_code": "ancient_relic_blade", "chance": 0.5, "quantity": 1},
+        {"item_code": "guardian_mail", "chance": 0.5, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 1.0, "quantity": 2}
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **`T-007`**, & **`T-008`** `DONE` → Siap lanjut ke **`T-009` (Turn-Based Combat Engine di Server)**!
+**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)** & **`T-007`–`T-009`** `DONE` → Siap lanjut ke **`T-010` (`BattleScene.tscn` & Pop-up "Gabung Bantu" di Godot 4)**!
 
 ---
 
@@ -147,7 +147,7 @@
 ---
 
 ### `T-009` — Turn-Based Combat Engine di Server (1C, 3A, 5A) `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membangun mesin pertarungan *turn-based* otoritatif di server (`server/app/game_server/combat_engine.py`), kamus monster `server/config/monsters.json`, dan event WebSocket (`battle_start`, `partner_battle_invite`, `battle_join_assist`, `battle_action`, `battle_turn_resolved`, `battle_ended`).
 * **Tujuan:** Menyediakan combat JRPG klasik (Attack, Defend, Item, Escape) yang 100% dihitung dan divalidasi server.
 * **Kriteria Selesai (Acceptance Criteria):**

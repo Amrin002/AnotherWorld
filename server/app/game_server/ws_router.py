@@ -10,11 +10,14 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select, update
 
 from app.auth.security import decode_access_token
+from app.core.errors import AppError
 from app.db.session import AsyncSessionLocal
+from app.game_server.combat_engine import Combatant, create_battle
 from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
+from app.services import stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -178,7 +181,9 @@ async def world_websocket_endpoint(
                     "household_gold": world.household_gold,
                 },
                 "partner": partner.to_public_dict() if partner else {"online": False},
-                "active_battle": None,
+                "active_battle": (
+                    room.active_battle.to_public_dict() if room.active_battle else None
+                ),
             },
         }
     )
@@ -301,6 +306,122 @@ async def world_websocket_endpoint(
                         },
                     }
                 )
+
+            elif event_type == "battle_start":
+                if room.active_battle is not None and room.active_battle.status == "active":
+                    await _send_error(websocket, "BATTLE_ALREADY_ACTIVE", "Pertarungan sedang berlangsung.", req_id)
+                    continue
+
+                monster_codes = payload.get("monster_codes") or ["forest_slime"]
+                region = str(payload.get("region", session.region))
+                floor = payload.get("floor")
+
+                derived = stats_service.compute_derived_stats(character)
+                initiator = Combatant(
+                    actor_id=str(character.id),
+                    name=character.name,
+                    is_player=True,
+                    max_hp=int(derived["max_hp"]),
+                    current_hp=character.current_hp,
+                    atk=int(derived["physical_atk"]),
+                    defense=int(derived["defense"]),
+                    agi=character.agi,
+                    crit_chance=float(derived["crit_chance"]),
+                    personal_gold=character.personal_gold,
+                )
+
+                try:
+                    battle = create_battle(
+                        initiator=initiator,
+                        monster_codes=[str(m) for m in monster_codes],
+                        region=region,
+                        floor=int(floor) if floor is not None else None,
+                    )
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+
+                room.active_battle = battle
+                await room.send_to_account(
+                    account_id,
+                    {"type": "battle_started", "req_id": req_id, "payload": battle.to_public_dict()},
+                )
+                # 1C: Jika rekan sedang online di luar battle, kirim undangan "Gabung Bantu"
+                other = room.get_partner(account_id)
+                if other is not None:
+                    await room.send_to_account(
+                        other.account_id,
+                        {
+                            "type": "partner_battle_invite",
+                            "payload": {
+                                "battle_id": battle.battle_id,
+                                "initiator_name": character.name,
+                                "region": region,
+                                "is_boss": battle.is_boss,
+                            },
+                        },
+                    )
+
+            elif event_type == "battle_join_assist":
+                battle = room.active_battle
+                if battle is None or battle.status != "active":
+                    await _send_error(websocket, "BATTLE_NOT_ACTIVE", "Tidak ada pertarungan aktif.", req_id)
+                    continue
+
+                derived = stats_service.compute_derived_stats(character)
+                helper = Combatant(
+                    actor_id=str(character.id),
+                    name=character.name,
+                    is_player=True,
+                    max_hp=int(derived["max_hp"]),
+                    current_hp=character.current_hp,
+                    atk=int(derived["physical_atk"]),
+                    defense=int(derived["defense"]),
+                    agi=character.agi,
+                    crit_chance=float(derived["crit_chance"]),
+                    personal_gold=character.personal_gold,
+                    joined_as_assist=True,
+                    return_region=session.region,
+                    return_x=session.x,
+                    return_y=session.y,
+                )
+                battle.add_assist_participant(helper)
+                await room.broadcast(
+                    {"type": "battle_started", "payload": battle.to_public_dict()}
+                )
+
+            elif event_type == "battle_action":
+                battle = room.active_battle
+                if battle is None or battle.status != "active":
+                    await _send_error(websocket, "BATTLE_NOT_ACTIVE", "Tidak ada pertarungan aktif.", req_id)
+                    continue
+
+                try:
+                    resolution = battle.process_player_action(
+                        actor_id=str(character.id),
+                        action=str(payload.get("action", "")),
+                        target_id=payload.get("target_id"),
+                        item_code=payload.get("item_code"),
+                    )
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+
+                await room.broadcast(
+                    {
+                        "type": "battle_turn_resolved",
+                        "req_id": req_id,
+                        "payload": {
+                            "events": resolution["events"],
+                            "battle": resolution["battle"],
+                        },
+                    }
+                )
+                if resolution["ended"] is not None:
+                    await room.broadcast(
+                        {"type": "battle_ended", "payload": resolution["ended"]}
+                    )
+                    room.active_battle = None
 
             else:
                 await _send_error(

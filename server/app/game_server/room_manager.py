@@ -41,6 +41,7 @@ class WorldRoom:
     def __init__(self, world_id: uuid.UUID) -> None:
         self.world_id = world_id
         self.sessions: dict[uuid.UUID, PlayerSession] = {}
+        self.active_battle: Any = None
 
     async def add_session(self, session: PlayerSession) -> None:
         """Menambahkan sesi pemain; jika akun sama login ulang, tutup koneksi lama."""
