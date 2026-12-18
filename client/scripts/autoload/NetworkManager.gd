@@ -173,6 +173,33 @@ func equip_item(world_id: String, slot: String, item_code: Variant) -> Dictionar
 	)
 
 
+func shop_buy(world_id: String, item_code: String, quantity: int = 1, use_household_gold: bool = false) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/shop/buy" % world_id,
+		{"item_code": item_code, "quantity": quantity, "use_household_gold": use_household_gold},
+		true
+	)
+
+
+func shop_sell(world_id: String, item_code: String, quantity: int = 1) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/shop/sell" % world_id,
+		{"item_code": item_code, "quantity": quantity},
+		true
+	)
+
+
+func economy_donate(world_id: String, amount: int) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/economy/donate" % world_id,
+		{"amount": amount},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================

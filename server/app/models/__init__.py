@@ -2,6 +2,7 @@
 
 from app.models.account import Account
 from app.models.character import Character
+from app.models.economy import CurrencyTransaction
 from app.models.farm import FarmPlot
 from app.models.inventory import CharacterEquipment, InventoryItem, SharedStorageItem
 from app.models.world import World, WorldMembership
@@ -10,6 +11,7 @@ __all__ = [
     "Account",
     "Character",
     "CharacterEquipment",
+    "CurrencyTransaction",
     "FarmPlot",
     "InventoryItem",
     "SharedStorageItem",

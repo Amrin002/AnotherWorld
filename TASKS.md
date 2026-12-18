@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **Fase 4 (`T-007`–`T-010`)**, & **`T-011`** `DONE` → Siap lanjut ke **`T-012` (Ekonomi Hybrid, Rumah Bersama & NPC Toko Pertama)**!
+**Tahap Aktif Saat Ini:** **Fase 3 (`T-001`–`T-006`)**, **Fase 4 (`T-007`–`T-010`)**, & **`T-011`–`T-012`** `DONE` → Tinggal **`T-016` & `T-017`** untuk penutup **MVP v0.1** (atau lanjut **`T-013`** untuk fitur v1.0)!
 
 ---
 
@@ -201,7 +201,7 @@
 ---
 
 ### `T-012` — Ekonomi Hybrid, Rumah Bersama & NPC Toko Pertama `[MVP v0.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `currency_transactions` (audit log), endpoint `shop/buy`, `shop/sell`, `economy/donate` (`Personal Gold` → `Household Gold`), scene `SharedHouse.tscn` (akses *Shared Storage*), serta 1 NPC Pedagang di Greenvale Village.
 * **Tujuan:** Menghubungkan hasil bertani & petualangan ke sistem ekonomi hybrid yang sepenuhnya divalidasi server.
 * **Kriteria Selesai (Acceptance Criteria):**
