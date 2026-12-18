@@ -6,8 +6,15 @@ extends Node2D
 const MAP_WIDTH: int = 640
 const MAP_HEIGHT: int = 400
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
+const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
+const INVENTORY_MODAL_SCENE: PackedScene = preload("res://scenes/ui/InventoryModal.tscn")
+const SHOP_MODAL_SCENE: PackedScene = preload("res://scenes/ui/ShopModal.tscn")
+const JOIN_TOAST_SCENE: PackedScene = preload("res://scenes/ui/JoinBattleToast.tscn")
 
 var _remote_player: Node2D = null
+var _status_modal: Control = null
+var _inventory_modal: Control = null
+var _shop_modal: Control = null
 
 @onready var ground_layer: Node2D = $GroundLayer
 @onready var farm_layer: Node2D = $FarmLayer
@@ -36,6 +43,89 @@ func _ready() -> void:
 	GameState.ws_status_changed.connect(_on_ws_status_changed)
 
 	_apply_initial_hud()
+	_setup_mvp_hud()
+
+
+func _setup_mvp_hud() -> void:
+	var hud: CanvasLayer = $HUD
+	if hud == null:
+		return
+
+	_status_modal = STATUS_MODAL_SCENE.instantiate()
+	_status_modal.visible = false
+	hud.add_child(_status_modal)
+
+	_inventory_modal = INVENTORY_MODAL_SCENE.instantiate()
+	_inventory_modal.visible = false
+	hud.add_child(_inventory_modal)
+
+	_shop_modal = SHOP_MODAL_SCENE.instantiate()
+	_shop_modal.visible = false
+	hud.add_child(_shop_modal)
+
+	var toast: Control = JOIN_TOAST_SCENE.instantiate()
+	hud.add_child(toast)
+
+	var bar := HBoxContainer.new()
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 6.0
+	bar.offset_right = -6.0
+	bar.offset_top = -30.0
+	bar.offset_bottom = -4.0
+	bar.add_theme_constant_override("separation", 4)
+	hud.add_child(bar)
+
+	var buttons := [
+		{"text": "Status", "cb": _on_open_status},
+		{"text": "Inventory", "cb": _on_open_inventory},
+		{"text": "Toko Pak Budi", "cb": _on_open_shop},
+		{"text": "Rumah", "cb": _on_enter_house},
+		{"text": "Ke Hutan", "cb": _on_enter_forest},
+	]
+	for b in buttons:
+		var btn := Button.new()
+		btn.text = b["text"]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override("font_size", 8)
+		btn.pressed.connect(b["cb"])
+		bar.add_child(btn)
+
+
+func _on_open_status() -> void:
+	_inventory_modal.visible = false
+	_shop_modal.visible = false
+	_status_modal.visible = not _status_modal.visible
+	if _status_modal.visible and _status_modal.has_method("refresh_from_state"):
+		_status_modal.refresh_from_state()
+
+
+func _on_open_inventory() -> void:
+	_status_modal.visible = false
+	_shop_modal.visible = false
+	_inventory_modal.visible = not _inventory_modal.visible
+	if _inventory_modal.visible and _inventory_modal.has_method("refresh_from_server"):
+		_inventory_modal.refresh_from_server()
+
+
+func _on_open_shop() -> void:
+	_status_modal.visible = false
+	_inventory_modal.visible = false
+	_shop_modal.visible = not _shop_modal.visible
+	if _shop_modal.visible and _shop_modal.has_method("refresh_gold"):
+		_shop_modal.refresh_gold()
+
+
+func _on_enter_house() -> void:
+	NetworkManager.send_ws_event("change_region", {"region": "shared_house", "spawn_x": 240.0, "spawn_y": 135.0})
+	get_tree().change_scene_to_file("res://scenes/world/SharedHouse.tscn")
+
+
+func _on_enter_forest() -> void:
+	NetworkManager.send_ws_event("change_region", {"region": "whispering_forest", "spawn_x": 64.0, "spawn_y": 135.0})
+	get_tree().change_scene_to_file("res://scenes/world/WhisperingForest.tscn")
 
 
 func _process(_delta: float) -> void:
