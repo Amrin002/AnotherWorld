@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **Fase 3–7 (`T-001`–`T-022`)** `DONE` → Siap masuk **Fase 8: Cross-Platform Release (`T-023`–`T-025`)** lalu **Fase 9 (`T-026` Upgrade Tileset 16×16)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-023`** `DONE` → Siap lanjut ke **`T-024` (Ekspor & Verifikasi Lintas Platform: Windows PC & Web Browser)**!
 
 ---
 
@@ -380,7 +380,7 @@
 ## Fase 8 — Cross-Platform Release Tickets (`[v1.0]`)
 
 ### `T-023` — Deploy Authoritative Server Produksi (HTTPS + WSS + PostgreSQL) `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menyiapkan Dockerfile/deployment untuk server FastAPI + PostgreSQL terkelola dengan sertifikat SSL (`https://` & `wss://`), rotasi secret `.env`, dan backup database berkala.
 * **Tujuan:** Menyediakan 1 server pusat online agar kedua pemain dapat bermain dari mana saja lintas perangkat.
 * **Kriteria Selesai (Acceptance Criteria):**
