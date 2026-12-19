@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.models.dungeon import DungeonBossCooldown, DungeonProgress
 
-MVP_MAX_FLOOR = 5
+MVP_MAX_FLOOR = 15
+CHECKPOINT_FLOORS = (5, 10, 15)
 BOSS_COOLDOWN_MINUTES = 60
 
 
@@ -72,8 +73,9 @@ async def unlock_next_floor(
     next_floor = min(MVP_MAX_FLOOR, cleared_floor + 1)
     if next_floor > progress.highest_floor_unlocked:
         progress.highest_floor_unlocked = next_floor
-    if progress.highest_floor_unlocked >= 5:
-        progress.checkpoint_floor = 5
+    for cp in CHECKPOINT_FLOORS:
+        if progress.highest_floor_unlocked >= cp:
+            progress.checkpoint_floor = cp
     progress.updated_at = datetime.now(timezone.utc)
     await db.commit()
     return {

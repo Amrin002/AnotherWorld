@@ -120,3 +120,20 @@ def test_5a_coop_revive_and_defeat_soft_penalty() -> None:
     penalty = res_defeat["ended"]["penalties_by_player"]["p3"]
     assert penalty["gold_lost"] == 10  # 5% of 200
     assert penalty["respawn_region"] == "greenvale_village"
+
+
+def test_status_effects_poison_and_atk_buff_with_boss2() -> None:
+    """Status effect poison mengurangi 8% Max HP per tick dan atk_buff meningkatkan ATK +25%."""
+    p1 = _make_player("p1", "Aoi", agi=15, max_hp=100, current_hp=100, atk=40)
+    battle = create_battle(initiator=p1, monster_codes=["obsidian_knight"], floor=10)
+    assert battle.is_boss is True
+
+    battle.apply_status_effect("p1", "poison", turns=2)
+    battle.apply_status_effect("p1", "atk_buff", turns=2)
+    ticks = battle.tick_status_effects(p1)
+    assert len(ticks) == 1
+    assert ticks[0]["effect"] == "poison"
+    assert ticks[0]["damage"] == 8
+    assert p1.current_hp == 92
+    assert p1.status_effects["poison"] == 1
+    assert p1.status_effects["atk_buff"] == 1

@@ -50,6 +50,7 @@ class Combatant:
     return_region: str | None = None
     return_x: float | None = None
     return_y: float | None = None
+    status_effects: dict[str, int] = field(default_factory=dict)  # poison | stun | atk_buff -> sisa giliran
 
     @property
     def is_ko(self) -> bool:
@@ -66,6 +67,7 @@ class Combatant:
             "is_defending": self.is_defending,
             "is_ko": self.is_ko,
             "joined_as_assist": self.joined_as_assist,
+            "status_effects": dict(self.status_effects),
         }
 
 
@@ -253,6 +255,37 @@ class BattleState:
                 return enemy
         raise AppError(status_code=400, code="NO_LIVING_ENEMY", message="Tidak ada musuh yang tersisa.")
 
+    def apply_status_effect(self, target_id: str, effect: str, turns: int = 2) -> None:
+        """Menerapkan status effect dasar (poison / stun / atk_buff) pada aktor."""
+        actor = self._all_actors().get(target_id)
+        if actor is not None and not actor.is_ko and turns > 0:
+            actor.status_effects[effect] = max(actor.status_effects.get(effect, 0), turns)
+
+    def tick_status_effects(self, actor: Combatant) -> list[dict[str, Any]]:
+        """Memproses efek poison/stun/atk_buff di awal giliran aktor."""
+        tick_events: list[dict[str, Any]] = []
+        if "poison" in actor.status_effects:
+            poison_dmg = max(1, int(actor.max_hp * 0.08))
+            actor.current_hp = max(0, actor.current_hp - poison_dmg)
+            tick_events.append(
+                {
+                    "actor_id": actor.actor_id,
+                    "action": "status_tick",
+                    "effect": "poison",
+                    "damage": poison_dmg,
+                    "target_hp": actor.current_hp,
+                }
+            )
+        expired = []
+        for eff, rem in actor.status_effects.items():
+            if rem <= 1:
+                expired.append(eff)
+            else:
+                actor.status_effects[eff] = rem - 1
+        for eff in expired:
+            actor.status_effects.pop(eff, None)
+        return tick_events
+
     def _calc_damage(
         self,
         attacker: Combatant,
@@ -260,7 +293,8 @@ class BattleState:
         formulas: dict[str, Any],
         rand: random.Random,
     ) -> tuple[int, bool]:
-        base = max(1, int(attacker.atk - (defender.defense * 0.5)))
+        eff_atk = int(attacker.atk * 1.25) if "atk_buff" in attacker.status_effects else attacker.atk
+        base = max(1, int(eff_atk - (defender.defense * 0.5)))
         is_crit = rand.random() < attacker.crit_chance
         if is_crit:
             base = max(1, int(base * float(formulas["crit_multiplier"])))

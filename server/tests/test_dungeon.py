@@ -100,3 +100,18 @@ async def test_boss_cooldown_60_minutes_2a() -> None:
     await dungeon_service.check_boss_available(
         db, world_id, "ancient_guardian", now_utc=t0 + timedelta(minutes=61)  # type: ignore[arg-type]
     )
+
+
+@pytest.mark.asyncio
+async def test_dungeon_floors_6_to_15_checkpoints_and_boss2_boss3() -> None:
+    """Ekspansi Lantai 6-15 membuka checkpoint Lantai 10 (Boss 2) dan Lantai 15 (Boss 3)."""
+    world_id = uuid.uuid4()
+    db = _FakeDungeonDB()
+
+    for floor in range(1, 15):
+        res = await dungeon_service.unlock_next_floor(db, world_id, floor)  # type: ignore[arg-type]
+
+    assert res["highest_floor_unlocked"] == 15
+    assert res["checkpoint_floor"] == 15
+    prog = await dungeon_service.validate_floor_entry(db, world_id, 15)  # type: ignore[arg-type]
+    assert prog.checkpoint_floor == 15

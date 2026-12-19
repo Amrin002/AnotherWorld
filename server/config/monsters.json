@@ -69,6 +69,81 @@
         {"item_code": "guardian_mail", "chance": 0.5, "quantity": 1},
         {"item_code": "revive_herb", "chance": 1.0, "quantity": 2}
       ]
+    },
+    "crystal_spider": {
+      "code": "crystal_spider",
+      "name": "Crystal Spider (Lantai 6-9)",
+      "region": "ancient_depths",
+      "is_boss": false,
+      "level": 8,
+      "max_hp": 220,
+      "atk": 32,
+      "defense": 14,
+      "agi": 10,
+      "inflicts_status": "poison",
+      "exp_reward": 190,
+      "gold_reward": 95,
+      "drop_table": [
+        {"item_code": "forest_staff", "chance": 0.25, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 0.4, "quantity": 1}
+      ]
+    },
+    "obsidian_knight": {
+      "code": "obsidian_knight",
+      "name": "Obsidian Knight (Boss 2 — Lantai 10)",
+      "region": "ancient_depths",
+      "floor": 10,
+      "is_boss": true,
+      "level": 10,
+      "max_hp": 520,
+      "atk": 46,
+      "defense": 24,
+      "agi": 9,
+      "inflicts_status": "stun",
+      "exp_reward": 650,
+      "gold_reward": 380,
+      "drop_table": [
+        {"item_code": "guardian_mail", "chance": 0.65, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 1.0, "quantity": 2}
+      ]
+    },
+    "void_stalker": {
+      "code": "void_stalker",
+      "name": "Void Stalker (Elite Lantai 11-14)",
+      "region": "ancient_depths",
+      "is_boss": false,
+      "level": 13,
+      "max_hp": 310,
+      "atk": 52,
+      "defense": 20,
+      "agi": 14,
+      "inflicts_status": "poison",
+      "exp_reward": 320,
+      "gold_reward": 160,
+      "drop_table": [
+        {"item_code": "guardian_mail", "chance": 0.3, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 0.5, "quantity": 1}
+      ]
+    },
+    "abyssal_overlord": {
+      "code": "abyssal_overlord",
+      "name": "Abyssal Overlord (Boss 3 — Lantai 15)",
+      "region": "ancient_depths",
+      "floor": 15,
+      "is_boss": true,
+      "level": 15,
+      "max_hp": 850,
+      "atk": 64,
+      "defense": 30,
+      "agi": 12,
+      "inflicts_status": "poison",
+      "exp_reward": 1200,
+      "gold_reward": 750,
+      "drop_table": [
+        {"item_code": "ancient_relic_blade", "chance": 0.85, "quantity": 1},
+        {"item_code": "guardian_mail", "chance": 0.85, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 1.0, "quantity": 3}
+      ]
     }
   }
 }

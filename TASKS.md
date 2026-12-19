@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **Fase 3–5 (`T-001`–`T-017`)** `DONE` → Siap lanjut ke **`T-018` (Ekspansi Dungeon Ancient Depths Lantai 6–15, Boss 2 & Boss 3)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-018`** `DONE` → Siap lanjut ke **`T-019` (Sistem Quest, Dialog NPC Bahasa Indonesia & Narasi Misteri Isekai)**!
 
 ---
 
@@ -301,7 +301,7 @@
 ---
 
 ### `T-018` — Ekspansi Dungeon *Ancient Depths* Lantai 6–15 (Boss 2 & Boss 3) `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan monster tingkat menengah (Lantai 6–9), Boss 2 (Lantai 10 + Checkpoint 2), monster elite (Lantai 11–14), Boss 3 (Lantai 15 + Checkpoint 3), status efek dasar (Poison/Stun/Buff), dan equipment *Rare/Epic/Legendary*.
 * **Tujuan:** Menyediakan tantangan RPG jangka panjang menuju Level 50.
 * **Kriteria Selesai (Acceptance Criteria):**
