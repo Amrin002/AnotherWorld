@@ -1,0 +1,71 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/Ironpeak.gd" id="1_ironpeak"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Player.tscn" id="2_player"]
+
+[node name="Ironpeak" type="Node2D"]
+script = ExtResource("1_ironpeak")
+
+[node name="RockGround" type="ColorRect" parent="."]
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.286275, 0.270588, 0.305882, 1)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(240, 160)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="HBoxContainer" parent="CanvasLayer/HUD"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 34.0
+grow_horizontal = 2
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ironpeak (Puncak Besi — Menambang)"
+
+[node name="BackButton" type="Button" parent="CanvasLayer/HUD/TopBar"]
+layout_mode = 2
+text = "Kembali ke Desa"
+
+[node name="BottomBar" type="HBoxContainer" parent="CanvasLayer/HUD"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -38.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="MineOreButton" type="Button" parent="CanvasLayer/HUD/BottomBar"]
+layout_mode = 2
+text = "Tambang Besi"
+
+[node name="MineGemButton" type="Button" parent="CanvasLayer/HUD/BottomBar"]
+layout_mode = 2
+text = "Tambang Kristal"
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer/HUD/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pilih urat tambang untuk menambang."

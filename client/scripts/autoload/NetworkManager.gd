@@ -200,6 +200,15 @@ func economy_donate(world_id: String, amount: int) -> Dictionary:
 	)
 
 
+func harvest_resource(world_id: String, region: String, node_key: String, resource_code: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/resources/harvest" % world_id,
+		{"region": region, "node_key": node_key, "resource_code": resource_code},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================

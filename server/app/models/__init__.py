@@ -6,6 +6,7 @@ from app.models.dungeon import DungeonBossCooldown, DungeonProgress
 from app.models.economy import CurrencyTransaction
 from app.models.farm import FarmPlot
 from app.models.inventory import CharacterEquipment, InventoryItem, SharedStorageItem
+from app.models.resource import WorldResourceNode
 from app.models.world import World, WorldMembership
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "SharedStorageItem",
     "World",
     "WorldMembership",
+    "WorldResourceNode",
 ]

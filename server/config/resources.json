@@ -1,0 +1,49 @@
+{
+  "nodes": {
+    "oak_tree": {
+      "code": "oak_tree",
+      "name": "Pohon Ek",
+      "activity": "woodcutting",
+      "region": "whispering_forest",
+      "item_code": "oak_wood",
+      "quantity": 2,
+      "respawn_minutes": 10
+    },
+    "wild_herb": {
+      "code": "wild_herb",
+      "name": "Herbal Liar",
+      "activity": "gathering",
+      "region": "whispering_forest",
+      "item_code": "wild_herb_leaf",
+      "quantity": 2,
+      "respawn_minutes": 8
+    },
+    "silverlake_fish_spot": {
+      "code": "silverlake_fish_spot",
+      "name": "Spot Pancing Danau Perak",
+      "activity": "fishing",
+      "region": "silverlake",
+      "item_code": "silver_fish",
+      "quantity": 1,
+      "respawn_minutes": 5
+    },
+    "ironpeak_ore_vein": {
+      "code": "ironpeak_ore_vein",
+      "name": "Urat Bijih Besi",
+      "activity": "mining",
+      "region": "ironpeak",
+      "item_code": "iron_ore",
+      "quantity": 2,
+      "respawn_minutes": 12
+    },
+    "ironpeak_crystal": {
+      "code": "ironpeak_crystal",
+      "name": "Kristal Puncak Besi",
+      "activity": "mining",
+      "region": "ironpeak",
+      "item_code": "raw_gem",
+      "quantity": 1,
+      "respawn_minutes": 20
+    }
+  }
+}

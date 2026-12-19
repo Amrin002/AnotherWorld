@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **Milestone 2 — MVP Playable v0.1 (`T-001`–`T-012`, `T-016`–`T-017`) SELESAI!** → Siap masuk ekspansi **`[v1.0]`** (`T-013` *Silverlake & Ironpeak*, `T-014` *Cooking & Crafting*, `T-015` *Animal Raising & Housing*)!
+**Tahap Aktif Saat Ini:** 🎉 **MVP v0.1** + **`T-013`** `DONE` → Siap lanjut ke **`T-014` (Sistem Cooking & Crafting di Rumah Bersama)**!
 
 ---
 
@@ -218,7 +218,7 @@
 ---
 
 ### `T-013` — Woodcutting, Gathering, Fishing (*Silverlake*) & Mining (*Ironpeak*) `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan wilayah *Silverlake* dan *Ironpeak*, tabel `world_resource_nodes` (regenerasi berbasis `respawn_at` UTC), serta aktivitas tebang pohon, kumpul herbal/jamur, memancing, dan menambang bijih/permata (tanpa stamina sesuai `4a-A`).
 * **Tujuan:** Memperluas eksplorasi dunia dan menyediakan bahan mentah untuk *Cooking*, *Crafting*, dan *Housing*.
 * **Kriteria Selesai (Acceptance Criteria):**
