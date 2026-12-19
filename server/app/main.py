@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.crafting_router import router as crafting_router
 from app.api.dungeon_router import router as dungeon_router
+from app.api.housing_router import router as housing_router
 from app.api.economy_router import router as economy_router
 from app.api.resource_router import router as resource_router
 from app.api.inventory_router import router as inventory_router
@@ -53,6 +54,7 @@ app.include_router(economy_router)
 app.include_router(dungeon_router)
 app.include_router(resource_router)
 app.include_router(crafting_router)
+app.include_router(housing_router)
 app.include_router(ws_router)
 
 

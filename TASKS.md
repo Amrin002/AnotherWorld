@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **MVP v0.1** + **`T-013`–`T-014`** `DONE` → Siap lanjut ke **`T-015` (Animal Raising & Housing Upgrades)**!
+**Tahap Aktif Saat Ini:** 🎉 **Fase 3–5 (`T-001`–`T-017`)** `DONE` → Siap lanjut ke **`T-018` (Ekspansi Dungeon Ancient Depths Lantai 6–15, Boss 2 & Boss 3)**!
 
 ---
 
@@ -250,7 +250,7 @@
 ---
 
 ### `T-015` — Animal Raising & Housing Upgrades (Furnitur & Perluasan Kebun) `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan tabel `world_animals` (ayam, sapi, domba dengan `next_product_at` UTC), `house_furniture`, serta sistem upgrade level rumah dan perluasan grid lahan tani memakai `Household Gold` + material kayu/batu.
 * **Tujuan:** Menjadikan rumah bersama sebagai pusat progresi kooperatif jangka panjang.
 * **Kriteria Selesai (Acceptance Criteria):**
