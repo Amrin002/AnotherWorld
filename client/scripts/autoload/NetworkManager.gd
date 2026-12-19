@@ -209,6 +209,15 @@ func harvest_resource(world_id: String, region: String, node_key: String, resour
 	)
 
 
+func craft_recipe(world_id: String, recipe_code: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/craft" % world_id,
+		{"recipe_code": recipe_code},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================

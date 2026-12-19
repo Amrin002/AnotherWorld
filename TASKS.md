@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **MVP v0.1** + **`T-013`** `DONE` → Siap lanjut ke **`T-014` (Sistem Cooking & Crafting di Rumah Bersama)**!
+**Tahap Aktif Saat Ini:** 🎉 **MVP v0.1** + **`T-013`–`T-014`** `DONE` → Siap lanjut ke **`T-015` (Animal Raising & Housing Upgrades)**!
 
 ---
 
@@ -234,7 +234,7 @@
 ---
 
 ### `T-014` — Sistem Cooking & Crafting di Rumah Bersama `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan resep `server/config/recipes.json`, endpoint validasi crafting/cooking di server, serta stasiun *Kitchen* & *Crafting Table* di dalam `SharedHouse.tscn`.
 * **Tujuan:** Mengubah hasil panen, ikan, herbal, kayu, dan bijih menjadi makanan (pemulih HP & *buff* temporer) serta senjata/armor/alat lebih kuat.
 * **Kriteria Selesai (Acceptance Criteria):**

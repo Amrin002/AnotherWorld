@@ -1,0 +1,41 @@
+{
+  "recipes": {
+    "turnip_soup": {
+      "code": "turnip_soup",
+      "name": "Sup Lobak Hangat",
+      "station": "kitchen",
+      "output_item_code": "turnip_soup",
+      "output_quantity": 1,
+      "ingredients": [
+        {"item_code": "turnip", "quantity": 2},
+        {"item_code": "wild_herb_leaf", "quantity": 1}
+      ],
+      "heal_hp": 100,
+      "buff_atk": 5
+    },
+    "grilled_silver_fish": {
+      "code": "grilled_silver_fish",
+      "name": "Ikan Perak Bakar",
+      "station": "kitchen",
+      "output_item_code": "grilled_silver_fish",
+      "output_quantity": 1,
+      "ingredients": [
+        {"item_code": "silver_fish", "quantity": 1},
+        {"item_code": "wild_herb_leaf", "quantity": 1}
+      ],
+      "heal_hp": 120,
+      "buff_def": 5
+    },
+    "craft_iron_blade": {
+      "code": "craft_iron_blade",
+      "name": "Pedang Besi Tempa",
+      "station": "crafting_table",
+      "output_item_code": "iron_blade",
+      "output_quantity": 1,
+      "ingredients": [
+        {"item_code": "iron_ore", "quantity": 3},
+        {"item_code": "oak_wood", "quantity": 2}
+      ]
+    }
+  }
+}
