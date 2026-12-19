@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-020`** `DONE` → Siap lanjut ke **`T-021` (Reconnection Penuh Tengah Battle & Audit Keamanan)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-021`** `DONE` → Siap lanjut ke **`T-022` (Kontrol Layar Sentuh Mobile, Audio & Polish UI)**!
 
 ---
 
@@ -347,7 +347,7 @@
 ---
 
 ### `T-021` — Reconnection Penuh (Termasuk Tengah Battle) & Audit Keamanan `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Memastikan pemain yang putus sinyal di tengah `BattleScene` otomatis masuk kembali ke giliran battle yang masih aktif saat login ulang (dengan *grace period*), serta audit rate-limiting dan transaksi anti-duplikasi seluruh endpoint.
 * **Tujuan:** Menjamin pengalaman multiplayer stabil di jaringan seluler (Android/iOS) dan Web.
 * **Kriteria Selesai (Acceptance Criteria):**
@@ -418,3 +418,22 @@
   1. Setup Android SDK & ekspor APK uji; tes di perangkat Android asli.
   2. Ekspor proyek Xcode di macOS & tes di perangkat iOS (TestFlight).
 * **Kebutuhan Testing:** Sesi uji main co-op end-to-end lintas perangkat + verifikasi *offline progression* setelah menutup aplikasi.
+
+
+---
+
+## Fase 9 — Visual & Tileset Upgrade (`[v1.1]`)
+
+### `T-026` — Upgrade Visual & TileMap 16×16 (Rumput, Pohon, Bebatuan, Sprite Karakter & Dungeon) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Mengganti seluruh visual placeholder (`ColorRect`) di *Greenvale Village*, *SharedHouse*, *Whispering Forest*, *Silverlake*, *Ironpeak*, dan *Ancient Depths* menggunakan `TileMapLayer` & aset pixel art 16×16 gratis (seperti *Sprout Lands*, *Mystic Woods*, *0x72 DungeonTileset II*, atau *Kenney Tiny Town/Dungeon*).
+* **Tujuan:** Membuat tampilan dunia *Another World* tampil seperti game JRPG/Farming 2D pixel art yang hidup dengan rumput, jalan tanah, pohon, pagar, bebatuan, air danau, serta sprite karakter & monster yang jelas.
+* **Kriteria Selesai (Acceptance Criteria):**
+  * Seluruh peta utama memakai `TileMapLayer` 16×16 dengan layer tanah, dekorasi (rumput/bunga/batu), dan collision objek (pohon/rumah/tembok).
+  * Karakter pemain, rekan (`RemotePlayer`), NPC (*Pak Budi*, *Tetua Sari*), dan monster memakai sprite 2D yang sesuai.
+* **Dependensi:** `T-025`.
+* **Langkah Implementasi:**
+  1. Siapkan folder `client/assets/sprites/` dan impor tileset 16×16 pilihan (CC0/Free).
+  2. Bangun `TileSet` & `TileMapLayer` untuk *Greenvale Village*, *Whispering Forest*, *Silverlake*, *Ironpeak*, dan *Ancient Depths*.
+  3. Ganti visual placeholder karakter, NPC, dan monster dengan sprite + animasi dasar.
+* **Kebutuhan Testing:** Uji visual & collision di Godot 4 pada resolusi `480×270` (desktop & layar sentuh).

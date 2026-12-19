@@ -40,6 +40,11 @@ func apply_world_joined(payload: Dictionary) -> void:
 	if not self_data.is_empty():
 		self_character.merge(self_data, true)
 	partner_state = payload.get("partner", {"online": false})
+	var battle_data: Variant = payload.get("active_battle", null)
+	if typeof(battle_data) == TYPE_DICTIONARY and not battle_data.is_empty():
+		active_battle = battle_data.duplicate(true)
+	else:
+		active_battle = {}
 	world_joined.emit(payload)
 
 

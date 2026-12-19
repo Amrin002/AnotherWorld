@@ -179,6 +179,10 @@ func _on_world_joined(payload: Dictionary) -> void:
 	if bool(partner.get("online", false)):
 		_spawn_or_update_remote_player(partner, true)
 
+	# T-021: Jika pemain reconnect di tengah battle aktif, otomatis pulihkan BattleScene
+	if not GameState.active_battle.is_empty():
+		get_tree().change_scene_to_file("res://scenes/battle/BattleScene.tscn")
+
 
 func _on_partner_connected(partner_data: Dictionary) -> void:
 	_spawn_or_update_remote_player(partner_data, true)
