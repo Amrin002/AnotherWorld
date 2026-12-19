@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-021`** `DONE` → Siap lanjut ke **`T-022` (Kontrol Layar Sentuh Mobile, Audio & Polish UI)**!
+**Tahap Aktif Saat Ini:** 🎉 **Fase 3–7 (`T-001`–`T-022`)** `DONE` → Siap masuk **Fase 8: Cross-Platform Release (`T-023`–`T-025`)** lalu **Fase 9 (`T-026` Upgrade Tileset 16×16)**!
 
 ---
 
@@ -363,7 +363,7 @@
 ---
 
 ### `T-022` — Kontrol Layar Sentuh (Mobile), Audio & Polish UI `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menambahkan `TouchControls.tscn` (Virtual Joystick + tombol Interaksi yang otomatis muncul di perangkat sentuh), *safe area* untuk layar ber-notch, serta BGM & SFX *cozy fantasy* dengan tombol *mute*.
 * **Tujuan:** Membuat game nyaman dimainkan di Android/iOS sama baiknya dengan PC/Web.
 * **Kriteria Selesai (Acceptance Criteria):**
