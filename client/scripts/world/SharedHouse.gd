@@ -44,14 +44,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if inventory_modal.visible or crafting_modal.visible:
 			inventory_modal.visible = false
 			crafting_modal.visible = false
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("interact"):
 		if inventory_modal.visible or crafting_modal.visible:
 			return
 		if player != null and InteractableZoneScript.trigger_nearest(player.global_position):
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _build_interior_visuals() -> void:

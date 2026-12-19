@@ -49,7 +49,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and player != null:
 		if InteractableZoneScript.trigger_nearest(player.global_position):
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _build_dungeon_visuals() -> void:

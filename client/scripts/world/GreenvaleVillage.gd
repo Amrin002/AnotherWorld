@@ -68,18 +68,21 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _close_any_open_modal():
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("interact"):
 		if _dialogue_box != null and _dialogue_box.visible:
 			_dialogue_box.visible = false
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 			return
 		if _is_any_modal_open():
 			return
 		if _trigger_map_interact():
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _is_any_modal_open() -> bool:
