@@ -44,6 +44,67 @@ func _ready() -> void:
 
 	_apply_initial_hud()
 	_setup_mvp_hud()
+	_decorate_village_with_custom_sprites()
+
+
+func _decorate_village_with_custom_sprites() -> void:
+	# Ganti placeholder rumah dengan sprite house_main.png
+	var house_node: Node2D = get_node_or_null("SharedHouse")
+	if house_node != null:
+		for child_name in ["HouseWallVisual", "HouseRoofVisual", "HouseDoorVisual"]:
+			var old_rect := house_node.get_node_or_null(child_name)
+			if old_rect != null:
+				old_rect.visible = false
+		var house_spr := Sprite2D.new()
+		house_spr.texture = load("res://assets/sprites/custom/environment/house_main.png")
+		house_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		house_spr.scale = Vector2(0.24, 0.24)
+		house_spr.position = Vector2(0, -10)
+		house_node.add_child(house_spr)
+
+	# Tambahkan pepohonan, sumur, kandang, semak, batu, dan NPC Pak Budi + Tetua Sari
+	var props := [
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(56, 72), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(540, 82), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(490, 290), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(72, 310), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/house_barn.png", "pos": Vector2(530, 195), "scale": 0.22},
+		{"path": "res://assets/sprites/custom/environment/well.png", "pos": Vector2(285, 130), "scale": 0.22},
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(250, 240), "scale": 0.15},
+		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(465, 135), "scale": 0.15},
+		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(120, 260), "scale": 0.15},
+	]
+	for p in props:
+		var spr := Sprite2D.new()
+		spr.texture = load(p["path"])
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var s: float = float(p["scale"])
+		spr.scale = Vector2(s, s)
+		spr.position = p["pos"]
+		ysort_entities.add_child(spr)
+
+	# NPC Desa (Pak Budi & Tetua Sari)
+	_spawn_village_npc("Pak Budi", "res://assets/sprites/custom/npcs/merchant_pak_budi.png", Vector2(315, 138))
+	_spawn_village_npc("Tetua Sari", "res://assets/sprites/custom/npcs/elder_tetua_sari.png", Vector2(248, 138))
+
+
+func _spawn_village_npc(npc_name: String, tex_path: String, pos: Vector2) -> void:
+	var holder := Node2D.new()
+	holder.position = pos
+	var spr := Sprite2D.new()
+	spr.texture = load(tex_path)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2(0.13, 0.13)
+	holder.add_child(spr)
+
+	var lbl := Label.new()
+	lbl.text = npc_name
+	lbl.position = Vector2(-28, -24)
+	lbl.size = Vector2(56, 12)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 7)
+	holder.add_child(lbl)
+	ysort_entities.add_child(holder)
 
 
 func _setup_mvp_hud() -> void:

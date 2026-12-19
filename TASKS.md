@@ -432,7 +432,7 @@
 ---
 
 ### `T-027` — Upgrade Lingkungan *Greenvale Village* (Rumput, Jalan, Pagar, Pohon & Dekorasi) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `GreenvaleVillage.tscn` memakai `grass.png`, `plains.png`, `fences.png`, `decor_16x16.png`, dan `objects.png` (pohon, semak, batu, pagar kebun).
 * **Kriteria Selesai:** Desa Greenvale tampil dengan rumput, jalan, pohon, pagar, dan dekorasi pixel art 16×16 yang rapi.
 
