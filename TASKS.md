@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🏆 **SELURUH 31 TIKET (`T-001`–`T-031`) SELESAI 100%!** (MVP v0.1 + Full Cross-Platform v1.0 + Visual & Tileset Upgrade v1.1)
+**Tahap Aktif Saat Ini:** ✨ **Fase 10: Quality & Gameplay Polish (`v1.2`)** — Seluruh 10 tiket (`Q-001` s/d `Q-010`) selesai diimplementasikan (menunggu tes lokal di Godot 4; `T-001`–`T-031` selesai 100%).
 
 ---
 
@@ -470,25 +470,51 @@
 ## Fase 10 — Quality & Gameplay Polish (`[v1.2]` — Tanpa Fitur Baru, Fokus Kualitas Game)
 
 ### `Q-001` — Collision & Y-Sort Semua Objek Lingkungan
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Membungkus seluruh pohon, batu, sumur, kandang, pagar, dan NPC dengan `StaticBody2D` + `CollisionShape2D` di bagian dasar objek serta Y-Sort rapi agar tidak ada objek yang bisa ditembus.
+* **Implementasi:** Menambahkan helper `client/scripts/systems/WorldPropHelper.gd` (`spawn_solid_prop`, `spawn_solid_npc`, `add_map_boundaries`, `add_blocking_zone`) dan menerapkannya ke seluruh 6 peta (`GreenvaleVillage.gd`, `SharedHouse.gd`, `WhisperingForest.gd`, `Silverlake.gd`, `Ironpeak.gd`, `AncientDepthsFloor.gd`), termasuk *Y-Sort* rumah/pagar, batas tepi peta, dan pembatas air di *Silverlake*.
 
 ### `Q-002` — Visual `BattleScene` ala JRPG (Sprite, Animasi Serangan & Floating Damage)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Mengubah `BattleScene` dari teks polos menjadi arena JRPG visual dengan sprite karakter & monster/Boss, animasi *lunge*/hit-flash, dan angka damage melayang.
+* **Implementasi:** Menambahkan `client/scripts/battle/BattleUnitView.gd` (`player.png` animasi idle/slash/KO + mapping seluruh 8 monster/Boss di `monsters.json` ke sprite `custom/mobs/`, bayangan kaki, HP bar warna adaptif, badge status `[DEF/PSN/STN/ATK/KO]`, indikator panah giliran, dan pemilihan target klik/tap) serta memperbarui `BattleScene.tscn` & `BattleScene.gd` dengan latar arena per wilayah/Boss, pemutaran animasi giliran berurutan (*lunge*, *hit-flash*, *screen micro-shake* saat CRIT, *heal/revive/defend glow*), *floating damage*, log nama unit yang rapi, dan kembali otomatis ke wilayah asal (`1C`/`5A`).
 
 ### `Q-003` — Interaksi Langsung di Peta (`E` / Tombol Aksi + Prompt Indikator)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Menambahkan zona interaksi (`Area2D`) + prompt `[E]` pada pintu rumah, NPC (*Pak Budi*, *Tetua Sari*), peti gudang, dan petak kebun (`FarmPlot`) agar semua terasa interaktif langsung di dunia.
+* **Implementasi:** Menambahkan `client/scripts/systems/InteractableZone.gd` (prompt `[E]` mengambang yang otomatis memilih objek terdekat), memasang interaksi langsung di `GreenvaleVillage.gd` (pintu rumah, *Pak Budi*, *Tetua Sari* + `DialogueBox`, sumur desa, dan 18 petak `FarmPlot.tscn` interaktif + `TouchControls`) dan `SharedHouse` (`Player` berjalan di dalam rumah + peti gudang, dapur/crafting, dan pintu keluar). Sekaligus menerapkan tema UI global `client/assets/themes/compact_480p.tres` (`project.godot`), `ScrollContainer`, dan `autowrap`/`ellipsis` di seluruh modal & HUD (`CharacterStatusModal`, `ShopModal`, `CraftingModal`, `InventoryModal`, `DialogueBox`, `JoinBattleToast`, `BattleScene`, dan HUD peta) agar tombol tidak kebesaran dan teks tidak keluar layar `480×270`.
 
 ### `Q-004` — Transisi Peta Alami via Portal/Gerbang
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Menyambungkan perpindahan antar peta (*Greenvale Village* ↔ *Whispering Forest* ↔ *Ancient Depths* / *Silverlake* / *Ironpeak*) lewat gerbang/jalan di tepi peta.
+* **Implementasi:** Menambahkan `client/scripts/systems/PortalGate.gd` (gerbang bercahaya berdenyut, papan penunjuk arah, *arm delay* anti-loop, transisi *fade* hitam singkat) dan `pending_spawn_position` di `GameState.gd` agar karakter tiba tepat di sisi gerbang seberangnya. Menghubungkan seluruh 5 wilayah (*Greenvale Village* Timur ↔ *Whispering Forest* Barat/Timur ↔ *Ancient Depths* Barat + tangga `[E]`, *Greenvale* Selatan ↔ *Silverlake* + dermaga pancing `[E]`, *Greenvale* Utara ↔ *Ironpeak* + urat bijih `[E]`, serta *SharedHouse* ↔ depan pintu rumah).
 
 ### `Q-005` — Kualitas Peta TileMap, Animasi Idle & Partikel Langkah
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Merapikan ground/jalan memakai tileset `grass.png`/`plains.png`, animasi idle ringan pada monster & NPC, serta partikel debu (`dust_particles_01.png`) saat karakter berjalan.
+* **Implementasi:** Menambahkan `client/scripts/systems/MapVisualHelper.gd` (`TileMapLayer` dengan `grass.png` & `plains.png`, taburan mikro `decor_8x8.png`, animasi air `water1..6.png`, dan animasi idle/bernapas `attach_idle_bob`), menerapkan TileMap + dekorasi di `GreenvaleVillage`, `WhisperingForest`, `Silverlake` (beserta perbaikan 6-frame `water_lillies.png`), `Ironpeak`, animasi idle pada NPC, monster, & Boss `AncientDepthsFloor`, serta partikel debu langkah (`dust_particles_01.png`) di `Player.gd`.
 
 ### `Q-006` — Proporsi Skala Sprite & Polish UI Resolusi `480×270`
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Menyelaraskan proporsi ukuran semua sprite terhadap karakter dan merapikan layout/font HUD serta modal agar bersih di desktop maupun layar sentuh.
+* **Implementasi:** Menyelaraskan skala semua pohon, rumah, kandang, sumur, batu, semak, NPC (*Pak Budi*, *Tetua Sari*), monster, & Boss berdasarkan dimensi piksel asli agar proporsional terhadap `Player` (~18px), menambahkan bayangan kaki & outline nama tajam pada `Player` & `RemotePlayer`, memperkecil D-Pad & tombol `Aksi` `TouchControls.tscn` agar pas di layar `480×270`, serta merapikan `LoginScene.tscn` dan `WorldLobbyScene.tscn`.
+
+### `Q-007` — Efek Visual & Feedback Kebun Bersama, Memancing & Menambang
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Fokus:** Memperjelas umpan balik visual saat bertani di `FarmPlot`, memancing di *Silverlake*, menambang di *Ironpeak*, dan membuka peti di *Ancient Depths*.
+* **Implementasi:** Menambahkan `spawn_world_floating_text` & `spawn_pixel_burst` di `MapVisualHelper.gd`; merapikan visual `FarmPlot.gd` (alur bajakan tanah, 4 tahap tumbuh distinct, kilau & pantulan siap panen, teks melayang `"Ditanam!"` / `"Disiram!"` / `"+1 Panen!"`); serta memasang cipratan air, percikan bijih, kilau peti, dan teks hadiah melayang di `Silverlake.gd`, `Ironpeak.gd`, & `AncientDepthsFloor.gd`.
+
+### `Q-008` — Atmosfer Siang/Malam, Cuaca Hujan & Pencahayaan Wilayah
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Fokus:** Menghidupkan siklus waktu & cuaca dari server (`DayNightController`) di seluruh peta luar ruangan dan memberi suasana khas di dalam rumah serta dungeon.
+* **Implementasi:** Meningkatkan `DayNightController.gd` dengan transisi warna *tween* halus, overlay hujan piksel animasi saat `weather == "rain"`, serta mode suasana `outdoor`, `indoor`, dan `dungeon` (termasuk pergeseran atmosfer ruang Boss Lantai 5) lalu memasangnya di seluruh 6 peta (`GreenvaleVillage`, `WhisperingForest`, `Silverlake`, `Ironpeak`, `SharedHouse`, `AncientDepthsFloor`).
+
+### `Q-009` — Efek Suara Retro Prosedural (`AudioManager`) & Tombol Mute HUD
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Fokus:** Memberikan umpan balik suara instan untuk interaksi, panen, portal, dan pertarungan tanpa ketergantungan file `.wav` eksternal, lengkap dengan tombol mute cepat.
+* **Implementasi:** Memperbarui `AudioManager.gd` dengan bank 9 SFX 16-bit PCM `AudioStreamWAV` prosedural (`ui_click`, `interact`, `water`, `harvest`, `portal`, `hit`, `crit`, `heal`, `victory`), 3 channel SFX paralel, dan helper tombol `SFX: ON/OFF` di bilah HUD `GreenvaleVillage.gd`, lalu menyambungkannya ke `BattleScene.gd`, `PortalGate.gd`, `InteractableZone.gd`, `FarmPlot.gd`, `Silverlake.gd`, `Ironpeak.gd`, dan `AncientDepthsFloor.gd`.
+
+### `Q-010` — Sinkronisasi Rekan Co-op Seragam, Toast `1C` Semua Peta & Audit Penuh
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Fokus:** Memastikan kehadiran `RemotePlayer` sesuai wilayah dan pop-up **"Gabung Bantu" (`1C`)** aktif di semua 6 peta, ditambah audit konsistensi seluruh klien & server.
+* **Implementasi:** Menambahkan `client/scripts/systems/CoopMapSync.gd` untuk menyinkronkan gerak lokal, memfilter `RemotePlayer` per wilayah, dan memasang `JoinBattleToast` di seluruh peta (`WhisperingForest`, `Silverlake`, `Ironpeak`, `AncientDepthsFloor`, `SharedHouse`, serta filter wilayah di `GreenvaleVillage`); menambahkan partikel debu langkah di `RemotePlayer.gd`; mereset tombol gabung di `JoinBattleToast.gd`; serta memverifikasi 0 error pada audit 54 file klien (`.gd`/`.tscn`/`.tres`/`res://`/`@onready`), 7 config JSON, dan seluruh kode Python server.

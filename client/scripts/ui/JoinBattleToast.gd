@@ -21,7 +21,11 @@ func _on_partner_battle_invite(invite_data: Dictionary) -> void:
 	var partner_name: String = str(invite_data.get("initiator_name", "Rekan"))
 	var boss_tag := " (BOSS!)" if bool(invite_data.get("is_boss", false)) else ""
 	message_label.text = "%s sedang bertarung%s" % [partner_name, boss_tag]
+	_waiting_for_battle_scene = false
+	join_button.disabled = false
 	visible = true
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("interact")
 
 
 func _on_join_pressed() -> void:

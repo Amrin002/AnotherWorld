@@ -13,59 +13,71 @@ mouse_filter = 2
 script = ExtResource("1_touch")
 
 [node name="DPad" type="Control" parent="."]
+modulate = Color(1, 1, 1, 0.72)
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
-offset_top = -126.0
-offset_right = 126.0
-offset_bottom = -14.0
+offset_left = 10.0
+offset_top = -104.0
+offset_right = 88.0
+offset_bottom = -26.0
 grow_vertical = 0
 
 [node name="UpButton" type="Button" parent="DPad"]
 layout_mode = 0
-offset_left = 36.0
+offset_left = 26.0
 offset_top = 0.0
-offset_right = 76.0
-offset_bottom = 36.0
+offset_right = 52.0
+offset_bottom = 26.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
 text = "▲"
 
 [node name="DownButton" type="Button" parent="DPad"]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 72.0
-offset_right = 76.0
-offset_bottom = 108.0
+offset_left = 26.0
+offset_top = 52.0
+offset_right = 52.0
+offset_bottom = 78.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
 text = "▼"
 
 [node name="LeftButton" type="Button" parent="DPad"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 36.0
-offset_right = 40.0
-offset_bottom = 72.0
+offset_top = 26.0
+offset_right = 26.0
+offset_bottom = 52.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
 text = "◀"
 
 [node name="RightButton" type="Button" parent="DPad"]
 layout_mode = 0
-offset_left = 72.0
-offset_top = 36.0
-offset_right = 112.0
-offset_bottom = 72.0
+offset_left = 52.0
+offset_top = 26.0
+offset_right = 78.0
+offset_bottom = 52.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
 text = "▶"
 
 [node name="InteractButton" type="Button" parent="."]
+modulate = Color(1, 1, 1, 0.82)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -76.0
-offset_top = -76.0
-offset_right = -16.0
+offset_left = -56.0
+offset_top = -58.0
+offset_right = -10.0
 offset_bottom = -28.0
 grow_horizontal = 0
 grow_vertical = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
 text = "Aksi"

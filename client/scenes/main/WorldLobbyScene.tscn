@@ -23,23 +23,24 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="HeaderLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Lobby Dunia"
+theme_override_colors/font_color = Color(0.98, 0.92, 0.68, 1)
+theme_override_font_sizes/font_size = 10
+text = "Lobby Dunia Bersama (Co-op 2 Pemain)"
 
 [node name="CreateRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="WorldNameInput" type="LineEdit" parent="Margin/VBox/CreateRow"]
 layout_mode = 2
@@ -54,13 +55,13 @@ text = "Buat Dunia"
 
 [node name="JoinRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="InviteCodeInput" type="LineEdit" parent="Margin/VBox/JoinRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
-placeholder_text = "Masukkan Invite Code rekan (contoh: AW-7K9P)"
+placeholder_text = "Invite Code rekan (contoh: AW-7K9P)"
 
 [node name="JoinButton" type="Button" parent="Margin/VBox/JoinRow"]
 layout_mode = 2
@@ -73,18 +74,19 @@ theme_override_font_sizes/font_size = 8
 placeholder_text = "Nama karaktermu di dunia ini"
 
 [node name="WorldList" type="ItemList" parent="Margin/VBox"]
-custom_minimum_size = Vector2(0, 76)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 8
 
 [node name="EnterButton" type="Button" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 8
 text = "Masuk Dunia"
 
 [node name="StatusLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.88, 1)
 theme_override_font_sizes/font_size = 7
 text = "Memuat..."
 autowrap_mode = 3

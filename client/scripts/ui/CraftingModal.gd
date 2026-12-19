@@ -10,7 +10,7 @@ const RECIPES: Array[Dictionary] = [
 	{"code": "craft_iron_blade", "name": "Pedang Besi Tempa (Meja Craft)", "desc": "3 Bijih Besi + 2 Kayu Ek → Iron Blade"},
 ]
 
-@onready var recipes_box: VBoxContainer = $Panel/Margin/VBox/RecipesBox
+@onready var recipes_box: VBoxContainer = $Panel/Margin/VBox/RecipesScroll/RecipesBox
 @onready var status_label: Label = $Panel/Margin/VBox/StatusLabel
 @onready var close_button: Button = $Panel/Margin/VBox/Header/CloseButton
 
@@ -29,6 +29,7 @@ func _build_rows() -> void:
 		var lbl := Label.new()
 		lbl.text = "%s\n%s" % [rec["name"], rec["desc"]]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var btn := Button.new()
 		btn.text = "Buat"
 		btn.pressed.connect(_on_craft_pressed.bind(rec["code"], rec["name"]))

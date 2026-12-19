@@ -24,30 +24,34 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="TopBar" type="HBoxContainer" parent="CanvasLayer/HUD"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 34.0
+offset_left = 6.0
+offset_top = 5.0
+offset_right = -6.0
+offset_bottom = 25.0
 grow_horizontal = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="FloorLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Ancient Depths — Lantai 1"
+text = "Ancient Depths — Lt. 1"
+text_overrun_behavior = 3
 
 [node name="NextFloorButton" type="Button" parent="CanvasLayer/HUD/TopBar"]
 layout_mode = 2
-text = "Turun Lantai Berikutnya"
+focus_mode = 0
+text = "Lantai Berikutnya"
 
 [node name="ExitDungeonButton" type="Button" parent="CanvasLayer/HUD/TopBar"]
 layout_mode = 2
-text = "Keluar ke Hutan"
+focus_mode = 0
+text = "Ke Hutan"
 
 [node name="BottomBar" type="HBoxContainer" parent="CanvasLayer/HUD"]
 layout_mode = 1
@@ -55,22 +59,24 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -38.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = 6.0
+offset_top = -25.0
+offset_right = -6.0
+offset_bottom = -5.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="FightButton" type="Button" parent="CanvasLayer/HUD/BottomBar"]
 layout_mode = 2
-text = "Lawan Cave Golem (Lantai 1)"
+focus_mode = 0
+text = "Lawan Monster"
 
 [node name="StatusLabel" type="Label" parent="CanvasLayer/HUD/BottomBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = ""
+text_overrun_behavior = 3
 
 [node name="JoinBattleToast" parent="CanvasLayer" instance=ExtResource("3_toast")]
 visible = false

@@ -1,20 +1,33 @@
 extends Node2D
 
-## Peta Uji Greenvale Village — sekarang terintegrasi dengan Multiplayer 2 Pemain (Tiket T-006)!
+## Peta Greenvale Village — Multiplayer 2 Pemain + Collision Y-Sort (Q-001) + Interaksi [E] Langsung (Q-003).
 ## Tetap bisa dijalankan offline secara langsung (F6) tanpa server menyala.
 
 const MAP_WIDTH: int = 640
 const MAP_HEIGHT: int = 400
+const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
+const FARM_PLOT_SCENE: PackedScene = preload("res://scenes/world/FarmPlot.tscn")
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
 const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
 const INVENTORY_MODAL_SCENE: PackedScene = preload("res://scenes/ui/InventoryModal.tscn")
 const SHOP_MODAL_SCENE: PackedScene = preload("res://scenes/ui/ShopModal.tscn")
+const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/ui/DialogueBox.tscn")
 const JOIN_TOAST_SCENE: PackedScene = preload("res://scenes/ui/JoinBattleToast.tscn")
+const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
+
+const TETUA_SARI_LINES: Array[String] = [
+	"Selamat datang di Greenvale Village! Kamu dan rekanmu terbangun di dunia ini tanpa ingatan, tapi desa ini selalu ramah menyambut kalian.",
+	"Coba dekati Kebun Bersama di selatan lalu tekan [E] untuk menanam dan menyiram bibit. Tanaman tetap tumbuh meski kalian sedang offline!",
+	"Jika kalian sudah siap berpetualang, pergi ke Whispering Forest di timur dan selidiki reruntuhan Ancient Depths.",
+]
 
 var _remote_player: Node2D = null
 var _status_modal: Control = null
 var _inventory_modal: Control = null
 var _shop_modal: Control = null
+var _dialogue_box: PanelContainer = null
+var _tetua_line_idx: int = 0
 
 @onready var ground_layer: Node2D = $GroundLayer
 @onready var farm_layer: Node2D = $FarmLayer
@@ -26,10 +39,12 @@ var _shop_modal: Control = null
 
 
 func _ready() -> void:
+	InteractableZoneScript.clear_all_active()
 	_build_ground_tiles()
 	_build_farm_grid()
 
 	if player != null:
+		player.global_position = GameState.consume_pending_spawn(player.global_position)
 		if player.has_method("set_camera_limits"):
 			player.set_camera_limits(0, 0, MAP_WIDTH, MAP_HEIGHT)
 		if player.has_signal("moved_network_tick"):
@@ -45,66 +60,255 @@ func _ready() -> void:
 	_apply_initial_hud()
 	_setup_mvp_hud()
 	_decorate_village_with_custom_sprites()
+	_setup_interactables()
+	_setup_portals()
+	DayNightController.attach_to_region(self, "outdoor", Color.WHITE)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if _close_any_open_modal():
+			get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("interact"):
+		if _dialogue_box != null and _dialogue_box.visible:
+			_dialogue_box.visible = false
+			get_viewport().set_input_as_handled()
+			return
+		if _is_any_modal_open():
+			return
+		if _trigger_map_interact():
+			get_viewport().set_input_as_handled()
+
+
+func _is_any_modal_open() -> bool:
+	return (
+		(_status_modal != null and _status_modal.visible)
+		or (_inventory_modal != null and _inventory_modal.visible)
+		or (_shop_modal != null and _shop_modal.visible)
+		or (_dialogue_box != null and _dialogue_box.visible)
+	)
+
+
+func _close_any_open_modal() -> bool:
+	var closed_any := false
+	for m in [_status_modal, _inventory_modal, _shop_modal, _dialogue_box]:
+		if m != null and m.visible:
+			m.visible = false
+			closed_any = true
+	return closed_any
+
+
+func _trigger_map_interact() -> bool:
+	if player == null:
+		return false
+	return InteractableZoneScript.trigger_nearest(player.global_position)
 
 
 func _decorate_village_with_custom_sprites() -> void:
-	# Ganti placeholder rumah dengan sprite house_main.png
+	# Ganti placeholder rumah dengan sprite house_main.png & masukkan ke YSortEntities
 	var house_node: Node2D = get_node_or_null("SharedHouse")
 	if house_node != null:
+		if house_node.get_parent() != ysort_entities:
+			house_node.reparent(ysort_entities)
 		for child_name in ["HouseWallVisual", "HouseRoofVisual", "HouseDoorVisual"]:
 			var old_rect := house_node.get_node_or_null(child_name)
 			if old_rect != null:
 				old_rect.visible = false
 		var house_spr := Sprite2D.new()
+		house_spr.name = "HouseSprite"
 		house_spr.texture = load("res://assets/sprites/custom/environment/house_main.png")
 		house_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		house_spr.scale = Vector2(0.24, 0.24)
-		house_spr.position = Vector2(0, -10)
+		house_spr.scale = Vector2(0.22, 0.22)
+		house_spr.position = Vector2(0, -14)
 		house_node.add_child(house_spr)
 
-	# Tambahkan pepohonan, sumur, kandang, semak, batu, dan NPC Pak Budi + Tetua Sari
+	# Pastikan pagar kebun ikut Y-Sort agar pemain bisa berjalan rapi di depan/belakangnya
+	var farm_fence: Node2D = get_node_or_null("FarmFenceTop")
+	if farm_fence != null and farm_fence.get_parent() != ysort_entities:
+		farm_fence.reparent(ysort_entities)
+
+	# Q-001 + Q-006: Semua pepohonan, sumur, kandang, semak, dan batu berskala proporsional terhadap Player (~18px)
 	var props := [
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(56, 72), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(540, 82), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(490, 290), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(72, 310), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/house_barn.png", "pos": Vector2(530, 195), "scale": 0.22},
-		{"path": "res://assets/sprites/custom/environment/well.png", "pos": Vector2(285, 130), "scale": 0.22},
-		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(250, 240), "scale": 0.15},
-		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(465, 135), "scale": 0.15},
-		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(120, 260), "scale": 0.15},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_oak.png",
+			"pos": Vector2(56, 90),
+			"scale": 0.12,
+			"col_size": Vector2(16, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_pine.png",
+			"pos": Vector2(540, 100),
+			"scale": 0.125,
+			"col_size": Vector2(14, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_apple.png",
+			"pos": Vector2(490, 308),
+			"scale": 0.165,
+			"col_size": Vector2(16, 10),
+			"spr_off": Vector2(0, -16),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_oak.png",
+			"pos": Vector2(72, 328),
+			"scale": 0.12,
+			"col_size": Vector2(16, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/house_barn.png",
+			"pos": Vector2(530, 214),
+			"scale": 0.23,
+			"col_size": Vector2(68, 28),
+			"spr_off": Vector2(0, -20),
+			"col_off": Vector2(0, -6),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/well.png",
+			"pos": Vector2(285, 142),
+			"scale": 0.20,
+			"col_size": Vector2(22, 12),
+			"spr_off": Vector2(0, -11),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/bush.png",
+			"pos": Vector2(250, 246),
+			"scale": 0.12,
+			"col_size": Vector2(14, 8),
+			"spr_off": Vector2(0, -5),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
+			"pos": Vector2(465, 142),
+			"scale": 0.13,
+			"col_size": Vector2(18, 10),
+			"spr_off": Vector2(0, -6),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/stump.png",
+			"pos": Vector2(120, 266),
+			"scale": 0.11,
+			"col_size": Vector2(12, 8),
+			"spr_off": Vector2(0, -5),
+		},
 	]
 	for p in props:
-		var spr := Sprite2D.new()
-		spr.texture = load(p["path"])
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var s: float = float(p["scale"])
-		spr.scale = Vector2(s, s)
-		spr.position = p["pos"]
-		ysort_entities.add_child(spr)
+		WorldPropHelper.spawn_solid_prop(
+			ysort_entities,
+			p["path"],
+			p["pos"],
+			float(p["scale"]),
+			p["col_size"],
+			p["spr_off"],
+			p.get("col_off", Vector2.ZERO)
+		)
 
-	# NPC Desa (Pak Budi & Tetua Sari)
-	_spawn_village_npc("Pak Budi", "res://assets/sprites/custom/npcs/merchant_pak_budi.png", Vector2(315, 138))
-	_spawn_village_npc("Tetua Sari", "res://assets/sprites/custom/npcs/elder_tetua_sari.png", Vector2(248, 138))
+	# NPC Desa (Pak Budi & Tetua Sari) dengan skala sebanding Player (0.105 -> ~22px)
+	WorldPropHelper.spawn_solid_npc(
+		ysort_entities,
+		"Pak Budi",
+		"res://assets/sprites/custom/npcs/merchant_pak_budi.png",
+		Vector2(315, 148),
+		0.105
+	)
+	WorldPropHelper.spawn_solid_npc(
+		ysort_entities,
+		"Tetua Sari",
+		"res://assets/sprites/custom/npcs/elder_tetua_sari.png",
+		Vector2(248, 148),
+		0.105
+	)
 
 
-func _spawn_village_npc(npc_name: String, tex_path: String, pos: Vector2) -> void:
-	var holder := Node2D.new()
-	holder.position = pos
-	var spr := Sprite2D.new()
-	spr.texture = load(tex_path)
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.scale = Vector2(0.13, 0.13)
-	holder.add_child(spr)
+func _setup_interactables() -> void:
+	# Q-003: Zona interaksi langsung dengan indikator [E] mengambang
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(176, 124),
+		22.0,
+		"Masuk Rumah",
+		_on_enter_house,
+		Vector2(0, -28)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(315, 148),
+		24.0,
+		"Toko Pak Budi",
+		_on_open_shop,
+		Vector2(0, -34)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(248, 148),
+		24.0,
+		"Bicara Tetua Sari",
+		_on_talk_tetua_sari,
+		Vector2(0, -34)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(285, 142),
+		22.0,
+		"Periksa Sumur",
+		_on_inspect_well,
+		Vector2(0, -30)
+	)
 
-	var lbl := Label.new()
-	lbl.text = npc_name
-	lbl.position = Vector2(-28, -24)
-	lbl.size = Vector2(56, 12)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 7)
-	holder.add_child(lbl)
-	ysort_entities.add_child(holder)
+
+func _setup_portals() -> void:
+	# Q-004: Gerbang alami di tepi desa menuju 3 wilayah sekitar
+	PortalGateScript.create_portal(
+		self,
+		Vector2(612, 192),
+		Vector2(22, 42),
+		"→ Hutan",
+		"res://scenes/world/WhisperingForest.tscn",
+		"whispering_forest",
+		Vector2(54, 140),
+		Color(0.45, 0.90, 0.52)
+	)
+	PortalGateScript.create_portal(
+		self,
+		Vector2(180, 374),
+		Vector2(44, 18),
+		"↓ Silverlake",
+		"res://scenes/world/Silverlake.tscn",
+		"silverlake",
+		Vector2(240, 218),
+		Color(0.38, 0.78, 1.0)
+	)
+	PortalGateScript.create_portal(
+		self,
+		Vector2(408, 28),
+		Vector2(44, 18),
+		"↑ Ironpeak",
+		"res://scenes/world/Ironpeak.tscn",
+		"ironpeak",
+		Vector2(240, 214),
+		Color(0.96, 0.72, 0.36)
+	)
+
+
+func _on_talk_tetua_sari() -> void:
+	_close_any_open_modal()
+	var line := TETUA_SARI_LINES[_tetua_line_idx % TETUA_SARI_LINES.size()]
+	_tetua_line_idx += 1
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue("Tetua Sari (Penjaga Desa)", line)
+
+
+func _on_inspect_well() -> void:
+	_close_any_open_modal()
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue(
+			"Sumur Desa Greenvale",
+			"Air sumurnya jernih dan sejuk! Air dari sumur ini dipakai warga untuk menyiram Kebun Bersama."
+		)
 
 
 func _setup_mvp_hud() -> void:
@@ -124,9 +328,22 @@ func _setup_mvp_hud() -> void:
 	_shop_modal.visible = false
 	hud.add_child(_shop_modal)
 
+	_dialogue_box = DIALOGUE_BOX_SCENE.instantiate()
+	_dialogue_box.visible = false
+	hud.add_child(_dialogue_box)
+
 	var toast: Control = JOIN_TOAST_SCENE.instantiate()
 	hud.add_child(toast)
 
+	# Kontrol layar sentuh otomatis tampil di perangkat mobile/tablet (T-022 + Q-003)
+	var touch: Control = TOUCH_CONTROLS_SCENE.instantiate()
+	hud.add_child(touch)
+	if touch.has_signal("direction_changed") and player != null:
+		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
+	if touch.has_signal("interact_pressed"):
+		touch.interact_pressed.connect(_trigger_map_interact)
+
+	# Bilah tombol pintasan bawah yang ramping & pas di resolusi 480x270
 	var bar := HBoxContainer.new()
 	bar.anchor_left = 0.0
 	bar.anchor_right = 1.0
@@ -134,58 +351,70 @@ func _setup_mvp_hud() -> void:
 	bar.anchor_bottom = 1.0
 	bar.offset_left = 6.0
 	bar.offset_right = -6.0
-	bar.offset_top = -30.0
+	bar.offset_top = -22.0
 	bar.offset_bottom = -4.0
 	bar.add_theme_constant_override("separation", 4)
 	hud.add_child(bar)
 
 	var buttons := [
 		{"text": "Status", "cb": _on_open_status},
-		{"text": "Inventory", "cb": _on_open_inventory},
-		{"text": "Toko Pak Budi", "cb": _on_open_shop},
+		{"text": "Tas", "cb": _on_open_inventory},
+		{"text": "Toko", "cb": _on_open_shop},
 		{"text": "Rumah", "cb": _on_enter_house},
-		{"text": "Ke Hutan", "cb": _on_enter_forest},
+		{"text": "Hutan", "cb": _on_enter_forest},
 	]
 	for b in buttons:
 		var btn := Button.new()
 		btn.text = b["text"]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 8)
-		btn.pressed.connect(b["cb"])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 7)
+		btn.pressed.connect(func():
+			if AudioManager.has_method("play_named_sfx"):
+				AudioManager.play_named_sfx("ui_click")
+			b["cb"].call()
+		)
 		bar.add_child(btn)
+
+	if AudioManager.has_method("create_mute_button"):
+		var mute_btn: Button = AudioManager.create_mute_button()
+		mute_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		bar.add_child(mute_btn)
 
 
 func _on_open_status() -> void:
-	_inventory_modal.visible = false
-	_shop_modal.visible = false
-	_status_modal.visible = not _status_modal.visible
+	var should_show := not _status_modal.visible
+	_close_any_open_modal()
+	_status_modal.visible = should_show
 	if _status_modal.visible and _status_modal.has_method("refresh_from_state"):
 		_status_modal.refresh_from_state()
 
 
 func _on_open_inventory() -> void:
-	_status_modal.visible = false
-	_shop_modal.visible = false
-	_inventory_modal.visible = not _inventory_modal.visible
+	var should_show := not _inventory_modal.visible
+	_close_any_open_modal()
+	_inventory_modal.visible = should_show
 	if _inventory_modal.visible and _inventory_modal.has_method("refresh_from_server"):
 		_inventory_modal.refresh_from_server()
 
 
 func _on_open_shop() -> void:
-	_status_modal.visible = false
-	_inventory_modal.visible = false
-	_shop_modal.visible = not _shop_modal.visible
+	var should_show := not _shop_modal.visible
+	_close_any_open_modal()
+	_shop_modal.visible = should_show
 	if _shop_modal.visible and _shop_modal.has_method("refresh_gold"):
 		_shop_modal.refresh_gold()
 
 
 func _on_enter_house() -> void:
-	NetworkManager.send_ws_event("change_region", {"region": "shared_house", "spawn_x": 240.0, "spawn_y": 135.0})
+	GameState.set_pending_spawn(Vector2(240.0, 194.0))
+	NetworkManager.send_ws_event("change_region", {"target_region": "shared_house", "spawn_x": 240.0, "spawn_y": 194.0})
 	get_tree().change_scene_to_file("res://scenes/world/SharedHouse.tscn")
 
 
 func _on_enter_forest() -> void:
-	NetworkManager.send_ws_event("change_region", {"region": "whispering_forest", "spawn_x": 64.0, "spawn_y": 135.0})
+	GameState.set_pending_spawn(Vector2(54.0, 140.0))
+	NetworkManager.send_ws_event("change_region", {"target_region": "whispering_forest", "spawn_x": 54.0, "spawn_y": 140.0})
 	get_tree().change_scene_to_file("res://scenes/world/WhisperingForest.tscn")
 
 
@@ -200,9 +429,14 @@ func _process(_delta: float) -> void:
 
 
 func _apply_initial_hud() -> void:
+	for lbl in [title_label, coord_label, hint_label]:
+		if lbl != null:
+			lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.09))
+			lbl.add_theme_constant_override("outline_size", 2)
+
 	if GameState.active_world.is_empty():
 		title_label.text = "Greenvale Village (Mode Offline)"
-		hint_label.text = "WASD / Panah: Jalan"
+		hint_label.text = "WASD: Jalan | [E]: Interaksi"
 		return
 
 	var code := str(GameState.active_world.get("invite_code", "-"))
@@ -234,7 +468,7 @@ func _on_world_joined(payload: Dictionary) -> void:
 	var clock: Dictionary = payload.get("world_clock", {})
 	var day_num := int(clock.get("day", 1))
 	var phase := str(clock.get("phase", "day"))
-	hint_label.text = "Hari %d (%s) | WASD / Panah: Jalan" % [day_num, phase]
+	hint_label.text = "Hari %d (%s) | WASD: Jalan | [E]: Aksi" % [day_num, phase]
 
 	var partner: Dictionary = payload.get("partner", {})
 	if bool(partner.get("online", false)):
@@ -265,12 +499,20 @@ func _on_ws_status_changed(connected: bool, status_text: String) -> void:
 
 
 func _spawn_or_update_remote_player(data: Dictionary, is_initial: bool) -> void:
+	var partner_region := str(data.get("region", GameState.partner_state.get("region", "")))
+	var same_region := partner_region.is_empty() or partner_region == "greenvale_village"
+	if not same_region:
+		if _remote_player != null:
+			_remote_player.visible = false
+		return
+
 	if _remote_player == null:
 		_remote_player = REMOTE_PLAYER_SCENE.instantiate()
 		ysort_entities.add_child(_remote_player)
 		_remote_player.apply_initial_state(data)
 		return
 
+	_remote_player.visible = true
 	if is_initial:
 		_remote_player.apply_initial_state(data)
 	else:
@@ -278,37 +520,63 @@ func _spawn_or_update_remote_player(data: Dictionary, is_initial: bool) -> void:
 
 
 func _build_ground_tiles() -> void:
-	var grass_tex := PixelArtFactory.create_grass_tile()
-	var grass_rect := TextureRect.new()
-	grass_rect.texture = grass_tex
-	grass_rect.stretch_mode = TextureRect.STRETCH_TILE
-	grass_rect.size = Vector2(MAP_WIDTH, MAP_HEIGHT)
-	grass_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ground_layer.add_child(grass_rect)
+	# Q-005: TileMapLayer nyata memakai tileset Mystic Woods (grass.png & plains.png)
+	var path_rects: Array = [
+		Rect2(112, 176, 512, 32), # Jalan utama barat-timur menuju Whispering Forest
+		Rect2(160, 112, 32, 80),  # Jalan masuk pintu Rumah Bersama
+		Rect2(160, 208, 32, 176), # Cabang selatan menuju Silverlake
+		Rect2(384, 16, 32, 160),  # Cabang utara menuju Ironpeak
+	]
+	MapVisualHelper.build_tilemap_ground(
+		ground_layer,
+		MAP_WIDTH,
+		MAP_HEIGHT,
+		"grass",
+		path_rects,
+		Color.WHITE,
+		-10
+	)
 
-	var path_h := ColorRect.new()
-	path_h.color = Color("#c8a878")
-	path_h.position = Vector2(110, 176)
-	path_h.size = Vector2(460, 32)
-	ground_layer.add_child(path_h)
-
-	var path_v := ColorRect.new()
-	path_v.color = Color("#c8a878")
-	path_v.position = Vector2(160, 118)
-	path_v.size = Vector2(32, 80)
-	ground_layer.add_child(path_v)
+	var decor_spots: Array = [
+		{"pos": Vector2(88, 134), "frame": 0},
+		{"pos": Vector2(130, 232), "frame": 1},
+		{"pos": Vector2(220, 116), "frame": 2},
+		{"pos": Vector2(268, 224), "frame": 4},
+		{"pos": Vector2(342, 118), "frame": 5},
+		{"pos": Vector2(442, 112), "frame": 1},
+		{"pos": Vector2(476, 250), "frame": 3},
+		{"pos": Vector2(560, 152), "frame": 6},
+		{"pos": Vector2(582, 268), "frame": 0},
+		{"pos": Vector2(96, 356), "frame": 2},
+		{"pos": Vector2(238, 344), "frame": 4},
+		{"pos": Vector2(360, 342), "frame": 5},
+		{"pos": Vector2(438, 354), "frame": 1},
+		{"pos": Vector2(292, 62), "frame": 3},
+		{"pos": Vector2(468, 58), "frame": 2},
+	]
+	MapVisualHelper.scatter_ground_decor(ground_layer, decor_spots, -6)
 
 
 func _build_farm_grid() -> void:
-	var soil_tex := PixelArtFactory.create_farm_soil_tile()
-	var origin := Vector2(310, 232)
+	# Q-003: Gunakan instance FarmPlot.tscn nyata + zona interaksi [E] di setiap petak 6x3
+	var origin := Vector2(318, 240)
 	var tile_size := 20
 
 	for gy in range(3):
 		for gx in range(6):
-			var plot := Sprite2D.new()
-			plot.texture = soil_tex
-			plot.centered = false
-			plot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			plot.position = origin + Vector2(gx * tile_size, gy * tile_size)
+			var plot: Area2D = FARM_PLOT_SCENE.instantiate()
+			plot.grid_x = gx
+			plot.grid_y = gy
+			var plot_pos := origin + Vector2(gx * tile_size, gy * tile_size)
+			plot.position = plot_pos
 			farm_layer.add_child(plot)
+
+			InteractableZoneScript.create_zone(
+				self,
+				plot_pos,
+				13.0,
+				"Kebun",
+				func(): plot.interact(),
+				Vector2(0, -14),
+				func() -> String: return plot.get_prompt_text()
+			)

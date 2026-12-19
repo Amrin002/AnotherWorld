@@ -14,7 +14,7 @@ const SHOP_ITEMS: Array[Dictionary] = [
 
 @onready var npc_dialog_label: Label = $Panel/Margin/VBox/NpcDialogLabel
 @onready var gold_label: Label = $Panel/Margin/VBox/GoldLabel
-@onready var items_box: VBoxContainer = $Panel/Margin/VBox/ItemsBox
+@onready var items_box: VBoxContainer = $Panel/Margin/VBox/ItemsScroll/ItemsBox
 @onready var donate_button: Button = $Panel/Margin/VBox/Footer/DonateButton
 @onready var close_button: Button = $Panel/Margin/VBox/Header/CloseButton
 @onready var status_label: Label = $Panel/Margin/VBox/StatusLabel
@@ -35,8 +35,9 @@ func _build_shop_rows() -> void:
 	for item in SHOP_ITEMS:
 		var row := HBoxContainer.new()
 		var lbl := Label.new()
-		lbl.text = "%s — %d Gold" % [item["name"], int(item["price"])]
+		lbl.text = "%s — %dG" % [item["name"], int(item["price"])]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var btn_buy := Button.new()
 		btn_buy.text = "Beli"
 		btn_buy.pressed.connect(_on_buy_pressed.bind(item["code"], item["name"]))

@@ -22,6 +22,7 @@ var partner_state: Dictionary = {"online": false}
 var world_clock: Dictionary = {}
 var active_battle: Dictionary = {}
 var is_ws_connected: bool = false
+var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
 
 
 func clear_session() -> void:
@@ -32,6 +33,19 @@ func clear_session() -> void:
 	partner_state = {"online": false}
 	world_clock = {}
 	is_ws_connected = false
+	pending_spawn_position = Vector2(-1.0, -1.0)
+
+
+func set_pending_spawn(pos: Vector2) -> void:
+	pending_spawn_position = pos
+
+
+func consume_pending_spawn(default_pos: Vector2) -> Vector2:
+	if pending_spawn_position.x >= 0.0 and pending_spawn_position.y >= 0.0:
+		var target := pending_spawn_position
+		pending_spawn_position = Vector2(-1.0, -1.0)
+		return target
+	return default_pos
 
 
 func apply_world_joined(payload: Dictionary) -> void:

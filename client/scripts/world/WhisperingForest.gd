@@ -1,7 +1,13 @@
 extends Node2D
 
-## Peta Whispering Forest (Tiket T-016): area petualangan pertama di timur Greenvale Village.
+## Peta Whispering Forest (Tiket T-016 + Q-001 + Q-004): area petualangan di timur Greenvale Village.
+## Terhubung alami melalui portal barat (← Greenvale) dan portal timur (→ Ancient Depths).
 
+const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
+const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
+
+@onready var player: CharacterBody2D = $Player
 @onready var back_button: Button = $CanvasLayer/HUD/TopBar/BackToVillageButton
 @onready var dungeon_button: Button = $CanvasLayer/HUD/TopBar/EnterDungeonButton
 @onready var region_label: Label = $CanvasLayer/HUD/TopBar/RegionLabel
@@ -9,38 +15,168 @@ extends Node2D
 
 
 func _ready() -> void:
+	InteractableZoneScript.clear_all_active()
 	back_button.pressed.connect(_on_back_to_village)
 	dungeon_button.pressed.connect(_on_enter_dungeon)
 	GameState.partner_moved.connect(_on_partner_updated)
 	GameState.partner_connected.connect(_on_partner_updated)
 	GameState.partner_disconnected.connect(_on_partner_disconnected)
 
+	if player != null:
+		player.global_position = GameState.consume_pending_spawn(player.global_position)
+		if player.has_method("set_camera_limits"):
+			player.set_camera_limits(0, 0, 480, 270)
+		if not GameState.self_character.is_empty():
+			player.set_character_identity(
+				str(GameState.self_character.get("name", "Player")),
+				Color("#3a8f5c"),
+				Color("#3b2f2f")
+			)
+
 	NetworkManager.send_ws_event(
 		"change_region",
-		{"region": "whispering_forest", "spawn_x": 64.0, "spawn_y": 135.0}
+		{
+			"target_region": "whispering_forest",
+			"spawn_x": player.global_position.x if player != null else 54.0,
+			"spawn_y": player.global_position.y if player != null else 140.0,
+		}
 	)
 	_sync_remote_visibility()
 	_decorate_forest()
+	_setup_portals()
+	_setup_touch_controls()
+	DayNightController.attach_to_region(self, "outdoor", Color(0.92, 0.98, 0.93))
+	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "whispering_forest", remote_player)
 
 
 func _decorate_forest() -> void:
+	y_sort_enabled = true
+	var ground := get_node_or_null("Ground")
+	if ground != null:
+		ground.z_index = -10
+
+	# Q-005: TileMapLayer hutan dengan jalan setapak menghubungkan Gerbang Barat ↔ Timur
+	MapVisualHelper.build_tilemap_ground(
+		self,
+		480,
+		270,
+		"grass",
+		[Rect2(0, 128, 480, 32)],
+		Color(0.76, 0.88, 0.78),
+		-9
+	)
+	MapVisualHelper.scatter_ground_decor(
+		self,
+		[
+			{"pos": Vector2(88, 92), "frame": 1},
+			{"pos": Vector2(210, 76), "frame": 4},
+			{"pos": Vector2(335, 96), "frame": 2},
+			{"pos": Vector2(124, 192), "frame": 5},
+			{"pos": Vector2(246, 218), "frame": 0},
+			{"pos": Vector2(362, 198), "frame": 3},
+			{"pos": Vector2(416, 176), "frame": 6},
+		],
+		-6,
+		Color(0.84, 0.94, 0.85)
+	)
+
+	# Q-001 + Q-006: Semua pepohonan, kayu tumbang, batu, dan semak diberi StaticBody2D + skala proporsional
 	var props := [
-		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(46, 56), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(150, 52), "scale": 0.15},
-		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(410, 62), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(430, 215), "scale": 0.15},
-		{"path": "res://assets/sprites/custom/environment/fallen_log.png", "pos": Vector2(165, 205), "scale": 0.16},
-		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(280, 75), "scale": 0.15},
-		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(95, 225), "scale": 0.15},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_pine.png",
+			"pos": Vector2(46, 74),
+			"scale": 0.125,
+			"col_size": Vector2(14, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_oak.png",
+			"pos": Vector2(150, 70),
+			"scale": 0.12,
+			"col_size": Vector2(16, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_pine.png",
+			"pos": Vector2(410, 80),
+			"scale": 0.125,
+			"col_size": Vector2(14, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/tree_oak.png",
+			"pos": Vector2(430, 232),
+			"scale": 0.12,
+			"col_size": Vector2(16, 10),
+			"spr_off": Vector2(0, -18),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/fallen_log.png",
+			"pos": Vector2(165, 212),
+			"scale": 0.15,
+			"col_size": Vector2(28, 10),
+			"spr_off": Vector2(0, -6),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
+			"pos": Vector2(280, 82),
+			"scale": 0.13,
+			"col_size": Vector2(18, 10),
+			"spr_off": Vector2(0, -6),
+		},
+		{
+			"path": "res://assets/sprites/custom/environment/bush.png",
+			"pos": Vector2(95, 232),
+			"scale": 0.12,
+			"col_size": Vector2(14, 8),
+			"spr_off": Vector2(0, -5),
+		},
 	]
 	for p in props:
-		var spr := Sprite2D.new()
-		spr.texture = load(p["path"])
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var s: float = float(p["scale"])
-		spr.scale = Vector2(s, s)
-		spr.position = p["pos"]
-		add_child(spr)
+		WorldPropHelper.spawn_solid_prop(
+			self,
+			p["path"],
+			p["pos"],
+			float(p["scale"]),
+			p["col_size"],
+			p["spr_off"]
+		)
+
+	WorldPropHelper.add_map_boundaries(self, Rect2(8, 36, 464, 226))
+
+
+func _setup_portals() -> void:
+	# Q-004: Gerbang alami Barat (kembali ke Desa) & Timur (masuk Ancient Depths)
+	PortalGateScript.create_portal(
+		self,
+		Vector2(20, 140),
+		Vector2(20, 42),
+		"← Greenvale",
+		"res://scenes/world/GreenvaleVillage.tscn",
+		"greenvale_village",
+		Vector2(575, 192),
+		Color(0.60, 0.90, 0.45)
+	)
+	PortalGateScript.create_portal(
+		self,
+		Vector2(458, 140),
+		Vector2(20, 42),
+		"→ Dungeon",
+		"res://scenes/world/AncientDepthsFloor.tscn",
+		"ancient_depths",
+		Vector2(76, 135),
+		Color(0.76, 0.48, 1.0)
+	)
+
+
+func _setup_touch_controls() -> void:
+	var hud := get_node_or_null("CanvasLayer/HUD")
+	if hud == null or player == null:
+		return
+	var touch: Control = TOUCH_CONTROLS_SCENE.instantiate()
+	hud.add_child(touch)
+	if touch.has_signal("direction_changed"):
+		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 
 
 func _sync_remote_visibility() -> void:
@@ -58,16 +194,18 @@ func _on_partner_disconnected(_data: Dictionary) -> void:
 
 
 func _on_back_to_village() -> void:
+	GameState.set_pending_spawn(Vector2(575.0, 192.0))
 	NetworkManager.send_ws_event(
 		"change_region",
-		{"region": "greenvale_village", "spawn_x": 380.0, "spawn_y": 135.0}
+		{"target_region": "greenvale_village", "spawn_x": 575.0, "spawn_y": 192.0}
 	)
 	get_tree().change_scene_to_file("res://scenes/world/GreenvaleVillage.tscn")
 
 
 func _on_enter_dungeon() -> void:
+	GameState.set_pending_spawn(Vector2(76.0, 135.0))
 	NetworkManager.send_ws_event(
 		"change_region",
-		{"region": "ancient_depths", "spawn_x": 120.0, "spawn_y": 135.0}
+		{"target_region": "ancient_depths", "spawn_x": 76.0, "spawn_y": 135.0}
 	)
 	get_tree().change_scene_to_file("res://scenes/world/AncientDepthsFloor.tscn")

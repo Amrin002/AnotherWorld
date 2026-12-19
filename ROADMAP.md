@@ -1,40 +1,41 @@
 # Development Roadmap — Project Another World
 
-**Acuan:** Master Project Prompt (Fase 1–8), `GDD.md`, `ARCHITECTURE.md`  
-**Prinsip Kerja:** Bertahap (*incremental*), fokus menyelesaikan **MVP (v0.1)** yang stabil sebelum memperluas konten menuju **v1.0**.
+**Acuan:** Master Project Prompt (Fase 1–8), `GDD.md`, `ARCHITECTURE.md`, `TASKS.md`  
+**Prinsip Kerja:** Bertahap (*incremental*), fokus menyelesaikan **MVP (v0.1)** yang stabil sebelum memperluas konten menuju **v1.0**, **v1.1**, dan **v1.2 (Quality Polish)**.
 
 ---
 
-## Ringkasan Tahapan (Fase 1 – Fase 8)
+## Ringkasan Tahapan (Fase 1 – Fase 10)
 
 | Fase | Fokus Utama | Status |
 | :--- | :--- | :--- |
-| **Fase 1: Design** | Konsep inti, aturan co-op (1C, 2A, 3A, 4a-A, 4b-A, 5A, 6A), `GDD.md` | ✅ Selesai |
+| **Fase 1: Design** | Konsep inti, aturan co-op (`1C, 2A, 3A, 4a-A, 4b-A, 5A, 6A`), `GDD.md` | ✅ Selesai |
 | **Fase 2: Technical Design** | `ARCHITECTURE.md`, `DATABASE.md`, `API_SPEC.md`, `TDD.md`, `ROADMAP.md`, `TASKS.md`, `CHANGELOG.md` | ✅ Selesai |
-| **Fase 3: Prototype** | Setup proyek FastAPI + PostgreSQL + Godot 4, Auth/Invite Code, gerak 2 pemain di 1 map | ✅ Kode Selesai *(Menunggu Tes Lokal)* |
-| **Fase 4: RPG Core** | Character creation, leveling, 5 atribut, personal inventory, equipment, turn-based combat (1C, 3A, 5A) | 🔜 **Berikutnya** |
-| **Fase 5: Life Simulation** | Shared Farming (timestamp offline), Shared Storage, Ekonomi Hybrid, lalu bertahap ke Fishing/Mining/Cooking/Crafting/Housing | ⏳ Menunggu |
-| **Fase 6: Adventure** | Whispering Forest, Ancient Depths Lantai 1–5 + Boss 1 *(MVP v0.1 selesai di sini)*, lalu perluasan ke Lantai 6–15 & wilayah lain | ⏳ Menunggu |
-| **Fase 7: Persistent World** | World Clock penuh, cuaca, jadwal NPC, *reconnection* penuh, polish *offline progression* | ⏳ Menunggu |
-| **Fase 8: Release** | Pengujian & ekspor lintas platform (Windows PC, Web Browser, Android, iOS) + verifikasi multiplayer lintas perangkat | ⏳ Menunggu |
+| **Fase 3: Prototype (`T-001`–`T-006`)** | FastAPI + PostgreSQL + Godot 4, Auth/Invite Code, WebSocket gerak 2 pemain | ✅ Selesai |
+| **Fase 4: RPG Core (`T-007`–`T-010`)** | Leveling, 5 atribut, Inventory & Shared Storage (`FOR UPDATE`), Equipment, Turn-Based Combat (`1C`, `3A`, `5A`), `BattleScene` | ✅ Selesai |
+| **Fase 5: Life Simulation (`T-011`–`T-015`)** | Shared Farming (`4b-A`), Ekonomi Hybrid, Rumah Bersama, Fishing/Mining/Woodcutting, Cooking/Crafting, Animal Raising & Housing | ✅ Selesai |
+| **Fase 6: Adventure (`T-016`–`T-019`)** | Whispering Forest, Ancient Depths Lantai 1–15 (3 Boss + Cooldown `2A`), Sistem Quest & Narasi Misteri | ✅ Selesai |
+| **Fase 7: Persistent World (`T-020`–`T-022`)** | World Clock siang/malam, Cuaca, Reconnection tengah battle, Audit Keamanan, Touch Controls & AudioManager | ✅ Selesai |
+| **Fase 8: Release (`T-023`–`T-025`)** | Dockerfile & Docker Compose produksi, `export_presets.cfg` & `EXPORT_GUIDE.md` (PC, Web, Android, iOS) | ✅ Selesai |
+| **Fase 9: Visual Upgrade v1.1 (`T-026`–`T-031`)** | Impor 63 aset sprite (`mystic_woods` + sprite kustom desa, NPC, monster/Boss) di seluruh wilayah | ✅ Selesai |
+| **Fase 10: Quality Polish v1.2 (`Q-001`–`Q-010`)** | Collision & Y-Sort, Visual `BattleScene`, Interaksi `[E]`, Portal, TileMap/Idle/Debu, Skala & UI 480p, Feedback Kebun/Pancing/Tambang, Siang-Malam/Hujan, SFX Prosedural, & Sinkronisasi Co-op Seragam | ✅ **10/10 Siap Tes Lokal** |
 
 ---
 
-## Target Milestone Utama
+## Status Milestone Utama
 
-### Milestone 1 — Playable Multiplayer Prototype *(Akhir Fase 3)*
-* 2 akun bisa Register/Login, membuat & bergabung ke 1 dunia lewat **Invite Code**.
-* 2 karakter bisa berjalan bersama di peta uji *Greenvale Village* dengan animasi dasar dan sinkronisasi WebSocket yang halus.
+### Milestone 1 — Playable Multiplayer Prototype *(Akhir Fase 3)* ✅
+* 2 akun independen bisa Register/Login, membuat & bergabung ke 1 dunia via **Invite Code**, serta berjalan bersama real-time di *Greenvale Village*.
 
-### Milestone 2 — MVP Playable v0.1 *(Selesai di pertengahan Fase 6)*
-Semua sistem inti sudah bisa dimainkan berdua dari awal hingga menaklukkan Boss pertama:
-* **Wilayah:** Greenvale Village + Whispering Forest + Ancient Depths Lantai 1–5 (1 Boss + Cooldown 60 menit).
-* **RPG:** Karakter Level 1–10, 5 atribut, 2 slot equipment, Turn-Based Combat (Attack/Defend/Item/Escape), "Gabung Bantu" (1C), Co-op Revive (5A), Individual Drop (3A).
-* **Life Sim & Ekonomi:** Shared Farming (2–3 tanaman, *timestamp* offline), 1 Rumah + Shared Storage anti-duplikasi, 1 NPC Toko, Personal & Household Gold.
-* **Platform Uji Awal:** Windows PC & Web Browser.
+### Milestone 2 — MVP Playable v0.1 *(Selesai di `T-017`)* ✅
+* Seluruh loop inti aktif: Greenvale Village + Shared Farming (offline timestamp) + Rumah Bersama & Shared Storage + Ekonomi Hybrid + Whispering Forest + Ancient Depths Lantai 1–5 (Boss 1 Cooldown 60 menit) + Turn-Based Combat (`1C`, `3A`, `5A`).
 
-### Milestone 3 — Full Release v1.0 *(Akhir Fase 8)*
-* Seluruh 5 wilayah terbuka (*Greenvale Village*, *Whispering Forest*, *Silverlake*, *Ironpeak*, *Ancient Depths* Lantai 1–15 + 3 Boss).
-* Seluruh 8 aktivitas *Life Simulation* aktif (Farming, Fishing, Mining, Woodcutting, Gathering, Cooking, Crafting, Animal Raising).
-* Upgrade rumah, furnitur/dekorasi, jadwal NPC, quest cerita misteri bertahap, Level maks. 50.
-* Stabil dan terverifikasi lintas platform: **Windows PC, Web Browser, Android, dan iOS**.
+### Milestone 3 — Full Feature Release v1.0 & Visual v1.1 *(Selesai di `T-031`)* ✅
+* Seluruh 5 wilayah (*Greenvale Village*, *Whispering Forest*, *Silverlake*, *Ironpeak*, *Ancient Depths* Lantai 1–15 + 3 Boss), 8 aktivitas *Life Simulation*, Quest/Dialog, Siang-Malam, Touch Controls, Audio, Docker produksi, Preset Ekspor 4 platform, dan 63 aset sprite pixel art.
+
+### Milestone 4 — Quality & Gameplay Polish v1.2 *(10/10 Tiket — `Q-001` s/d `Q-010`, Menunggu Tes Lokal)* ✅
+* Fokus **tanpa menambah fitur baru**, melainkan membuat permainan terasa solid dan nyaman dimainkan:
+  * Semua pohon, batu, sumur, kandang, pagar, dan NPC memiliki *collision* solid + *Y-Sort* akurat (`Q-001`) dan skala proporsional terhadap `Player` + UI kompak `480×270` (`Q-006`).
+  * `BattleScene` tampil visual ala JRPG dengan sprite, animasi serangan, *floating damage*, dan efek suara prosedural (`Q-002`, `Q-009`).
+  * Prompt interaksi `[E]` langsung di peta (`Q-003`), portal perpindahan peta alami (`Q-004`), TileMap + air beranimasi + idle + partikel langkah (`Q-005`), serta umpan balik visual kebun/memancing/menambang (`Q-007`).
+  * Atmosfer siang/malam & hujan animasi (`Q-008`), SFX retro prosedural + tombol mute HUD (`Q-009`), serta sinkronisasi `RemotePlayer` + toast **"Gabung Bantu" (`1C`)** seragam di semua 6 peta (`Q-010`).

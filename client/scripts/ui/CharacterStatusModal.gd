@@ -22,16 +22,16 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 
 @onready var title_label: Label = $Panel/Margin/VBox/Header/TitleLabel
 @onready var close_button: Button = $Panel/Margin/VBox/Header/CloseButton
-@onready var summary_label: Label = $Panel/Margin/VBox/SummaryLabel
-@onready var derived_label: Label = $Panel/Margin/VBox/DerivedLabel
-@onready var points_label: Label = $Panel/Margin/VBox/PointsLabel
-@onready var stats_box: VBoxContainer = $Panel/Margin/VBox/StatsBox
-@onready var hair_option: OptionButton = $Panel/Margin/VBox/CustomBox/HairRow/HairOption
-@onready var outfit_option: OptionButton = $Panel/Margin/VBox/CustomBox/OutfitRow/OutfitOption
-@onready var preview_hair: ColorRect = $Panel/Margin/VBox/CustomBox/PreviewRow/PreviewHair
-@onready var preview_outfit: ColorRect = $Panel/Margin/VBox/CustomBox/PreviewRow/PreviewOutfit
+@onready var summary_label: Label = $Panel/Margin/VBox/BodyScroll/BodyVBox/SummaryLabel
+@onready var derived_label: Label = $Panel/Margin/VBox/BodyScroll/BodyVBox/DerivedLabel
+@onready var points_label: Label = $Panel/Margin/VBox/BodyScroll/BodyVBox/PointsLabel
+@onready var stats_box: VBoxContainer = $Panel/Margin/VBox/BodyScroll/BodyVBox/StatsBox
+@onready var hair_option: OptionButton = $Panel/Margin/VBox/BodyScroll/BodyVBox/CustomBox/HairRow/HairOption
+@onready var outfit_option: OptionButton = $Panel/Margin/VBox/BodyScroll/BodyVBox/CustomBox/OutfitRow/OutfitOption
+@onready var preview_hair: ColorRect = $Panel/Margin/VBox/BodyScroll/BodyVBox/CustomBox/PreviewRow/PreviewHair
+@onready var preview_outfit: ColorRect = $Panel/Margin/VBox/BodyScroll/BodyVBox/CustomBox/PreviewRow/PreviewOutfit
 @onready var status_label: Label = $Panel/Margin/VBox/StatusLabel
-@onready var save_custom_button: Button = $Panel/Margin/VBox/CustomBox/SaveCustomButton
+@onready var save_custom_button: Button = $Panel/Margin/VBox/BodyScroll/BodyVBox/CustomBox/SaveCustomButton
 
 var _pending: Dictionary = {"str": 0, "vit": 0, "agi": 0, "int_stat": 0, "luk": 0}
 var _stat_labels: Dictionary = {}
