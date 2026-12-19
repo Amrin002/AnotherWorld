@@ -13,6 +13,25 @@ func _ready() -> void:
 	mine_gem_btn.pressed.connect(_on_mine_pressed.bind("crystal_1", "ironpeak_crystal"))
 	back_button.pressed.connect(_on_back_pressed)
 	NetworkManager.send_ws_event("change_region", {"region": "ironpeak", "spawn_x": 160.0, "spawn_y": 140.0})
+	_decorate_ironpeak()
+
+
+func _decorate_ironpeak() -> void:
+	var props := [
+		{"path": "res://assets/sprites/custom/environment/rock_big.png", "pos": Vector2(75, 90), "scale": 0.22},
+		{"path": "res://assets/sprites/custom/environment/rock_big.png", "pos": Vector2(400, 105), "scale": 0.20},
+		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(125, 195), "scale": 0.18},
+		{"path": "res://assets/sprites/custom/environment/rock_ore.png", "pos": Vector2(210, 110), "scale": 0.26},
+		{"path": "res://assets/sprites/custom/environment/rock_ore.png", "pos": Vector2(310, 145), "scale": 0.26},
+	]
+	for p in props:
+		var spr := Sprite2D.new()
+		spr.texture = load(p["path"])
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var s: float = float(p["scale"])
+		spr.scale = Vector2(s, s)
+		spr.position = p["pos"]
+		add_child(spr)
 
 
 func _on_mine_pressed(node_key: String, resource_code: String) -> void:

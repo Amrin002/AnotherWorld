@@ -453,7 +453,7 @@
 ---
 
 ### `T-030` — Upgrade *Silverlake* (Danau, Teratai, Batu Air) & *Ironpeak* (Bebatuan & Tambang) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `Silverlake.tscn` memakai `water-sheet.png`, `water_lillies.png`, `water_decorations.png`, `rock_in_water_01.png`, serta `Ironpeak.tscn` memakai bebatuan & lantai batu.
 * **Kriteria Selesai:** Danau Perak dan Puncak Besi tampil dengan air, teratai, batu air, dan bebatuan tambang 16×16.
 
