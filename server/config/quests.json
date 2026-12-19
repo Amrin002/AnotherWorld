@@ -1,0 +1,34 @@
+{
+  "quests": {
+    "q1_panen_pertama": {
+      "code": "q1_panen_pertama",
+      "title": "Panen Pertama di Greenvale",
+      "npc_name": "Pak Budi (Pedagang Desa)",
+      "dialogue_intro": "Selamat datang di Greenvale! Cobalah menanam dan memanen Lobak di kebun rumah kalian. Setelah itu, mampir lagi ke sini ya.",
+      "dialogue_complete": "Hebat! Lobak kalian segar sekali. Ngomong-ngomong, kemarin aku melihat cahaya biru aneh di Hutan Berbisik...",
+      "lore_hint": "Prasasti desa mencatat bahwa dua pengembara dari dunia lain pernah muncul di Greenvale seratus tahun lalu.",
+      "reward_exp": 60,
+      "reward_gold": 50
+    },
+    "q2_prasasti_hutan": {
+      "code": "q2_prasasti_hutan",
+      "title": "Prasasti Cahaya di Hutan Berbisik",
+      "npc_name": "Tetua Sari (Penjaga Desa)",
+      "dialogue_intro": "Apakah kalian merasakan getaran aneh sejak tiba di dunia ini? Periksalah prasasti kuno di Whispering Forest bersama rekanmu.",
+      "dialogue_complete": "Simbol pada prasasti itu cocok dengan tanda di gerbang Ancient Depths! Jawaban tentang cara pulang mungkin ada di Lantai 5.",
+      "lore_hint": "Terdapat ukiran: 'Hanya dua jiwa yang melangkah bersama yang dapat membuka segel Penjaga Kuno.'",
+      "reward_exp": 120,
+      "reward_gold": 100
+    },
+    "q3_penjaga_lantai_5": {
+      "code": "q3_penjaga_lantai_5",
+      "title": "Misteri Penjaga Kuno",
+      "npc_name": "Tetua Sari (Penjaga Desa)",
+      "dialogue_intro": "Jika kalian sudah siap, tantanglah Ancient Guardian di Lantai 5 Ancient Depths dan bawa pulang artefak peninggalannya.",
+      "dialogue_complete": "Luar biasa! Artefak ini memancarkan peta menuju lantai terdalam... petualangan sejati kalian baru saja dimulai.",
+      "lore_hint": "Artefak berbisik: 'Gerbang antar dunia tertidur di bawah Lantai 15, dijaga oleh Abyssal Overlord.'",
+      "reward_exp": 250,
+      "reward_gold": 200
+    }
+  }
+}

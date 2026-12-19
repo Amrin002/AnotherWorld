@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-018`** `DONE` → Siap lanjut ke **`T-019` (Sistem Quest, Dialog NPC Bahasa Indonesia & Narasi Misteri Isekai)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-019`** `DONE` → Siap masuk **Fase 7 (`T-020`: World Clock Penuh, Cuaca & Jadwal NPC)**!
 
 ---
 
@@ -315,7 +315,7 @@
 ---
 
 ### `T-019` — Sistem Quest, Dialog NPC & Narasi Misteri Isekai Bertahap `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Membuat tabel `world_quests`, sistem dialog NPC modular (`server/config/quests.json`), interaksi prasasti/artefak reruntuhan di dungeon, dan progres cerita misteri tanpa cutscene paksa.
 * **Tujuan:** Menghidupkan dunia *Another World* dan menyajikan petunjuk bertahap tentang asal-usul kedua karakter.
 * **Kriteria Selesai (Acceptance Criteria):**
