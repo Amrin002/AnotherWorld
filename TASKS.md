@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-024`** `DONE` → Sisa **`T-025` (Ekspor Android & iOS)** dan **`T-026` (Upgrade Visual & TileMap 16×16)**!
+**Tahap Aktif Saat Ini:** 🎉 **Milestone 3 — Full Cross-Platform v1.0 (`T-001`–`T-025`) SELESAI!** → Tinggal **Fase 9: `T-026` (Upgrade Visual & TileMap 16×16)**!
 
 ---
 
@@ -408,7 +408,7 @@
 ---
 
 ### `T-025` — Ekspor & Verifikasi Lintas Platform: Android & iOS `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Mengatur preset ekspor Godot 4 untuk **Android (APK/AAB)** dan **iOS (Xcode di macOS)**, lalu memverifikasi co-op lintas semua 4 platform (Android ↔ iOS ↔ Web ↔ Windows PC) pada server dan dunia yang sama.
 * **Tujuan:** Mencapai **Milestone 3 (Full Cross-Platform Release v1.0)** sesuai target awal proyek.
 * **Kriteria Selesai (Acceptance Criteria):**
