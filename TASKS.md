@@ -425,7 +425,7 @@
 ## Fase 9 — Visual & Tileset Upgrade (`[v1.1]` — Aset *Mystic Woods*)
 
 ### `T-026` — Impor Aset *Mystic Woods* & Upgrade Sprite Karakter (`Player` & `RemotePlayer`) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menyalin seluruh sprite & tileset `mystic_woods_free_2.2/sprites/` ke `client/assets/sprites/mystic_woods/` dan meng-upgrade `Player.tscn` & `RemotePlayer.tscn` menggunakan `player.png` (animasi idle & walk 4 arah).
 * **Kriteria Selesai:** Karakter lokal & rekan tampil menggunakan sprite `player.png` dengan animasi jalan 4 arah yang halus.
 

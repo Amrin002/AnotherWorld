@@ -10,8 +10,9 @@ signal moved_network_tick(pos: Vector2, facing: String, is_moving: bool)
 @export var outfit_color: Color = Color("#3a8f5c")
 @export var hair_color: Color = Color("#3b2f2f")
 
+const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/mystic_woods/characters/player.png")
 const NETWORK_SEND_INTERVAL: float = 0.08  # ~12.5 Hz sesuai API_SPEC.md
-const WALK_ANIM_INTERVAL: float = 0.18
+const WALK_ANIM_INTERVAL: float = 0.12
 
 var facing: String = "down"
 var is_moving: bool = false
@@ -31,6 +32,11 @@ var _last_sent_pos: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	name_label.text = display_name
 	_last_sent_pos = global_position
+	if sprite != null:
+		sprite.texture = PLAYER_SHEET
+		sprite.hframes = 6
+		sprite.vframes = 10
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_refresh_sprite()
 
 
@@ -63,7 +69,7 @@ func _physics_process(delta: float) -> void:
 		_anim_timer += delta
 		if _anim_timer >= WALK_ANIM_INTERVAL:
 			_anim_timer = 0.0
-			_step_frame = 1 - _step_frame
+			_step_frame = (_step_frame + 1) % 6
 			_refresh_sprite()
 	elif _step_frame != 0:
 		_step_frame = 0
@@ -92,13 +98,22 @@ func _update_facing(dir: Vector2) -> void:
 
 
 func _refresh_sprite() -> void:
-	if sprite != null:
-		sprite.texture = PixelArtFactory.create_character_texture(
-			outfit_color,
-			hair_color,
-			facing,
-			_step_frame
-		)
+	if sprite == null:
+		return
+	var row := 3 if is_moving else 0
+	match facing:
+		"down":
+			sprite.flip_h = false
+		"right":
+			row += 1
+			sprite.flip_h = false
+		"left":
+			row += 1
+			sprite.flip_h = true
+		"up":
+			row += 2
+			sprite.flip_h = false
+	sprite.frame_coords = Vector2i(_step_frame % 6, row)
 
 
 func _emit_network_sync(delta: float) -> void:

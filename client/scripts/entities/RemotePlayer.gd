@@ -5,8 +5,9 @@ extends Node2D
 @export var outfit_color: Color = Color("#3c6ea8")
 @export var hair_color: Color = Color("#4a2d2d")
 
+const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/mystic_woods/characters/player.png")
 const INTERPOLATION_SPEED: float = 12.0
-const WALK_ANIM_INTERVAL: float = 0.18
+const WALK_ANIM_INTERVAL: float = 0.12
 
 var target_position: Vector2 = Vector2.ZERO
 var facing: String = "down"
@@ -21,6 +22,12 @@ var _step_frame: int = 0
 
 func _ready() -> void:
 	target_position = global_position
+	if sprite != null:
+		sprite.texture = PLAYER_SHEET
+		sprite.hframes = 6
+		sprite.vframes = 10
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.modulate = Color(0.85, 0.95, 1.0, 1.0)
 	_refresh_sprite()
 
 
@@ -53,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		_anim_timer += delta
 		if _anim_timer >= WALK_ANIM_INTERVAL:
 			_anim_timer = 0.0
-			_step_frame = 1 - _step_frame
+			_step_frame = (_step_frame + 1) % 6
 			_refresh_sprite()
 	elif _step_frame != 0:
 		_step_frame = 0
@@ -62,10 +69,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _refresh_sprite() -> void:
-	if sprite != null:
-		sprite.texture = PixelArtFactory.create_character_texture(
-			outfit_color,
-			hair_color,
-			facing,
-			_step_frame
-		)
+	if sprite == null:
+		return
+	var moving_now := is_moving or (global_position.distance_squared_to(target_position) > 1.5)
+	var row := 3 if moving_now else 0
+	match facing:
+		"down":
+			sprite.flip_h = false
+		"right":
+			row += 1
+			sprite.flip_h = false
+		"left":
+			row += 1
+			sprite.flip_h = true
+		"up":
+			row += 2
+			sprite.flip_h = false
+	sprite.frame_coords = Vector2i(_step_frame % 6, row)
