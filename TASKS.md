@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **Milestone 3 — Full Cross-Platform v1.0 (`T-001`–`T-025`) SELESAI!** → Tinggal **Fase 9: `T-026` (Upgrade Visual & TileMap 16×16)**!
+**Tahap Aktif Saat Ini:** 🎉 **Milestone 3 v1.0 (`T-001`–`T-025`) SELESAI!** → Masuk **Fase 9: Visual & Tileset Upgrade (`T-026`–`T-031`)** menggunakan aset *Mystic Woods*!
 
 ---
 
@@ -422,18 +422,44 @@
 
 ---
 
-## Fase 9 — Visual & Tileset Upgrade (`[v1.1]`)
+## Fase 9 — Visual & Tileset Upgrade (`[v1.1]` — Aset *Mystic Woods*)
 
-### `T-026` — Upgrade Visual & TileMap 16×16 (Rumput, Pohon, Bebatuan, Sprite Karakter & Dungeon) `[v1.1]`
+### `T-026` — Impor Aset *Mystic Woods* & Upgrade Sprite Karakter (`Player` & `RemotePlayer`) `[v1.1]`
 * **Status:** `TODO`
-* **Deskripsi:** Mengganti seluruh visual placeholder (`ColorRect`) di *Greenvale Village*, *SharedHouse*, *Whispering Forest*, *Silverlake*, *Ironpeak*, dan *Ancient Depths* menggunakan `TileMapLayer` & aset pixel art 16×16 gratis (seperti *Sprout Lands*, *Mystic Woods*, *0x72 DungeonTileset II*, atau *Kenney Tiny Town/Dungeon*).
-* **Tujuan:** Membuat tampilan dunia *Another World* tampil seperti game JRPG/Farming 2D pixel art yang hidup dengan rumput, jalan tanah, pohon, pagar, bebatuan, air danau, serta sprite karakter & monster yang jelas.
-* **Kriteria Selesai (Acceptance Criteria):**
-  * Seluruh peta utama memakai `TileMapLayer` 16×16 dengan layer tanah, dekorasi (rumput/bunga/batu), dan collision objek (pohon/rumah/tembok).
-  * Karakter pemain, rekan (`RemotePlayer`), NPC (*Pak Budi*, *Tetua Sari*), dan monster memakai sprite 2D yang sesuai.
-* **Dependensi:** `T-025`.
-* **Langkah Implementasi:**
-  1. Siapkan folder `client/assets/sprites/` dan impor tileset 16×16 pilihan (CC0/Free).
-  2. Bangun `TileSet` & `TileMapLayer` untuk *Greenvale Village*, *Whispering Forest*, *Silverlake*, *Ironpeak*, dan *Ancient Depths*.
-  3. Ganti visual placeholder karakter, NPC, dan monster dengan sprite + animasi dasar.
-* **Kebutuhan Testing:** Uji visual & collision di Godot 4 pada resolusi `480×270` (desktop & layar sentuh).
+* **Deskripsi:** Menyalin seluruh sprite & tileset `mystic_woods_free_2.2/sprites/` ke `client/assets/sprites/mystic_woods/` dan meng-upgrade `Player.tscn` & `RemotePlayer.tscn` menggunakan `player.png` (animasi idle & walk 4 arah).
+* **Kriteria Selesai:** Karakter lokal & rekan tampil menggunakan sprite `player.png` dengan animasi jalan 4 arah yang halus.
+
+---
+
+### `T-027` — Upgrade Lingkungan *Greenvale Village* (Rumput, Jalan, Pagar, Pohon & Dekorasi) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Meng-upgrade `GreenvaleVillage.tscn` memakai `grass.png`, `plains.png`, `fences.png`, `decor_16x16.png`, dan `objects.png` (pohon, semak, batu, pagar kebun).
+* **Kriteria Selesai:** Desa Greenvale tampil dengan rumput, jalan, pohon, pagar, dan dekorasi pixel art 16×16 yang rapi.
+
+---
+
+### `T-028` — Upgrade Interior *SharedHouse* (Lantai Kayu, Karpet, Dinding, Pintu & Peti) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Meng-upgrade `SharedHouse.tscn` memakai `floors/wooden.png`, `floors/carpet.png`, `walls/walls.png`, `walls/wooden_door.png`, dan `objects/chest_01.png` untuk peti Gudang Bersama.
+* **Kriteria Selesai:** Interior rumah bersama tampil cozy dengan lantai kayu, karpet, dinding, pintu, dan peti harta.
+
+---
+
+### `T-029` — Upgrade *Whispering Forest* & Sprite Monster (`slime.png`, `skeleton.png`) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Meng-upgrade `WhisperingForest.tscn` dan `MonsterSpawn.tscn` memakai rumput hutan, pepohonan/bebatuan dari `objects.png`, serta sprite monster `slime.png` & `skeleton.png`.
+* **Kriteria Selesai:** Hutan Berbisik dipenuhi pepohonan, bebatuan, dan monster bersprite asli.
+
+---
+
+### `T-030` — Upgrade *Silverlake* (Danau, Teratai, Batu Air) & *Ironpeak* (Bebatuan & Tambang) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Meng-upgrade `Silverlake.tscn` memakai `water-sheet.png`, `water_lillies.png`, `water_decorations.png`, `rock_in_water_01.png`, serta `Ironpeak.tscn` memakai bebatuan & lantai batu.
+* **Kriteria Selesai:** Danau Perak dan Puncak Besi tampil dengan air, teratai, batu air, dan bebatuan tambang 16×16.
+
+---
+
+### `T-031` — Upgrade *Ancient Depths* (Lantai/Dinding Dungeon, Peti Harta & Boss) `[v1.1]`
+* **Status:** `TODO`
+* **Deskripsi:** Meng-upgrade `AncientDepthsFloor.tscn` memakai `floors/flooring.png`, `walls/walls.png`, `chest_02.png`, serta sprite `skeleton.png` / Boss di Lantai 5.
+* **Kriteria Selesai:** Seluruh lantai dungeon dan ruang Boss tampil dengan nuansa reruntuhan batu & peti harta.
