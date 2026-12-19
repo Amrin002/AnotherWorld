@@ -518,3 +518,32 @@
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Fokus:** Memastikan kehadiran `RemotePlayer` sesuai wilayah dan pop-up **"Gabung Bantu" (`1C`)** aktif di semua 6 peta, ditambah audit konsistensi seluruh klien & server.
 * **Implementasi:** Menambahkan `client/scripts/systems/CoopMapSync.gd` untuk menyinkronkan gerak lokal, memfilter `RemotePlayer` per wilayah, dan memasang `JoinBattleToast` di seluruh peta (`WhisperingForest`, `Silverlake`, `Ironpeak`, `AncientDepthsFloor`, `SharedHouse`, serta filter wilayah di `GreenvaleVillage`); menambahkan partikel debu langkah di `RemotePlayer.gd`; mereset tombol gabung di `JoinBattleToast.gd`; serta memverifikasi 0 error pada audit 54 file klien (`.gd`/`.tscn`/`.tres`/`res://`/`@onready`), 7 config JSON, dan seluruh kode Python server.
+
+
+---
+
+## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — Prioritas Esok Hari)
+
+### `B-001` — Ganti Aset Interior Rumah (`SharedHouse.tscn`)
+* **Status:** `TODO`
+* **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan. Perlu diganti dengan aset interior bersih tanpa watermark.
+
+### `B-002` — Fix `BattleScene` Stuck (Tidak Bisa Aksi & Tidak Bisa Keluar)
+* **Status:** `TODO`
+* **Temuan:** Saat masuk ke `BattleScene`, arena kosong, semua 4 tombol aksi (*Attack/Defend/Item/Escape*) nonaktif, dan tidak ada jalan keluar dari battle (terutama saat mode offline / belum menerima payload `battle_started`). Perlu fallback battle lokal/offline & tombol keluar darurat yang aman.
+
+### `B-003` — Lengkapi Collision Semua Objek di Seluruh Peta
+* **Status:** `TODO`
+* **Temuan:** Masih ada objek lingkungan (seperti batu besar di *Ironpeak* dan objek dekorasi lain) yang belum memiliki `CollisionShape2D` sehingga karakter masih bisa menembusnya.
+
+### `B-004` — Ganti Aset Air *Silverlake* (Bebas Watermark)
+* **Status:** `TODO`
+* **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau. Perlu cari/ganti aset air danau yang bersih.
+
+### `B-005` — Tambah Collision Batu di Dungeon *Ancient Depths*
+* **Status:** `TODO`
+* **Temuan:** Aset batu besar (`rock_big.png`) di `AncientDepthsFloor.tscn` belum memiliki collision sehingga pemain bisa berjalan masuk ke dalam batu.
+
+### `B-006` — Fix Spam Farming / Gathering Tanpa Cooldown (Infinite Resource)
+* **Status:** `TODO`
+* **Temuan:** Fitur farming / gathering (memancing, menambang, panen) masih bisa di-spam terus-menerus hanya dengan menekan `E` tanpa cooldown atau reset spawn sehingga menghasilkan resource tak terbatas (terutama di mode offline). Perlu enforcement cooldown & status respawn yang ketat di klien maupun server.

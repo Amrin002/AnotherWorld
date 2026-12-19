@@ -98,3 +98,16 @@ Fokus Fase 10 adalah **meningkatkan kualitas rasa main (*game feel*) tanpa menam
 Halo! Seluruh 10 tiket Fase 10 (Q-001 s/d Q-010) Project Another World sudah selesai diimplementasikan.
 Tolong baca dulu `HISTORY.md` dan `TASKS.md`. Kita siap melakukan uji coba lokal di Godot 4 (2 Instances) + tes `pytest` backend, lalu memperbaiki temuan apa pun dari tes langsung.
 ```
+
+
+---
+
+## 2026-12-20 — Sesi QA Playtest Lokal & Catatan Perbaikan (`B-001`–`B-006`)
+* **Konteks:** Setelah perbaikan `AudioManager` autoload (`677ee7a`) dan guard `get_viewport().set_input_as_handled()` (`cc705a0`), dilakukan uji coba langsung di Godot 4.8.
+* **Temuan yang Dicatat untuk Dikerjakan Esok Hari:**
+  1. `B-001`: Interior `SharedHouse` memakai `carpet.png` ber-watermark *"Premium Version!"* → perlu diganti.
+  2. `B-002`: `BattleScene` stuck (tidak bisa klik aksi & tidak bisa keluar dari battle).
+  3. `B-003`: Collision objek lingkungan belum lengkap di seluruh peta (*Ironpeak*, dll.).
+  4. `B-004`: Air *Silverlake* memakai `water1.png` ber-watermark *"Premium Version!"* → perlu aset baru.
+  5. `B-005`: Batu di Dungeon *Ancient Depths* belum memiliki collision.
+  6. `B-006`: Farming/gathering bisa di-spam tombol `E` tanpa cooldown & tanpa reset spawn (infinite resource).
