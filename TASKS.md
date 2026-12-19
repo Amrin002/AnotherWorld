@@ -463,3 +463,32 @@
 * **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `AncientDepthsFloor.tscn` memakai `floors/flooring.png`, `walls/walls.png`, `chest_02.png`, serta sprite `skeleton.png` / Boss di Lantai 5.
 * **Kriteria Selesai:** Seluruh lantai dungeon dan ruang Boss tampil dengan nuansa reruntuhan batu & peti harta.
+
+
+---
+
+## Fase 10 — Quality & Gameplay Polish (`[v1.2]` — Tanpa Fitur Baru, Fokus Kualitas Game)
+
+### `Q-001` — Collision & Y-Sort Semua Objek Lingkungan
+* **Status:** `TODO`
+* **Fokus:** Membungkus seluruh pohon, batu, sumur, kandang, pagar, dan NPC dengan `StaticBody2D` + `CollisionShape2D` di bagian dasar objek serta Y-Sort rapi agar tidak ada objek yang bisa ditembus.
+
+### `Q-002` — Visual `BattleScene` ala JRPG (Sprite, Animasi Serangan & Floating Damage)
+* **Status:** `TODO`
+* **Fokus:** Mengubah `BattleScene` dari teks polos menjadi arena JRPG visual dengan sprite karakter & monster/Boss, animasi *lunge*/hit-flash, dan angka damage melayang.
+
+### `Q-003` — Interaksi Langsung di Peta (`E` / Tombol Aksi + Prompt Indikator)
+* **Status:** `TODO`
+* **Fokus:** Menambahkan zona interaksi (`Area2D`) + prompt `[E]` pada pintu rumah, NPC (*Pak Budi*, *Tetua Sari*), peti gudang, dan petak kebun (`FarmPlot`) agar semua terasa interaktif langsung di dunia.
+
+### `Q-004` — Transisi Peta Alami via Portal/Gerbang
+* **Status:** `TODO`
+* **Fokus:** Menyambungkan perpindahan antar peta (*Greenvale Village* ↔ *Whispering Forest* ↔ *Ancient Depths* / *Silverlake* / *Ironpeak*) lewat gerbang/jalan di tepi peta.
+
+### `Q-005` — Kualitas Peta TileMap, Animasi Idle & Partikel Langkah
+* **Status:** `TODO`
+* **Fokus:** Merapikan ground/jalan memakai tileset `grass.png`/`plains.png`, animasi idle ringan pada monster & NPC, serta partikel debu (`dust_particles_01.png`) saat karakter berjalan.
+
+### `Q-006` — Proporsi Skala Sprite & Polish UI Resolusi `480×270`
+* **Status:** `TODO`
+* **Fokus:** Menyelaraskan proporsi ukuran semua sprite terhadap karakter dan merapikan layout/font HUD serta modal agar bersih di desktop maupun layar sentuh.
