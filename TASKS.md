@@ -446,7 +446,7 @@
 ---
 
 ### `T-029` — Upgrade *Whispering Forest* & Sprite Monster (`slime.png`, `skeleton.png`) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `WhisperingForest.tscn` dan `MonsterSpawn.tscn` memakai rumput hutan, pepohonan/bebatuan dari `objects.png`, serta sprite monster `slime.png` & `skeleton.png`.
 * **Kriteria Selesai:** Hutan Berbisik dipenuhi pepohonan, bebatuan, dan monster bersprite asli.
 

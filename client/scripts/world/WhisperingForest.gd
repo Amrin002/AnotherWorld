@@ -20,6 +20,27 @@ func _ready() -> void:
 		{"region": "whispering_forest", "spawn_x": 64.0, "spawn_y": 135.0}
 	)
 	_sync_remote_visibility()
+	_decorate_forest()
+
+
+func _decorate_forest() -> void:
+	var props := [
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(46, 56), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(150, 52), "scale": 0.15},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(410, 62), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(430, 215), "scale": 0.15},
+		{"path": "res://assets/sprites/custom/environment/fallen_log.png", "pos": Vector2(165, 205), "scale": 0.16},
+		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(280, 75), "scale": 0.15},
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(95, 225), "scale": 0.15},
+	]
+	for p in props:
+		var spr := Sprite2D.new()
+		spr.texture = load(p["path"])
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var s: float = float(p["scale"])
+		spr.scale = Vector2(s, s)
+		spr.position = p["pos"]
+		add_child(spr)
 
 
 func _sync_remote_visibility() -> void:
