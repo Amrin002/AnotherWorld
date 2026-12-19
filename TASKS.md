@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-023`** `DONE` → Siap lanjut ke **`T-024` (Ekspor & Verifikasi Lintas Platform: Windows PC & Web Browser)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-024`** `DONE` → Sisa **`T-025` (Ekspor Android & iOS)** dan **`T-026` (Upgrade Visual & TileMap 16×16)**!
 
 ---
 
@@ -394,7 +394,7 @@
 ---
 
 ### `T-024` — Ekspor & Verifikasi Lintas Platform: Windows PC & Web Browser `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Mengatur preset ekspor Godot 4 untuk **Windows (.exe)** dan **Web (HTML5 single-threaded + Compatibility Renderer)**, lalu menguji permainan co-op antara 1 pemain di Windows PC dan 1 pemain di Web Browser.
 * **Tujuan:** Memastikan versi PC dan Web berjalan stabil tanpa masalah CORS/WebSocket/WebGL.
 * **Kriteria Selesai (Acceptance Criteria):**
