@@ -439,7 +439,7 @@
 ---
 
 ### `T-028` — Upgrade Interior *SharedHouse* (Lantai Kayu, Karpet, Dinding, Pintu & Peti) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `SharedHouse.tscn` memakai `floors/wooden.png`, `floors/carpet.png`, `walls/walls.png`, `walls/wooden_door.png`, dan `objects/chest_01.png` untuk peti Gudang Bersama.
 * **Kriteria Selesai:** Interior rumah bersama tampil cozy dengan lantai kayu, karpet, dinding, pintu, dan peti harta.
 
