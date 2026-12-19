@@ -51,7 +51,7 @@ static func get_nearest_active(player_pos: Vector2) -> InteractableZone:
 	for z in _overlapping_zones:
 		if is_instance_valid(z) and z.is_inside_tree():
 			valid_zones.append(z)
-			var d_sq := z.global_position.distance_squared_to(player_pos)
+			var d_sq: float = float(z.global_position.distance_squared_to(player_pos))
 			if d_sq < best_dist_sq:
 				best_dist_sq = d_sq
 				nearest = z
