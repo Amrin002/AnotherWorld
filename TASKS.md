@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **Milestone 3 v1.0 (`T-001`–`T-025`) SELESAI!** → Masuk **Fase 9: Visual & Tileset Upgrade (`T-026`–`T-031`)** menggunakan aset *Mystic Woods*!
+**Tahap Aktif Saat Ini:** 🏆 **SELURUH 31 TIKET (`T-001`–`T-031`) SELESAI 100%!** (MVP v0.1 + Full Cross-Platform v1.0 + Visual & Tileset Upgrade v1.1)
 
 ---
 
@@ -460,6 +460,6 @@
 ---
 
 ### `T-031` — Upgrade *Ancient Depths* (Lantai/Dinding Dungeon, Peti Harta & Boss) `[v1.1]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Meng-upgrade `AncientDepthsFloor.tscn` memakai `floors/flooring.png`, `walls/walls.png`, `chest_02.png`, serta sprite `skeleton.png` / Boss di Lantai 5.
 * **Kriteria Selesai:** Seluruh lantai dungeon dan ruang Boss tampil dengan nuansa reruntuhan batu & peti harta.
