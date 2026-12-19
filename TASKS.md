@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-019`** `DONE` → Siap masuk **Fase 7 (`T-020`: World Clock Penuh, Cuaca & Jadwal NPC)**!
+**Tahap Aktif Saat Ini:** 🎉 **`T-001`–`T-020`** `DONE` → Siap lanjut ke **`T-021` (Reconnection Penuh Tengah Battle & Audit Keamanan)**!
 
 ---
 
@@ -332,7 +332,7 @@
 ## Fase 7 — Persistent World & Polish Tickets (`[v1.0]`)
 
 ### `T-020` — World Clock Penuh (Siang/Malam), Cuaca & Jadwal NPC `[v1.0]`
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Deskripsi:** Menghubungkan `world_clock.py` dengan efek pencahayaan siang/sore/malam (`CanvasModulate`) di Godot 4, sistem cuaca deterministik dari server (cerah/hujan), serta jadwal perpindahan posisi NPC desa sesuai jam in-game.
 * **Tujuan:** Membuat dunia terasa hidup dan dinamis meski tanpa simulasi berat saat kosong.
 * **Kriteria Selesai (Acceptance Criteria):**

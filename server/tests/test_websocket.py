@@ -82,3 +82,19 @@ def test_websocket_rejects_invalid_token() -> None:
         reply = ws.receive_json()
         assert reply["type"] == "action_error"
         assert reply["payload"]["code"] == "INVALID_TOKEN"
+
+
+def test_world_clock_deterministic_weather_and_npc_schedule() -> None:
+    """Cuaca deterministik (hujan di Hari ke-4) dan jadwal NPC berubah sesuai fase malam/siang."""
+    created = datetime(2026, 12, 19, 0, 0, 0, tzinfo=timezone.utc)
+    # Hari 4 siang (3 * 60 + 20 = 200 menit)
+    day4_day = calculate_world_clock(created, 60, created + timedelta(minutes=200))
+    assert day4_day["day"] == 4
+    assert day4_day["weather"] == "rain"
+    assert day4_day["npc_schedule"]["pak_budi"] == "toko_desa"
+
+    # Hari 1 malam (55 menit)
+    day1_night = calculate_world_clock(created, 60, created + timedelta(minutes=55))
+    assert day1_night["phase"] == "night"
+    assert day1_night["weather"] == "sunny"
+    assert day1_night["npc_schedule"]["pak_budi"] == "rumah_budi"

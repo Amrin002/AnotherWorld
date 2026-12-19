@@ -37,10 +37,18 @@ def calculate_world_clock(
     else:
         phase = "night"
 
+    weather = "rain" if (day_number % 4 == 0) else "sunny"
+    npc_schedule = {
+        "pak_budi": "rumah_budi" if phase == "night" else "toko_desa",
+        "tetua_sari": "alun_alun" if phase in ("morning", "day") else "balai_desa",
+    }
+
     return {
         "day": day_number,
         "minute_of_day": minute_of_day,
         "day_length_minutes": day_length_minutes,
         "progress": round(progress, 4),
         "phase": phase,
+        "weather": weather,
+        "npc_schedule": npc_schedule,
     }
