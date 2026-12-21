@@ -28,6 +28,7 @@ var _inventory_modal: Control = null
 var _shop_modal: Control = null
 var _dialogue_box: PanelContainer = null
 var _tetua_line_idx: int = 0
+var _farm_plots_by_coord: Dictionary = {}
 
 @onready var ground_layer: Node2D = $GroundLayer
 @onready var farm_layer: Node2D = $FarmLayer
@@ -55,6 +56,7 @@ func _ready() -> void:
 	GameState.partner_connected.connect(_on_partner_connected)
 	GameState.partner_disconnected.connect(_on_partner_disconnected)
 	GameState.partner_moved.connect(_on_partner_moved)
+	GameState.partner_region_changed.connect(_on_partner_region_changed)
 	GameState.ws_status_changed.connect(_on_ws_status_changed)
 
 	_apply_initial_hud()
@@ -481,6 +483,10 @@ func _on_world_joined(payload: Dictionary) -> void:
 	var phase := str(clock.get("phase", "day"))
 	hint_label.text = "Hari %d (%s) | WASD: Jalan | [E]: Aksi" % [day_num, phase]
 
+	var plots_data: Variant = payload.get("farm_plots", [])
+	if typeof(plots_data) == TYPE_ARRAY:
+		_apply_farm_snapshot(plots_data)
+
 	var partner: Dictionary = payload.get("partner", {})
 	if bool(partner.get("online", false)):
 		_spawn_or_update_remote_player(partner, true)
@@ -502,6 +508,10 @@ func _on_partner_disconnected(_partner_data: Dictionary) -> void:
 
 func _on_partner_moved(move_data: Dictionary) -> void:
 	_spawn_or_update_remote_player(move_data, false)
+
+
+func _on_partner_region_changed(region_data: Dictionary) -> void:
+	_spawn_or_update_remote_player(region_data, true)
 
 
 func _on_ws_status_changed(connected: bool, status_text: String) -> void:
@@ -569,7 +579,8 @@ func _build_ground_tiles() -> void:
 
 
 func _build_farm_grid() -> void:
-	# Q-003: Gunakan instance FarmPlot.tscn nyata + zona interaksi [E] di setiap petak 6x3
+	# Q-003 + I-003: Gunakan instance FarmPlot.tscn nyata + zona interaksi [E] di setiap petak 6x3
+	_farm_plots_by_coord.clear()
 	var origin := Vector2(318, 240)
 	var tile_size := 20
 
@@ -581,6 +592,7 @@ func _build_farm_grid() -> void:
 			var plot_pos := origin + Vector2(gx * tile_size, gy * tile_size)
 			plot.position = plot_pos
 			farm_layer.add_child(plot)
+			_farm_plots_by_coord["%d,%d" % [gx, gy]] = plot
 
 			InteractableZoneScript.create_zone(
 				self,
@@ -591,3 +603,19 @@ func _build_farm_grid() -> void:
 				Vector2(0, -14),
 				func() -> String: return plot.get_prompt_text()
 			)
+
+	if not GameState.farm_plots_snapshot.is_empty():
+		_apply_farm_snapshot(GameState.farm_plots_snapshot)
+
+
+func _apply_farm_snapshot(plots: Array) -> void:
+	for entry in plots:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var gx := int(entry.get("grid_x", -1))
+		var gy := int(entry.get("grid_y", -1))
+		var key := "%d,%d" % [gx, gy]
+		if _farm_plots_by_coord.has(key):
+			var plot: Area2D = _farm_plots_by_coord[key]
+			if is_instance_valid(plot) and plot.has_method("apply_plot_data"):
+				plot.apply_plot_data(entry, true)

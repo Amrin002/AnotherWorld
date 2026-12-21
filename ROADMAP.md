@@ -20,7 +20,7 @@
 | **Fase 9: Visual Upgrade v1.1 (`T-026`–`T-031`)** | Impor 63 aset sprite (`mystic_woods` + sprite kustom desa, NPC, monster/Boss) di seluruh wilayah | ✅ Selesai |
 | **Fase 10: Quality Polish v1.2 (`Q-001`–`Q-010`)** | Collision & Y-Sort, Visual `BattleScene`, Interaksi `[E]`, Portal, TileMap/Idle/Debu, Skala & UI 480p, Feedback Kebun/Pancing/Tambang, Siang-Malam/Hujan, SFX Prosedural, & Sinkronisasi Co-op Seragam | ✅ **10/10 Selesai Diimplementasikan** |
 | **Fase 11: Bugfix QA Playtest v1.2.1 (`B-001`–`B-006`)** | Fix `BattleScene` stuck (`B-002`), collision penuh seluruh peta & dungeon (`B-003`, `B-005`), air *Silverlake* bebas watermark (`B-004`), cooldown anti-spam farming/gathering (`B-006`); `B-001` menunggu aset karpet | 🚧 **5/6 Diimplementasikan (`B-001` Menunggu Aset)** |
-| **Fase 12: Integrasi Server ↔ Klien v1.3 (`I-001`–`I-007`)** | Tombol Equip/Sell, snapshot kebun & Dungeon Lt.1–15, `partner_region_changed`, UI Quest & Ternak/Upgrade, pemilih item battle, & katalog dinamis | 🔜 **Prioritas Berikutnya (`0/7`)** |
+| **Fase 12: Integrasi Server ↔ Klien v1.3 (`I-001`–`I-007`)** | Tombol Equip/Sell (`I-001` ✅), snapshot kebun & Dungeon Lt.1–15 (`I-002` ✅), `partner_region_changed` (`I-003` ✅); tersisa UI Quest/Ternak/Upgrade, pemilih item battle, & katalog dinamis | 🚧 **3/7 Diimplementasikan (`I-001`–`I-003` ✅)** |
 
 ---
 

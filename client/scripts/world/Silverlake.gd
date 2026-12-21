@@ -15,6 +15,7 @@ const OFFLINE_FISH_COOLDOWN_SEC: float = 20.0
 @onready var back_button: Button = $CanvasLayer/HUD/TopBar/BackButton
 
 var _is_fishing: bool = false
+var _ui_poll_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -49,8 +50,11 @@ func _ready() -> void:
 	_refresh_fish_ui()
 
 
-func _process(_delta: float) -> void:
-	_refresh_fish_ui()
+func _process(delta: float) -> void:
+	_ui_poll_accum += delta
+	if _ui_poll_accum >= 0.25:
+		_ui_poll_accum = 0.0
+		_refresh_fish_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -67,16 +71,18 @@ func _decorate_silverlake() -> void:
 		if bg != null:
 			bg.z_index = -10
 
-	# Q-005 + B-004: Air danau pixel-art beranimasi bersih tanpa watermark & tepi pantai rumput
+	# Q-005 + B-004: Air danau GPU shader 1 draw call (bebas watermark & 60+ FPS) + tepi pantai rumput repeat
 	MapVisualHelper.build_animated_water(self, Rect2(0, 0, 480, 180), -5)
 
-	var shore_tile := TextureRect.new()
+	var shore_tile := Sprite2D.new()
 	shore_tile.name = "TiledGrassShore"
 	shore_tile.texture = MapVisualHelper.GRASS_TEX
 	shore_tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	shore_tile.stretch_mode = TextureRect.STRETCH_TILE
+	shore_tile.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	shore_tile.centered = false
+	shore_tile.region_enabled = true
+	shore_tile.region_rect = Rect2(0, 0, 480, 90)
 	shore_tile.position = Vector2(0, 180)
-	shore_tile.size = Vector2(480, 90)
 	shore_tile.z_index = -6
 	add_child(shore_tile)
 
@@ -205,15 +211,18 @@ func _refresh_fish_ui() -> void:
 	if fish_button == null:
 		return
 	var rem := GameState.get_resource_cooldown_remaining(FISH_COOLDOWN_KEY)
+	var target_disabled := false
+	var target_text := "Pancing Ikan"
 	if _is_fishing:
-		fish_button.disabled = true
-		fish_button.text = "Memancing..."
+		target_disabled = true
+		target_text = "Memancing..."
 	elif rem > 0.0:
-		fish_button.disabled = true
-		fish_button.text = "Tunggu %dd" % int(ceil(rem))
-	else:
-		fish_button.disabled = false
-		fish_button.text = "Pancing Ikan"
+		target_disabled = true
+		target_text = "Tunggu %dd" % int(ceil(rem))
+	if fish_button.disabled != target_disabled:
+		fish_button.disabled = target_disabled
+	if fish_button.text != target_text:
+		fish_button.text = target_text
 
 
 func _parse_remaining_seconds_from_error(msg: String, fallback_sec: float) -> float:

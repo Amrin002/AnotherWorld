@@ -143,7 +143,7 @@ func _start_offline_battle(req: Dictionary) -> void:
 			"monster_code": code,
 			"name": str(cfg["name"]),
 			"is_player": false,
-			"hp": int(cfg["max_hp"]),
+			"current_hp": int(cfg["max_hp"]),
 			"max_hp": int(cfg["max_hp"]),
 			"atk": int(cfg["atk"]),
 			"defense": int(cfg["defense"]),
@@ -151,7 +151,7 @@ func _start_offline_battle(req: Dictionary) -> void:
 			"gold_reward": int(cfg["gold"]),
 			"is_defending": false,
 			"is_ko": false,
-			"status_effects": [],
+			"status_effects": {},
 		})
 
 	_battle = {
@@ -165,13 +165,13 @@ func _start_offline_battle(req: Dictionary) -> void:
 				"actor_id": self_id,
 				"name": player_name,
 				"is_player": true,
-				"hp": player_max_hp,
+				"current_hp": player_max_hp,
 				"max_hp": player_max_hp,
 				"atk": player_atk,
 				"defense": player_def,
 				"is_defending": false,
 				"is_ko": false,
-				"status_effects": [],
+				"status_effects": {},
 			}
 		],
 		"enemies": enemies,
@@ -346,6 +346,11 @@ func _show_result_modal(ended_data: Dictionary) -> void:
 			int(my_reward.get("gold_gained", 0)),
 			", ".join(drop_names) if not drop_names.is_empty() else "-",
 		]
+		var d_prog: Variant = ended_data.get("dungeon_progress", null)
+		if typeof(d_prog) == TYPE_DICTIONARY and not d_prog.is_empty():
+			var highest := int(d_prog.get("highest_floor_unlocked", 1))
+			var cp := int(d_prog.get("checkpoint_floor", 1))
+			result_body.text += "\nDungeon: Lt.%d terbuka (CP Lt.%d)" % [highest, cp]
 	elif outcome == "defeat":
 		result_title.text = "KALAH"
 		result_title.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
@@ -647,8 +652,8 @@ func _resolve_offline_turn(action: String) -> void:
 				var base_dmg := maxi(6, int(hero.get("atk", 24)) - int(target.get("defense", 4)) / 2)
 				var is_crit := randf() < 0.22
 				var dmg := int(round(float(base_dmg) * (1.6 if is_crit else randf_range(0.92, 1.12))))
-				var new_hp := maxi(0, int(target.get("hp", 0)) - dmg)
-				target["hp"] = new_hp
+				var new_hp := maxi(0, int(target.get("current_hp", 0)) - dmg)
+				target["current_hp"] = new_hp
 				target["is_ko"] = (new_hp <= 0)
 				events.append({
 					"action": "attack",
@@ -669,9 +674,10 @@ func _resolve_offline_turn(action: String) -> void:
 			_offline_potions_left -= 1
 			var max_hp := int(hero.get("max_hp", 120))
 			var heal_amt := 45
-			var new_hp := mini(max_hp, int(hero.get("hp", max_hp)) + heal_amt)
-			var actual_heal := new_hp - int(hero.get("hp", max_hp))
-			hero["hp"] = new_hp
+			var old_hp := int(hero.get("current_hp", max_hp))
+			var new_hp := mini(max_hp, old_hp + heal_amt)
+			var actual_heal := new_hp - old_hp
+			hero["current_hp"] = new_hp
 			events.append({
 				"action": "item",
 				"actor_id": hero_id,
@@ -709,8 +715,8 @@ func _resolve_offline_turn(action: String) -> void:
 			var dmg := int(round(float(raw_dmg) * (1.45 if is_crit else randf_range(0.88, 1.1))))
 			if bool(hero.get("is_defending", false)):
 				dmg = maxi(1, int(round(float(dmg) * 0.5)))
-			var new_hero_hp := maxi(0, int(hero.get("hp", 0)) - dmg)
-			hero["hp"] = new_hero_hp
+			var new_hero_hp := maxi(0, int(hero.get("current_hp", 0)) - dmg)
+			hero["current_hp"] = new_hero_hp
 			hero["is_ko"] = (new_hero_hp <= 0)
 			events.append({
 				"action": "attack",
@@ -752,6 +758,21 @@ func _resolve_offline_turn(action: String) -> void:
 				hero_id: {"gold_lost": 0},
 			},
 		}
+		if outcome == "victory" and str(_battle.get("region", "")) == "ancient_depths" and _battle.get("floor", null) != null:
+			var cleared_f := int(_battle["floor"])
+			var cur_high := int(GameState.dungeon_progress.get("highest_floor_unlocked", 1))
+			var next_high := mini(15, maxi(cur_high, cleared_f + 1))
+			var next_cp := int(GameState.dungeon_progress.get("checkpoint_floor", 1))
+			for cp_val in [5, 10, 15]:
+				if next_high >= cp_val:
+					next_cp = cp_val
+			var offline_prog := {
+				"dungeon_code": "ancient_depths",
+				"highest_floor_unlocked": next_high,
+				"checkpoint_floor": next_cp,
+			}
+			GameState.dungeon_progress.merge(offline_prog, true)
+			ended_payload["dungeon_progress"] = offline_prog
 		_show_result_modal(ended_payload)
 	else:
 		_battle["active_actor_id"] = hero_id

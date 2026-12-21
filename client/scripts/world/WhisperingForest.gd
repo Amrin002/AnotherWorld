@@ -20,6 +20,7 @@ func _ready() -> void:
 	dungeon_button.pressed.connect(_on_enter_dungeon)
 	GameState.partner_moved.connect(_on_partner_updated)
 	GameState.partner_connected.connect(_on_partner_updated)
+	GameState.partner_region_changed.connect(_on_partner_updated)
 	GameState.partner_disconnected.connect(_on_partner_disconnected)
 
 	if player != null:

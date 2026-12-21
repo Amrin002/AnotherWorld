@@ -219,30 +219,32 @@ func _build_nodes(unit: Dictionary) -> void:
 	_name_label.add_theme_constant_override("outline_size", 3)
 	add_child(_name_label)
 
-	# HP Bar ramping khas JRPG
+	# HP Bar ramping khas JRPG (tinggi konsisten 8px tanpa tumpang-tindih label)
 	_hp_bar = ProgressBar.new()
+	var bar_h := 8.0 if not is_boss_unit else 9.0
 	_hp_bar.position = Vector2(-bar_width * 0.5, hud_y_offset + 12.0)
-	_hp_bar.custom_minimum_size = Vector2(bar_width, 6.0 if not is_boss_unit else 7.0)
-	_hp_bar.size = _hp_bar.custom_minimum_size
+	_hp_bar.custom_minimum_size = Vector2(bar_width, bar_h)
 	_hp_bar.show_percentage = false
 	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar.add_theme_font_size_override("font_size", 1)
 	_apply_hp_bar_style(1.0)
 	add_child(_hp_bar)
+	_hp_bar.size = Vector2(bar_width, bar_h)
 
 	# Teks angka HP + badge status
 	_hp_value_label = Label.new()
 	_hp_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_value_label.position = Vector2(-bar_width * 0.5 - 6.0, hud_y_offset + 19.0)
+	_hp_value_label.position = Vector2(-bar_width * 0.5 - 6.0, hud_y_offset + 12.0 + bar_h + 2.0)
 	_hp_value_label.custom_minimum_size = Vector2(bar_width + 12.0, 10)
 	_hp_value_label.add_theme_font_size_override("font_size", 7)
-	_hp_value_label.add_theme_color_override("font_color", Color(0.86, 0.91, 0.96))
+	_hp_value_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	_hp_value_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.08))
 	_hp_value_label.add_theme_constant_override("outline_size", 2)
 	add_child(_hp_value_label)
 
 	_status_label = Label.new()
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_label.position = Vector2(-bar_width * 0.5 - 8.0, hud_y_offset + 28.0)
+	_status_label.position = Vector2(-bar_width * 0.5 - 8.0, hud_y_offset + 12.0 + bar_h + 12.0)
 	_status_label.custom_minimum_size = Vector2(bar_width + 16.0, 10)
 	_status_label.add_theme_font_size_override("font_size", 7)
 	_status_label.add_theme_color_override("font_color", Color(0.65, 0.90, 1.0))
@@ -305,8 +307,8 @@ func apply_unit_state(
 	is_active_turn = active_turn and not is_ko
 	is_selected_target = selected_target and not is_ko and not is_player
 
-	var cur_hp: int = int(unit.get("current_hp", 0))
 	var max_hp: int = max(1, int(unit.get("max_hp", 1)))
+	var cur_hp: int = clampi(int(unit.get("current_hp", unit.get("hp", max_hp))), 0, max_hp)
 	var display_name := _compact_name(unit_name)
 	if is_local_player:
 		display_name += " (Kamu)"
@@ -450,6 +452,10 @@ func _apply_hp_bar_style(ratio: float) -> void:
 	bg.corner_radius_top_right = 2
 	bg.corner_radius_bottom_right = 2
 	bg.corner_radius_bottom_left = 2
+	bg.content_margin_left = 0.0
+	bg.content_margin_right = 0.0
+	bg.content_margin_top = 0.0
+	bg.content_margin_bottom = 0.0
 
 	var fill := StyleBoxFlat.new()
 	if ratio > 0.5:
@@ -462,6 +468,10 @@ func _apply_hp_bar_style(ratio: float) -> void:
 	fill.corner_radius_top_right = 1
 	fill.corner_radius_bottom_right = 1
 	fill.corner_radius_bottom_left = 1
+	fill.content_margin_left = 0.0
+	fill.content_margin_right = 0.0
+	fill.content_margin_top = 0.0
+	fill.content_margin_bottom = 0.0
 
 	_hp_bar.add_theme_stylebox_override("background", bg)
 	_hp_bar.add_theme_stylebox_override("fill", fill)

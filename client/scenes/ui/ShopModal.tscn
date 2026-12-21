@@ -62,6 +62,22 @@ theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
 text = "Gold Pribadi: 0 | Kas Rumah: 0"
 text_overrun_behavior = 3
 
+[node name="ModeTabs" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BuyTabButton" type="Button" parent="Panel/Margin/VBox/ModeTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Beli Item"
+
+[node name="SellTabButton" type="Button" parent="Panel/Margin/VBox/ModeTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Jual Item"
+
 [node name="ItemsScroll" type="ScrollContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3

@@ -98,3 +98,18 @@ def test_world_clock_deterministic_weather_and_npc_schedule() -> None:
     assert day1_night["phase"] == "night"
     assert day1_night["weather"] == "sunny"
     assert day1_night["npc_schedule"]["pak_budi"] == "rumah_budi"
+
+
+def test_valid_regions_cover_all_six_maps() -> None:
+    """VALID_REGIONS di ws_router mencakup seluruh 6 wilayah termasuk silverlake & ironpeak (I-003)."""
+    from app.game_server.ws_router import VALID_REGIONS
+
+    expected = {
+        "greenvale_village",
+        "shared_house",
+        "whispering_forest",
+        "silverlake",
+        "ironpeak",
+        "ancient_depths",
+    }
+    assert expected.issubset(VALID_REGIONS)

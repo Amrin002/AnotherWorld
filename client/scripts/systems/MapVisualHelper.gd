@@ -11,6 +11,8 @@ const GRASS_TEX: Texture2D = preload("res://assets/sprites/mystic_woods/tilesets
 const PLAINS_TEX: Texture2D = preload("res://assets/sprites/mystic_woods/tilesets/plains.png")
 const DECOR_8_TEX: Texture2D = preload("res://assets/sprites/mystic_woods/tilesets/decor_8x8.png")
 
+static var _cached_water_shader: Shader = null
+
 
 static func build_tilemap_ground(
 	parent: Node,
@@ -133,19 +135,66 @@ static func update_idle_bob_scale(target_sprite: Sprite2D, new_scale: Vector2) -
 		ctrl.set_base_scale(new_scale)
 
 
-static func build_animated_water(parent: Node, rect: Rect2, z_val: int = -5) -> TextureRect:
-	var water_rect := TextureRect.new()
+static func _get_water_shader() -> Shader:
+	if _cached_water_shader != null:
+		return _cached_water_shader
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+
+uniform vec2 lake_size = vec2(480.0, 180.0);
+
+void fragment() {
+	vec2 px = floor(UV * lake_size);
+	float step_t = floor(TIME * 4.0);
+
+	float sx = mod(px.x + step_t * 3.0, 32.0);
+	float sy = mod(px.y + step_t, 32.0);
+
+	float wave = sin(sx * 0.392699 + px.y * 0.42);
+	vec3 col = vec3(0.16, 0.48, 0.72);
+	if (wave < -0.45) {
+		col = vec3(0.13, 0.42, 0.66);
+	} else if (wave > 0.52) {
+		col = vec3(0.21, 0.56, 0.80);
+	}
+
+	float rrow = mod(px.y + step_t, 8.0);
+	float crest_a = step(1.5, rrow) * step(rrow, 2.5) * (step(3.0, sx) * step(sx, 8.5) + step(19.0, sx) * step(sx, 25.5));
+	float crest_b = step(5.5, rrow) * step(rrow, 6.5) * (step(10.0, sx) * step(sx, 15.5) + step(26.0, sx) * step(sx, 30.5));
+	if (crest_a + crest_b > 0.5) {
+		col = vec3(0.36, 0.71, 0.90);
+	}
+
+	float glint_a = step(3.5, sy) * step(sy, 4.5) * step(5.5, sx) * step(sx, 6.5);
+	float glint_b = step(17.5, sy) * step(sy, 18.5) * step(21.5, sx) * step(sx, 22.5);
+	float glint_c = step(26.5, sy) * step(sy, 27.5) * step(11.5, sx) * step(sx, 12.5);
+	if (glint_a + glint_b + glint_c > 0.5) {
+		col = vec3(0.72, 0.91, 0.98);
+	}
+
+	COLOR = vec4(col, 1.0);
+}
+"""
+	_cached_water_shader = shader
+	return _cached_water_shader
+
+
+static func build_animated_water(parent: Node, rect: Rect2, z_val: int = -5) -> ColorRect:
+	# B-004 (Optimized): 1 draw call GPU ShaderMaterial (0 CPU _process, 0 ImageTexture swap, 60+ FPS stabil)
+	var water_rect := ColorRect.new()
 	water_rect.name = "AnimatedLakeWater"
-	water_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	water_rect.stretch_mode = TextureRect.STRETCH_TILE
+	water_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	water_rect.color = Color(0.16, 0.48, 0.72, 1.0)
 	water_rect.position = rect.position
 	water_rect.size = rect.size
 	water_rect.z_index = z_val
-	parent.add_child(water_rect)
 
-	var anim := _WaterAnimNode.new()
-	anim.target = water_rect
-	water_rect.add_child(anim)
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_water_shader()
+	mat.set_shader_parameter("lake_size", rect.size)
+	water_rect.material = mat
+
+	parent.add_child(water_rect)
 	return water_rect
 
 
@@ -225,66 +274,3 @@ class _IdleBobNode extends Node:
 		var wave := sin(_t)
 		target.position.y = _base_pos.y + wave * bob_px
 		target.scale = Vector2(_base_scale.x, _base_scale.y * (1.0 + wave * breath_scale))
-
-
-class _WaterAnimNode extends Node:
-	var target: TextureRect
-	var _frames: Array[Texture2D] = []
-	var _idx: int = 0
-	var _timer: float = 0.0
-
-	func _ready() -> void:
-		# B-004: Hasilkan 6 frame air danau pixel-art 32x32 mulus & bebas watermark
-		_frames = _build_clean_water_frames()
-		if target != null and not _frames.is_empty():
-			target.texture = _frames[0]
-
-	func _build_clean_water_frames() -> Array[Texture2D]:
-		var result: Array[Texture2D] = []
-		var size := 32
-		var base_col := Color(0.16, 0.48, 0.72, 1.0)
-		var deep_col := Color(0.13, 0.42, 0.66, 1.0)
-		var mid_col := Color(0.21, 0.56, 0.80, 1.0)
-		var crest_col := Color(0.36, 0.71, 0.90, 1.0)
-		var glint_col := Color(0.72, 0.91, 0.98, 1.0)
-
-		for frame_idx in range(6):
-			var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-			var shift_x := (frame_idx * 5) % size
-			var shift_y := (frame_idx * 2) % size
-
-			for y in range(size):
-				for x in range(size):
-					var sx := (x + shift_x) % size
-					var sy := (y + shift_y) % size
-					var wave := sin(float(sx) * TAU / 16.0 + float(y) * 0.42)
-					var col := base_col
-					if wave < -0.45:
-						col = deep_col
-					elif wave > 0.52:
-						col = mid_col
-
-					# Garis riak horizontal pixel-art yang bergeser lembut tiap frame
-					var ripple_row := (y + frame_idx) % 8
-					if ripple_row == 2 and ((sx >= 3 and sx <= 8) or (sx >= 19 and sx <= 25)):
-						col = crest_col
-					elif ripple_row == 6 and ((sx >= 10 and sx <= 15) or (sx >= 26 and sx <= 30)):
-						col = crest_col
-
-					# Kilau cahaya matahari kecil di atas permukaan air
-					if (sy == 4 and sx == 6) or (sy == 18 and sx == 22) or (sy == 27 and sx == 12):
-						col = glint_col
-
-					img.set_pixel(x, y, col)
-
-			result.append(ImageTexture.create_from_image(img))
-		return result
-
-	func _process(delta: float) -> void:
-		if target == null or _frames.size() <= 1:
-			return
-		_timer += delta
-		if _timer >= 0.24:
-			_timer = 0.0
-			_idx = (_idx + 1) % _frames.size()
-			target.texture = _frames[_idx]

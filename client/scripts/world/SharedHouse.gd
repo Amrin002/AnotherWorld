@@ -66,13 +66,15 @@ func _build_interior_visuals() -> void:
 	if old_chest != null:
 		old_chest.visible = false
 
-	# Lantai kayu dari Mystic Woods (tiled)
-	var floor_tex := TextureRect.new()
+	# Lantai kayu dari Mystic Woods (1 draw call GPU repeat)
+	var floor_tex := Sprite2D.new()
 	floor_tex.texture = load("res://assets/sprites/mystic_woods/tilesets/floors/wooden.png")
 	floor_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	floor_tex.stretch_mode = TextureRect.STRETCH_TILE
+	floor_tex.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	floor_tex.centered = false
+	floor_tex.region_enabled = true
+	floor_tex.region_rect = Rect2(0, 0, 416, 200)
 	floor_tex.position = Vector2(32, 40)
-	floor_tex.size = Vector2(416, 200)
 	floor_tex.z_index = -5
 	add_child(floor_tex)
 

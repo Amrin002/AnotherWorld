@@ -115,3 +115,18 @@ async def test_dungeon_floors_6_to_15_checkpoints_and_boss2_boss3() -> None:
     assert res["checkpoint_floor"] == 15
     prog = await dungeon_service.validate_floor_entry(db, world_id, 15)  # type: ignore[arg-type]
     assert prog.checkpoint_floor == 15
+
+
+def test_clear_floor_request_allows_up_to_floor_15() -> None:
+    """ClearFloorRequest menerima lantai 1..15 dan menolak lantai 0 atau 16 (I-002)."""
+    from pydantic import ValidationError
+    from app.api.dungeon_router import ClearFloorRequest
+
+    req = ClearFloorRequest(cleared_floor=15)
+    assert req.cleared_floor == 15
+
+    with pytest.raises(ValidationError):
+        ClearFloorRequest(cleared_floor=16)
+
+    with pytest.raises(ValidationError):
+        ClearFloorRequest(cleared_floor=0)

@@ -54,8 +54,14 @@ func _ready() -> void:
 	_refresh_mining_ui()
 
 
-func _process(_delta: float) -> void:
-	_refresh_mining_ui()
+var _ui_poll_accum: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_ui_poll_accum += delta
+	if _ui_poll_accum >= 0.25:
+		_ui_poll_accum = 0.0
+		_refresh_mining_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -227,19 +233,24 @@ func _update_single_vein_ui(node_key: String, btn: Button, base_text: String) ->
 	var rem := GameState.get_resource_cooldown_remaining(_cooldown_key(node_key))
 	var busy := bool(_mining_in_flight.get(node_key, false))
 	if btn != null:
+		var target_disabled := false
+		var target_text := base_text
 		if busy:
-			btn.disabled = true
-			btn.text = "Menambang..."
+			target_disabled = true
+			target_text = "Menambang..."
 		elif rem > 0.0:
-			btn.disabled = true
-			btn.text = "%s (%dd)" % [base_text.replace("Tambang ", ""), int(ceil(rem))]
-		else:
-			btn.disabled = false
-			btn.text = base_text
+			target_disabled = true
+			target_text = "%s (%dd)" % [base_text.replace("Tambang ", ""), int(ceil(rem))]
+		if btn.disabled != target_disabled:
+			btn.disabled = target_disabled
+		if btn.text != target_text:
+			btn.text = target_text
 	if _vein_sprites.has(node_key):
 		var spr: Sprite2D = _vein_sprites[node_key]
 		if is_instance_valid(spr):
-			spr.modulate = Color(0.55, 0.56, 0.62, 1.0) if rem > 0.0 else Color.WHITE
+			var target_col := Color(0.55, 0.56, 0.62, 1.0) if rem > 0.0 else Color.WHITE
+			if spr.modulate != target_col:
+				spr.modulate = target_col
 
 
 func _parse_remaining_seconds_from_error(msg: String, fallback_sec: float) -> float:

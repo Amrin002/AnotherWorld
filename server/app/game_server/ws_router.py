@@ -17,7 +17,7 @@ from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
-from app.services import farm_service, stats_service
+from app.services import dungeon_service, farm_service, stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -26,6 +26,8 @@ VALID_REGIONS = {
     "greenvale_village",
     "shared_house",
     "whispering_forest",
+    "silverlake",
+    "ironpeak",
     "ancient_depths",
 }
 AUTH_TIMEOUT_SECONDS = 5.0
@@ -162,6 +164,10 @@ async def world_websocket_endpoint(
 
     partner = room.get_partner(account_id)
     now_utc = datetime.now(timezone.utc)
+    async with AsyncSessionLocal() as db:
+        farm_plots = await farm_service.list_farm_plots(db, world_id, now_utc)
+        dungeon_prog = await dungeon_service.get_or_create_progress(db, world_id)
+
     await websocket.send_json(
         {
             "type": "world_joined",
@@ -184,6 +190,12 @@ async def world_websocket_endpoint(
                 "active_battle": (
                     room.active_battle.to_public_dict() if room.active_battle else None
                 ),
+                "farm_plots": farm_plots,
+                "dungeon_progress": {
+                    "dungeon_code": dungeon_prog.dungeon_code,
+                    "highest_floor_unlocked": dungeon_prog.highest_floor_unlocked,
+                    "checkpoint_floor": dungeon_prog.checkpoint_floor,
+                },
             },
         }
     )
@@ -281,8 +293,17 @@ async def world_websocket_endpoint(
                     )
                     continue
 
-                spawn_x = float(payload.get("spawn_x", 120.0))
-                spawn_y = float(payload.get("spawn_y", 120.0))
+                try:
+                    spawn_x = float(payload.get("spawn_x", 120.0))
+                    spawn_y = float(payload.get("spawn_y", 120.0))
+                except (TypeError, ValueError):
+                    await _send_error(websocket, "INVALID_PAYLOAD", "Koordinat spawn tidak valid.", req_id)
+                    continue
+
+                if not (math.isfinite(spawn_x) and math.isfinite(spawn_y)):
+                    await _send_error(websocket, "INVALID_PAYLOAD", "Koordinat spawn harus berupa angka valid.", req_id)
+                    continue
+
                 session.region = target_region
                 session.x = spawn_x
                 session.y = spawn_y
@@ -295,16 +316,21 @@ async def world_websocket_endpoint(
                     session.y,
                 )
 
+                region_payload = {
+                    "character_id": str(session.character_id),
+                    "name": session.name,
+                    "region": session.region,
+                    "x": round(session.x, 2),
+                    "y": round(session.y, 2),
+                    "online": True,
+                }
+                await room.send_to_account(
+                    account_id,
+                    {"type": "region_changed", "req_id": req_id, "payload": region_payload},
+                )
                 await room.broadcast(
-                    {
-                        "type": "region_changed",
-                        "payload": {
-                            "character_id": str(session.character_id),
-                            "region": session.region,
-                            "x": round(session.x, 2),
-                            "y": round(session.y, 2),
-                        },
-                    }
+                    {"type": "partner_region_changed", "payload": region_payload},
+                    exclude_account_id=account_id,
                 )
 
             elif event_type == "battle_start":
@@ -312,9 +338,24 @@ async def world_websocket_endpoint(
                     await _send_error(websocket, "BATTLE_ALREADY_ACTIVE", "Pertarungan sedang berlangsung.", req_id)
                     continue
 
-                monster_codes = payload.get("monster_codes") or ["forest_slime"]
+                raw_monsters = payload.get("monster_codes") or ["forest_slime"]
+                if not isinstance(raw_monsters, list) or not (1 <= len(raw_monsters) <= 4):
+                    await _send_error(websocket, "INVALID_PAYLOAD", "Daftar monster tidak valid.", req_id)
+                    continue
+                monster_codes = [str(m) for m in raw_monsters]
+
                 region = str(payload.get("region", session.region))
-                floor = payload.get("floor")
+                if region not in VALID_REGIONS:
+                    region = session.region
+
+                raw_floor = payload.get("floor")
+                floor_num: int | None = None
+                if raw_floor is not None:
+                    try:
+                        floor_num = int(raw_floor)
+                    except (TypeError, ValueError):
+                        await _send_error(websocket, "INVALID_FLOOR", "Nomor lantai dungeon tidak valid.", req_id)
+                        continue
 
                 derived = stats_service.compute_derived_stats(character)
                 initiator = Combatant(
@@ -333,10 +374,19 @@ async def world_websocket_endpoint(
                 try:
                     battle = create_battle(
                         initiator=initiator,
-                        monster_codes=[str(m) for m in monster_codes],
+                        monster_codes=monster_codes,
                         region=region,
-                        floor=int(floor) if floor is not None else None,
+                        floor=floor_num,
                     )
+                    if region == "ancient_depths" and floor_num is not None:
+                        async with AsyncSessionLocal() as db:
+                            await dungeon_service.validate_floor_entry(db, world_id, floor_num)
+                            if battle.is_boss and battle.enemies:
+                                await dungeon_service.check_boss_available(
+                                    db,
+                                    world_id,
+                                    battle.enemies[0].monster_code,
+                                )
                 except AppError as exc:
                     await _send_error(websocket, exc.code, exc.message, req_id)
                     continue
@@ -418,8 +468,30 @@ async def world_websocket_endpoint(
                     }
                 )
                 if resolution["ended"] is not None:
+                    ended_payload = resolution["ended"]
+                    if (
+                        ended_payload.get("outcome") == "victory"
+                        and battle.region == "ancient_depths"
+                        and battle.floor is not None
+                    ):
+                        async with AsyncSessionLocal() as db:
+                            ended_payload["dungeon_progress"] = (
+                                await dungeon_service.unlock_next_floor(
+                                    db,
+                                    world_id,
+                                    int(battle.floor),
+                                )
+                            )
+                            if battle.is_boss and battle.enemies:
+                                ended_payload["boss_cooldown"] = (
+                                    await dungeon_service.record_boss_defeat(
+                                        db,
+                                        world_id,
+                                        battle.enemies[0].monster_code,
+                                    )
+                                )
                     await room.broadcast(
-                        {"type": "battle_ended", "payload": resolution["ended"]}
+                        {"type": "battle_ended", "payload": ended_payload}
                     )
                     room.active_battle = None
 

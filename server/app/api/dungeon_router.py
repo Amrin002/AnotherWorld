@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/v1/worlds", tags=["Dungeon"])
 
 
 class ClearFloorRequest(BaseModel):
-    cleared_floor: int = Field(..., ge=1, le=5)
+    cleared_floor: int = Field(..., ge=1, le=dungeon_service.MVP_MAX_FLOOR)
 
 
 @router.get("/{world_id}/dungeon/progress")

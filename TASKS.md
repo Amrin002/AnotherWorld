@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🐛 **Fase 11: Bugfix & Temuan QA Playtest (`v1.2.1` — `B-001` s/d `B-006`)** → dilanjut **Fase 12: Integrasi Server ↔ Klien (`v1.3` — `I-001` s/d `I-007`)** (`T-001`–`T-031` & `Q-001`–`Q-010` sudah diimplementasikan).
+**Tahap Aktif Saat Ini:** 🔗 **Fase 12: Integrasi Server ↔ Klien (`v1.3` — 3/7 Selesai: `I-001` s/d `I-003` ✅; tersisa `I-004` s/d `I-007` + `B-001` menunggu aset)** (`T-001`–`T-031`, `Q-001`–`Q-010`, & `B-002`–`B-006` sudah diimplementasikan).
 
 ---
 
@@ -541,7 +541,7 @@
 ### `B-004` — Ganti Aset Air *Silverlake* (Bebas Watermark)
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau.
-* **Implementasi:** Mengganti `_WaterAnimNode` di `MapVisualHelper.gd` untuk menghasilkan **6 frame animasi air danau pixel-art 32×32 prosedural (`ImageTexture`)** bergaya retro dengan riak & kilau cahaya mulus, 100% bebas watermark dan tanpa ketergantungan aset berbayar.
+* **Implementasi:** Mengganti animasi air di `MapVisualHelper.gd` (`build_animated_water`) menjadi **GPU `CanvasItem` `ShaderMaterial`** pada 1 `ColorRect` (*1 draw call*, `0` CPU `_process`, bebas watermark & stabil 60+ FPS), mengubah lantai rumput/kayu/batu `STRETCH_TILE` (`Silverlake`, `SharedHouse`, `AncientDepthsFloor`) ke `Sprite2D` `TEXTURE_REPEAT_ENABLED`, serta membatasi pembaruan teks tombol cooldown di `Silverlake.gd` & `Ironpeak.gd` agar tidak memicu *relayout* UI tiap frame.
 
 ### `B-005` — Tambah Collision Batu di Dungeon *Ancient Depths*
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
@@ -558,33 +558,33 @@
 
 ---
 
-## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — Hasil Audit)
+## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 3/7 Selesai Diimplementasikan)
 
-### 🔴 Prioritas Tinggi — Alur Main Inti
+### 🔴 Prioritas Tinggi — Alur Main Inti (✅ 3/3 Selesai Diimplementasikan)
 
 #### `I-001` — Tombol `Pasang (Equip)` di `InventoryModal` & Tab `Jual (Sell)` di `ShopModal`
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Prioritas:** `🔴 TINGGI`
 * **Temuan Audit:** Di `InventoryModal.gd`, pemain baru bisa transfer Personal ↔ Shared dan *Unequip* — belum ada tombol **Pasang (`Equip`)** untuk senjata/armor di tas Personal. Di `ShopModal.gd`, baru tersedia Beli & Sumbang 25G — belum ada tab/tombol **Jual (`Sell`)** ke `/shop/sell` (hasil panen → `Household Gold`, loot pribadi → `Personal Gold`).
-* **Kriteria Selesai:**
-  * Item berkategori `weapon` / `armor` di tab Personal menampilkan tombol **Pasang** yang memanggil `POST /character/equip` dan langsung memperbarui ATK/DEF.
-  * `ShopModal` memiliki tab **Beli** dan **Jual** yang terhubung ke `POST /shop/sell` serta memperbarui saldo `Personal Gold` & `Household Gold` secara akurat.
+* **Implementasi:**
+  * `InventoryModal.gd`: Memuat katalog item dari `/config/master` (+ *fallback*), menampilkan nama ramah & tombol **`Pasang`** pada setiap item kategori `weapon` / `armor` di tab Personal (`NetworkManager.equip_item`), serta langsung menyinkronkan `derived` (`max_hp`, `physical_atk`, `defense`) ke `GameState.self_character`.
+  * `ShopModal.tscn` & `ShopModal.gd`: Menambahkan tab **`Beli Item`** dan **`Jual Item`**, menampilkan isi tas pribadi beserta harga jual & label dompet tujuan (`Kas Rumah` untuk hasil panen bersama, `Pribadi` untuk loot), tombol **`Jual 1`** (`NetworkManager.shop_sell`), serta pembaruan saldo `Personal Gold` & `Household Gold` instan.
 
 #### `I-002` — Snapshot Awal Kebun Bersama (`4b-A`) & Sinkronisasi Progres Dungeon Lantai 1–15
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Prioritas:** `🔴 TINGGI`
 * **Temuan Audit:** Event `world_joined` di `ws_router.py` belum menyertakan daftar 18 `farm_plots`, sehingga tanaman yang tumbuh secara *offline* belum langsung muncul saat pemain login ulang. Selain itu, `AncientDepthsFloor.gd` baru mendukung Lantai 1–5 tanpa sinkronisasi `GET /dungeon/progress` / `POST /dungeon/clear-floor` (dan `ClearFloorRequest` di `dungeon_router.py` masih dibatasi `le=5`, padahal `monsters.json` sudah memuat Lantai 1–15 + 3 Boss).
-* **Kriteria Selesai:**
-  * Payload `world_joined` mengirim snapshot `farm_plots` dan `GreenvaleVillage` langsung merender status seluruh petak kebun (termasuk yang siap panen setelah *offline*).
-  * `dungeon_router.py` dan `AncientDepthsFloor.gd` mendukung progres & checkpoint bersama hingga Lantai 15 (Boss Lantai 5, 10, & 15) sesuai aturan `2A`.
+* **Implementasi:**
+  * `ws_router.py` & `dungeon_router.py`: `world_joined` kini memuat snapshot `farm_plots` (status real-time berdasarkan UTC `4b-A`) & `dungeon_progress`; `ClearFloorRequest` diperluas ke `le=15`; `battle_start` memvalidasi lantai terbuka & cooldown Boss 60 menit (`2A`) via `dungeon_service`; kemenangan battle dungeon otomatis membuka lantai berikutnya (`unlock_next_floor`) & mencatat cooldown Boss (`record_boss_defeat`).
+  * `GameState.gd`, `NetworkManager.gd`, `FarmPlot.gd`, `GreenvaleVillage.gd`, `AncientDepthsFloor.gd`, & `BattleScene.gd`: Kebun langsung merender seluruh snapshot `farm_plots` secara *silent* saat masuk/kembali ke desa; `AncientDepthsFloor` diperluas penuh ke **Lantai 1–15** (Cave Golem, Boss 1 Ancient Guardian Lt.5, Crystal Spider, Boss 2 Obsidian Knight Lt.10, Void Stalker, Boss 3 Abyssal Overlord Lt.15), sinkronisasi `GET /dungeon/progress`, kunci lantai belum terbuka saat online, tombol lompat cepat **Checkpoint (`CP Lt.5/10/15`)**, serta info progres terbuka di layar menang `BattleScene`.
 
 #### `I-003` — Sinkronisasi Real-Time Perpindahan Wilayah Rekan (`partner_region_changed`)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Prioritas:** `🔴 TINGGI`
-* **Temuan Audit:** `NetworkManager.gd` belum menangani event perubahan wilayah rekan (`change_region`), sehingga `RemotePlayer` baru hilang/muncul setelah rekan mengirim paket `player_move`.
-* **Kriteria Selesai:**
-  * Server mem-broadcast event `partner_region_changed` saat rekan memanggil `change_region`.
-  * `NetworkManager.gd`, `GameState.gd`, dan `CoopMapSync.gd` langsung memperbarui `partner_state["region"]` dan visibilitas `RemotePlayer` seketika.
+* **Temuan Audit:** `NetworkManager.gd` belum menangani event perubahan wilayah rekan (`change_region`), sehingga `RemotePlayer` baru hilang/muncul setelah rekan mengirim paket `player_move`. Selain itu `VALID_REGIONS` di `ws_router.py` belum mencantumkan `silverlake` & `ironpeak`.
+* **Implementasi:**
+  * `ws_router.py`: Menambahkan `"silverlake"` & `"ironpeak"` ke `VALID_REGIONS` (seluruh 6 wilayah), memvalidasi koordinat spawn finite, mengirim konfirmasi `region_changed` ke pengirim, dan mem-broadcast event **`partner_region_changed`** ke rekan.
+  * `NetworkManager.gd`, `GameState.gd`, `CoopMapSync.gd`, `GreenvaleVillage.gd`, & `WhisperingForest.gd`: Menambahkan sinyal `partner_region_changed` sehingga `partner_state["region"]` dan visibilitas `RemotePlayer` langsung diperbarui seketika di seluruh 6 wilayah.
 
 ---
 

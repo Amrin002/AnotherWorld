@@ -6,6 +6,7 @@ signal world_joined(payload: Dictionary)
 signal partner_connected(partner_data: Dictionary)
 signal partner_disconnected(partner_data: Dictionary)
 signal partner_moved(move_data: Dictionary)
+signal partner_region_changed(region_data: Dictionary)
 signal ws_status_changed(connected: bool, status_text: String)
 signal server_error_received(code: String, message: String)
 signal battle_started(battle_data: Dictionary)
@@ -24,6 +25,13 @@ var active_battle: Dictionary = {}
 var pending_battle_request: Dictionary = {}
 var resource_cooldowns: Dictionary = {}  # "region:node_key" -> unix timestamp (float)
 var offline_farm_plots: Dictionary = {}  # "x,y" -> {"status", "crop_code", "ready_at_unix"}
+var farm_plots_snapshot: Array = []
+var dungeon_progress: Dictionary = {
+	"dungeon_code": "ancient_depths",
+	"highest_floor_unlocked": 1,
+	"checkpoint_floor": 1,
+}
+var current_dungeon_floor: int = 1
 var is_ws_connected: bool = false
 var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
 
@@ -39,6 +47,13 @@ func clear_session() -> void:
 	pending_battle_request = {}
 	resource_cooldowns = {}
 	offline_farm_plots = {}
+	farm_plots_snapshot = []
+	dungeon_progress = {
+		"dungeon_code": "ancient_depths",
+		"highest_floor_unlocked": 1,
+		"checkpoint_floor": 1,
+	}
+	current_dungeon_floor = 1
 	is_ws_connected = false
 	pending_spawn_position = Vector2(-1.0, -1.0)
 
@@ -112,12 +127,20 @@ func apply_world_joined(payload: Dictionary) -> void:
 	var self_data: Dictionary = payload.get("self", {})
 	if not self_data.is_empty():
 		self_character.merge(self_data, true)
+		if self_data.has("household_gold"):
+			active_world["household_gold"] = int(self_data["household_gold"])
 	partner_state = payload.get("partner", {"online": false})
 	var battle_data: Variant = payload.get("active_battle", null)
 	if typeof(battle_data) == TYPE_DICTIONARY and not battle_data.is_empty():
 		active_battle = battle_data.duplicate(true)
 	else:
 		active_battle = {}
+	var plots_data: Variant = payload.get("farm_plots", null)
+	if typeof(plots_data) == TYPE_ARRAY:
+		farm_plots_snapshot = plots_data.duplicate(true)
+	var prog_data: Variant = payload.get("dungeon_progress", null)
+	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
+		dungeon_progress.merge(prog_data, true)
 	world_joined.emit(payload)
 
 
@@ -138,6 +161,12 @@ func apply_partner_moved(payload: Dictionary) -> void:
 	partner_moved.emit(payload)
 
 
+func apply_partner_region_changed(payload: Dictionary) -> void:
+	partner_state["online"] = true
+	partner_state.merge(payload, true)
+	partner_region_changed.emit(partner_state)
+
+
 func apply_battle_started(payload: Dictionary) -> void:
 	active_battle = payload.duplicate(true)
 	battle_started.emit(active_battle)
@@ -155,8 +184,23 @@ func apply_battle_turn_resolved(payload: Dictionary) -> void:
 
 func apply_battle_ended(payload: Dictionary) -> void:
 	active_battle = {}
+	var prog_data: Variant = payload.get("dungeon_progress", null)
+	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
+		dungeon_progress.merge(prog_data, true)
 	battle_ended.emit(payload)
 
 
 func apply_farm_plot_updated(payload: Dictionary) -> void:
+	var gx := int(payload.get("grid_x", -1))
+	var gy := int(payload.get("grid_y", -1))
+	if gx >= 0 and gy >= 0:
+		var updated := false
+		for i in range(farm_plots_snapshot.size()):
+			var existing: Variant = farm_plots_snapshot[i]
+			if typeof(existing) == TYPE_DICTIONARY and int(existing.get("grid_x", -1)) == gx and int(existing.get("grid_y", -1)) == gy:
+				farm_plots_snapshot[i] = payload.duplicate(true)
+				updated = true
+				break
+		if not updated:
+			farm_plots_snapshot.append(payload.duplicate(true))
 	farm_plot_updated.emit(payload)

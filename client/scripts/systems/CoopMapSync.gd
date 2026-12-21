@@ -46,6 +46,7 @@ func _ready() -> void:
 	GameState.partner_connected.connect(_on_partner_connected)
 	GameState.partner_disconnected.connect(_on_partner_disconnected)
 	GameState.partner_moved.connect(_on_partner_moved)
+	GameState.partner_region_changed.connect(_on_partner_region_changed)
 
 
 func _on_local_player_moved(pos: Vector2, facing: String, is_moving: bool) -> void:
@@ -67,6 +68,10 @@ func _on_partner_disconnected(_partner_data: Dictionary) -> void:
 
 func _on_partner_moved(_move_data: Dictionary) -> void:
 	_sync_partner_state(false)
+
+
+func _on_partner_region_changed(_region_data: Dictionary) -> void:
+	_sync_partner_state(true)
 
 
 func _sync_partner_state(is_initial: bool) -> void:

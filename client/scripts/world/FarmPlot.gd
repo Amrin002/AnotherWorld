@@ -236,14 +236,14 @@ func _parse_ready_at_iso(iso_val: Variant) -> float:
 	return float(Time.get_unix_time_from_datetime_string(cleaned))
 
 
-func apply_plot_data(data: Dictionary) -> void:
+func apply_plot_data(data: Dictionary, silent: bool = false) -> void:
 	_online_lock_until = 0.0
 	var old_status := status
 	status = str(data.get("status", "empty"))
 	crop_code = str(data.get("crop_code", ""))
 	_ready_at_unix = _parse_ready_at_iso(data.get("ready_at", null))
 	_update_visuals()
-	if old_status != status:
+	if not silent and old_status != status:
 		_emit_feedback(old_status, status)
 
 

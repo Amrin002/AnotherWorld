@@ -218,6 +218,24 @@ func craft_recipe(world_id: String, recipe_code: String) -> Dictionary:
 	)
 
 
+func get_dungeon_progress(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/dungeon/progress" % world_id,
+		{},
+		true
+	)
+
+
+func clear_dungeon_floor(world_id: String, cleared_floor: int) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/dungeon/clear-floor" % world_id,
+		{"cleared_floor": cleared_floor},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================
@@ -364,6 +382,13 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_partner_disconnected(payload)
 		"player_moved":
 			GameState.apply_partner_moved(payload)
+		"partner_region_changed":
+			GameState.apply_partner_region_changed(payload)
+		"region_changed":
+			var self_cid := str(GameState.self_character.get("character_id", GameState.self_character.get("id", "")))
+			var changed_cid := str(payload.get("character_id", ""))
+			if not changed_cid.is_empty() and changed_cid != self_cid:
+				GameState.apply_partner_region_changed(payload)
 		"battle_started":
 			GameState.apply_battle_started(payload)
 		"partner_battle_invite":
