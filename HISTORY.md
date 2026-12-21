@@ -95,17 +95,17 @@ Fokus Fase 10 adalah **meningkatkan kualitas rasa main (*game feel*) tanpa menam
 ## 6. Prompt Siap Pakai untuk Sesi Berikutnya
 
 ```text
-Halo! Kita melanjutkan Project Another World: Fase 11 tersisa B-001 (menunggu aset karpet bersih) dan Fase 12 tersisa I-004 s/d I-007 (I-001 s/d I-003 sudah selesai diimplementasikan).
+Halo! Kita melanjutkan Project Another World: Fase 11 (B-001 s/d B-006) sudah 6/6 selesai diimplementasikan, dan Fase 12 tersisa 4 tiket (I-004 s/d I-007; I-001 s/d I-003 sudah selesai).
 Tolong baca dulu `HISTORY.md` dan `TASKS.md`. Gunakan Bahasa Indonesia yang ramah pemula, jelaskan singkat sebelum ngoding, kerjakan bertahap, dan perbarui dokumentasi setelah tiket selesai.
 ```
 
 
 ---
 
-## 2026-12-21 — Implementasi Bugfix QA Playtest Fase 11 (`B-002` s/d `B-006`)
-* **Status Fase 11 (`v1.2.1` — 5/6 Selesai Diimplementasikan, Menunggu Tes Lokal):**
-  1. `B-001` (`TODO — Menunggu Aset Pengganti`): Karpet `SharedHouse` sengaja ditunda sesuai arahan user sampai aset pengganti tersedia.
-  2. `B-002` (`IMPLEMENTED — Menunggu Tes Lokal`): `BattleScene` kini memiliki mode latihan lokal/offline penuh (`Attack`/`Defend`/`Item`/`Escape` + AI musuh + layar hasil), tombol darurat `Keluar` + `ESC`, watchdog timeout 3,5 detik saat online, dan `GameState.pending_battle_request`.
+## 2026-12-21 — Implementasi Bugfix QA Playtest Fase 11 (`B-001` s/d `B-006` ✅ 6/6) & Fase 12 (`I-001` s/d `I-003`)
+* **Status Fase 11 (`v1.2.1` — 6/6 Selesai Diimplementasikan, Menunggu Tes Lokal):**
+  1. `B-001` (`IMPLEMENTED — Menunggu Tes Lokal`): 8 sprite pixel-art baru (transparan bersih tanpa watermark) dipasang di `client/assets/sprites/custom/environment/`: `carpet_clean.png`, `kitchen_stove.png`, `crafting_bench.png`, `bookshelf.png`, & `house_bed.png` di `SharedHouse.gd`; `wooden_dock.png` di `Silverlake.gd`; `crystal_vein.png` di `Ironpeak.gd`; dan `dungeon_stairs.png` di `AncientDepthsFloor.gd`.
+  2. `B-002` (`IMPLEMENTED — Menunggu Tes Lokal`): `BattleScene` kini memiliki mode latihan lokal/offline penuh (`Attack`/`Defend`/`Item`/`Escape` + AI musuh + layar hasil), tombol darurat `Keluar` + `ESC`, watchdog timeout 3,5 detik saat online, `GameState.pending_battle_request`, serta perbaikan Health Bar (`current_hp` konsisten & ukuran bar presisi tanpa tertutup angka HP).
   3. `B-003` (`IMPLEMENTED — Menunggu Tes Lokal`): Seluruh prop (`Ironpeak`, `GreenvaleVillage`, `WhisperingForest`, `Silverlake`, `SharedHouse`) kini memakai collider akurat seukuran badan sprite + `collision_layer`/`collision_mask` eksplisit di `WorldPropHelper.gd`.
   4. `B-004` (`IMPLEMENTED — Menunggu Tes Lokal`): Air danau *Silverlake* di `MapVisualHelper.gd` dirombak ke **GPU `ShaderMaterial` 1 draw call** (0 CPU `_process`, bebas watermark & mengatasi drop <5 FPS), disertai optimasi `Sprite2D` repeat & throttle pembaruan tombol UI di `Silverlake.gd`/`Ironpeak.gd`.
   5. `B-005` (`IMPLEMENTED — Menunggu Tes Lokal`): Collider batu besar `rock_big.png` (`36×26` offset `(0,-7)`), peti, dan penjaga di `AncientDepthsFloor.gd` diperbesar agar tidak bisa ditembus.
@@ -114,8 +114,6 @@ Tolong baca dulu `HISTORY.md` dan `TASKS.md`. Gunakan Bahasa Indonesia yang rama
   1. `I-001` (`IMPLEMENTED — Menunggu Tes Lokal`): Menambahkan tombol **`Pasang`** (`Equip`) pada item senjata/armor di `InventoryModal.gd` (+ sinkron stat `derived`) dan tab **`Jual Item`** (`Sell`) di `ShopModal.tscn`/`ShopModal.gd` lengkap dengan indikator `Kas Rumah` vs `Pribadi`.
   2. `I-002` (`IMPLEMENTED — Menunggu Tes Lokal`): Menambahkan snapshot `farm_plots` & `dungeon_progress` di `world_joined` (`ws_router.py`) + render otomatis kebun saat masuk desa (`GreenvaleVillage.gd`, `FarmPlot.gd`); memperluas `dungeon_router.py` (`le=15`), validasi lantai & cooldown Boss 60 menit (`2A`) + unlock otomatis di `ws_router.py`, dan ekspansi `AncientDepthsFloor.gd` penuh **Lantai 1–15** + 3 Boss + tombol lompat Checkpoint (`CP Lt.5/10/15`).
   3. `I-003` (`IMPLEMENTED — Menunggu Tes Lokal`): Melengkapi `VALID_REGIONS` di `ws_router.py` (menambahkan `silverlake` & `ironpeak`), menambahkan validasi koordinat spawn, mem-broadcast `partner_region_changed`, serta menyambungkannya ke `NetworkManager.gd`, `GameState.gd`, `CoopMapSync.gd`, `GreenvaleVillage.gd`, dan `WhisperingForest.gd`.
-* **Sisa Tugas (`5` Tiket `TODO`):**
-  * Fase 11: `B-001` (menunggu aset pengganti karpet `SharedHouse`).
-  * Fase 12 — Integrasi Server ↔ Klien (`v1.3`):
-    * **🟡 Prioritas Menengah:** `I-004` (`QuestLogModal` & integrasi dialog NPC ke `quest_router.py`), `I-005` (UI kandang ternak + `GET /animals` & upgrade rumah/kebun `housing_router.py`).
-    * **🟢 Prioritas Tambahan:** `I-006` (Sub-menu pemilih item & makanan buff di `BattleScene`), `I-007` (Tint kustomisasi karakter di peta & katalog dinamis Toko/Crafting dari server).
+* **Sisa Tugas (`4` Tiket `TODO` di Fase 12):**
+  * **🟡 Prioritas Menengah:** `I-004` (`QuestLogModal` & integrasi dialog NPC ke `quest_router.py`), `I-005` (UI kandang ternak + `GET /animals` & upgrade rumah/kebun `housing_router.py`).
+  * **🟢 Prioritas Tambahan:** `I-006` (Sub-menu pemilih item & makanan buff di `BattleScene`), `I-007` (Tint kustomisasi karakter di peta & katalog dinamis Toko/Crafting dari server).

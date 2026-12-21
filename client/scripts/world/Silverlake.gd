@@ -94,11 +94,13 @@ func _decorate_silverlake() -> void:
 	sand_edge.z_index = -5
 	add_child(sand_edge)
 
-	# Dermaga kayu sederhana di tepi danau
-	var dock := ColorRect.new()
-	dock.color = Color(0.55, 0.37, 0.21, 1.0)
-	dock.position = Vector2(224, 172)
-	dock.size = Vector2(32, 18)
+	# Dermaga kayu pixel-art di tepi danau
+	var dock := Sprite2D.new()
+	dock.name = "WoodenDock"
+	dock.texture = load("res://assets/sprites/custom/environment/wooden_dock.png")
+	dock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dock.position = Vector2(240, 174)
+	dock.scale = Vector2(0.28, 0.28)
 	dock.z_index = -4
 	add_child(dock)
 

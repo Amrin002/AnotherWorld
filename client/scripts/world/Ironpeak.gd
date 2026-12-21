@@ -137,12 +137,12 @@ func _decorate_ironpeak() -> void:
 		},
 		{
 			"key": "crystal_1",
-			"path": "res://assets/sprites/custom/environment/rock_ore.png",
+			"path": "res://assets/sprites/custom/environment/crystal_vein.png",
 			"pos": Vector2(310, 157),
-			"scale": 0.25,
-			"col_size": Vector2(24, 18),
-			"spr_off": Vector2(0, -11),
-			"col_off": Vector2(0, -8),
+			"scale": 0.21,
+			"col_size": Vector2(26, 18),
+			"spr_off": Vector2(0, -10),
+			"col_off": Vector2(0, -7),
 		},
 	]
 	for p in props:
