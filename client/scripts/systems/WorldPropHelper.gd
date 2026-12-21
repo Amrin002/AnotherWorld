@@ -19,6 +19,8 @@ static func spawn_solid_prop(
 ) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.position = ground_pos
+	body.collision_layer = 1
+	body.collision_mask = 1
 
 	var spr := Sprite2D.new()
 	spr.name = "Sprite2D"
@@ -54,6 +56,8 @@ static func spawn_solid_npc(
 	var body := StaticBody2D.new()
 	body.name = "NPC_" + npc_name.replace(" ", "_")
 	body.position = feet_pos
+	body.collision_layer = 1
+	body.collision_mask = 1
 
 	var shadow := Polygon2D.new()
 	shadow.color = Color(0.0, 0.0, 0.0, 0.28)
@@ -81,9 +85,9 @@ static func spawn_solid_npc(
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(14, 8)
+	shape.size = Vector2(14, 10)
 	col.shape = shape
-	col.position = Vector2(0, -1)
+	col.position = Vector2(0, -2)
 	body.add_child(col)
 
 	var lbl := Label.new()
@@ -109,6 +113,8 @@ static func add_map_boundaries(
 ) -> StaticBody2D:
 	var walls := StaticBody2D.new()
 	walls.name = "MapBoundaries"
+	walls.collision_layer = 1
+	walls.collision_mask = 1
 
 	var defs := [
 		# Atas
@@ -152,6 +158,8 @@ static func add_blocking_zone(
 ) -> StaticBody2D:
 	var zone := StaticBody2D.new()
 	zone.name = zone_name
+	zone.collision_layer = 1
+	zone.collision_mask = 1
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()

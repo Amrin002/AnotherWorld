@@ -94,15 +94,15 @@ func _build_interior_visuals() -> void:
 	door_spr.z_index = -3
 	add_child(door_spr)
 
-	# Q-001: Peti Gudang Bersama solid + Meja Dapur/Crafting solid + dinding batas ruangan rumah
+	# Q-001 + B-003: Peti Gudang Bersama solid + Meja Dapur/Crafting solid + dinding batas ruangan rumah
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/mystic_woods/objects/chest_01.png",
 		Vector2(240, 102),
 		1.8,
-		Vector2(26, 12),
+		Vector2(26, 18),
 		Vector2(0, -6),
-		Vector2.ZERO,
+		Vector2(0, -5),
 		4,
 		0
 	)
@@ -111,9 +111,9 @@ func _build_interior_visuals() -> void:
 		"res://assets/sprites/mystic_woods/objects/chest_02.png",
 		Vector2(126, 106),
 		1.7,
-		Vector2(26, 12),
+		Vector2(26, 18),
 		Vector2(0, -6),
-		Vector2.ZERO,
+		Vector2(0, -5),
 		4,
 		0
 	)

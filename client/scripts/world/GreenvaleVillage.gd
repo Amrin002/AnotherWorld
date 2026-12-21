@@ -132,71 +132,79 @@ func _decorate_village_with_custom_sprites() -> void:
 	if farm_fence != null and farm_fence.get_parent() != ysort_entities:
 		farm_fence.reparent(ysort_entities)
 
-	# Q-001 + Q-006: Semua pepohonan, sumur, kandang, semak, dan batu berskala proporsional terhadap Player (~18px)
+	# Q-001 + Q-006 + B-003: Semua pepohonan, sumur, kandang, semak, dan batu berskala proporsional + collider akurat
 	var props := [
 		{
 			"path": "res://assets/sprites/custom/environment/tree_oak.png",
 			"pos": Vector2(56, 90),
 			"scale": 0.12,
-			"col_size": Vector2(16, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_pine.png",
 			"pos": Vector2(540, 100),
 			"scale": 0.125,
-			"col_size": Vector2(14, 10),
+			"col_size": Vector2(20, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_apple.png",
 			"pos": Vector2(490, 308),
 			"scale": 0.165,
-			"col_size": Vector2(16, 10),
+			"col_size": Vector2(20, 16),
 			"spr_off": Vector2(0, -16),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_oak.png",
 			"pos": Vector2(72, 328),
 			"scale": 0.12,
-			"col_size": Vector2(16, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/house_barn.png",
 			"pos": Vector2(530, 214),
 			"scale": 0.23,
-			"col_size": Vector2(68, 28),
+			"col_size": Vector2(68, 36),
 			"spr_off": Vector2(0, -20),
-			"col_off": Vector2(0, -6),
+			"col_off": Vector2(0, -10),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/well.png",
 			"pos": Vector2(285, 142),
 			"scale": 0.20,
-			"col_size": Vector2(22, 12),
+			"col_size": Vector2(22, 18),
 			"spr_off": Vector2(0, -11),
+			"col_off": Vector2(0, -6),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/bush.png",
 			"pos": Vector2(250, 246),
 			"scale": 0.12,
-			"col_size": Vector2(14, 8),
+			"col_size": Vector2(16, 12),
 			"spr_off": Vector2(0, -5),
+			"col_off": Vector2(0, -4),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
 			"pos": Vector2(465, 142),
 			"scale": 0.13,
-			"col_size": Vector2(18, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -6),
+			"col_off": Vector2(0, -5),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/stump.png",
 			"pos": Vector2(120, 266),
 			"scale": 0.11,
-			"col_size": Vector2(12, 8),
+			"col_size": Vector2(14, 12),
 			"spr_off": Vector2(0, -5),
+			"col_off": Vector2(0, -4),
 		},
 	]
 	for p in props:
@@ -256,7 +264,7 @@ func _setup_interactables() -> void:
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(285, 142),
-		22.0,
+		26.0,
 		"Periksa Sumur",
 		_on_inspect_well,
 		Vector2(0, -30)

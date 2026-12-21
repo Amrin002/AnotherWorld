@@ -64,5 +64,6 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if body.is_in_group("local_player") or body.name == "Player":
 		_triggered = true
+		GameState.set_pending_battle_request([monster_code], "whispering_forest", null)
 		NetworkManager.send_battle_start([monster_code], "whispering_forest")
 		get_tree().change_scene_to_file("res://scenes/battle/BattleScene.tscn")

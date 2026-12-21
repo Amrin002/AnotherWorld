@@ -19,6 +19,7 @@ const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls
 var _boss_sprite: Sprite2D = null
 var _stairs_marker: ColorRect = null
 var _day_night: DayNightController = null
+var _opened_floors: Dictionary = {}
 
 
 func _ready() -> void:
@@ -76,15 +77,15 @@ func _build_dungeon_visuals() -> void:
 	_stairs_marker.z_index = -3
 	add_child(_stairs_marker)
 
-	# Q-001: Peti harta, batu reruntuhan, dan penjaga dungeon solid + Y-Sort
+	# Q-001 + B-005: Peti harta, batu reruntuhan (rock_big.png), dan penjaga dungeon dengan collider penuh
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/mystic_woods/objects/chest_02.png",
 		Vector2(390, 102),
 		1.8,
-		Vector2(26, 12),
+		Vector2(26, 18),
 		Vector2(0, -6),
-		Vector2.ZERO,
+		Vector2(0, -5),
 		4,
 		0
 	)
@@ -93,16 +94,18 @@ func _build_dungeon_visuals() -> void:
 		"res://assets/sprites/custom/environment/rock_big.png",
 		Vector2(78, 96),
 		0.18,
-		Vector2(22, 12),
-		Vector2(0, -10)
+		Vector2(36, 26),
+		Vector2(0, -10),
+		Vector2(0, -7)
 	)
 	var boss_body := WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/custom/mobs/armored_minotaur.png",
 		Vector2(290, 148),
 		0.18,
-		Vector2(24, 12),
-		Vector2(0, -14)
+		Vector2(28, 18),
+		Vector2(0, -14),
+		Vector2(0, -6)
 	)
 	_boss_sprite = boss_body.get_node("Sprite2D") as Sprite2D
 	if _boss_sprite != null:
@@ -116,7 +119,7 @@ func _setup_interactables_and_portals() -> void:
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(290, 148),
-		32.0,
+		36.0,
 		"Lawan Penjaga",
 		_on_fight_pressed,
 		Vector2(0, -34),
@@ -126,10 +129,12 @@ func _setup_interactables_and_portals() -> void:
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(390, 102),
-		24.0,
+		28.0,
 		"Buka Peti Harta",
 		_on_open_chest,
-		Vector2(0, -24)
+		Vector2(0, -24),
+		func() -> String:
+			return "Peti Sudah Dibuka" if _opened_floors.has(current_floor) else "Buka Peti Harta"
 	)
 	InteractableZoneScript.create_zone(
 		self,
@@ -187,6 +192,11 @@ func _update_floor_ui() -> void:
 
 
 func _on_open_chest() -> void:
+	if _opened_floors.has(current_floor):
+		status_label.text = "Peti reruntuhan Lantai %d sudah dibuka." % current_floor
+		MapVisualHelper.spawn_world_floating_text(self, Vector2(390.0, 94.0), "Sudah Dibuka", Color(0.82, 0.85, 0.92))
+		return
+	_opened_floors[current_floor] = true
 	MapVisualHelper.spawn_pixel_burst(self, Vector2(390.0, 96.0), Color(1.0, 0.88, 0.38), 8)
 	MapVisualHelper.spawn_world_floating_text(self, Vector2(390.0, 94.0), "Peti Lt.%d!" % current_floor, Color(1.0, 0.90, 0.45))
 	if AudioManager.has_method("play_named_sfx"):
@@ -197,6 +207,7 @@ func _on_open_chest() -> void:
 func _on_fight_pressed() -> void:
 	var is_boss_floor := (current_floor == 5)
 	var monsters := ["ancient_guardian"] if is_boss_floor else ["cave_golem"]
+	GameState.set_pending_battle_request(monsters, "ancient_depths", current_floor)
 	NetworkManager.send_battle_start(monsters, "ancient_depths", current_floor)
 	get_tree().change_scene_to_file("res://scenes/battle/BattleScene.tscn")
 

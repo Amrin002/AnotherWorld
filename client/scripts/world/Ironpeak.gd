@@ -6,12 +6,19 @@ extends Node2D
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
+const OFFLINE_MINE_COOLDOWNS: Dictionary = {
+	"ore_vein_1": 25.0,
+	"crystal_1": 35.0,
+}
 
 @onready var player: CharacterBody2D = $Player
 @onready var mine_ore_btn: Button = $CanvasLayer/HUD/BottomBar/MineOreButton
 @onready var mine_gem_btn: Button = $CanvasLayer/HUD/BottomBar/MineGemButton
 @onready var status_label: Label = $CanvasLayer/HUD/BottomBar/StatusLabel
 @onready var back_button: Button = $CanvasLayer/HUD/TopBar/BackButton
+
+var _mining_in_flight: Dictionary = {}
+var _vein_sprites: Dictionary = {}
 
 
 func _ready() -> void:
@@ -44,6 +51,11 @@ func _ready() -> void:
 	_setup_touch_controls()
 	DayNightController.attach_to_region(self, "outdoor", Color(0.95, 0.95, 1.0))
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "ironpeak")
+	_refresh_mining_ui()
+
+
+func _process(_delta: float) -> void:
+	_refresh_mining_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,74 +94,90 @@ func _decorate_ironpeak() -> void:
 		Color(0.75, 0.74, 0.80)
 	)
 
-	# Q-001 + Q-006: Semua batu besar & urat bijih tambang dibungkus StaticBody2D + skala proporsional
+	# Q-001 + Q-006 + B-003: Semua batu besar & urat bijih tambang dibungkus StaticBody2D dengan collider penuh
 	var props := [
 		{
 			"path": "res://assets/sprites/custom/environment/rock_big.png",
 			"pos": Vector2(75, 100),
 			"scale": 0.18,
-			"col_size": Vector2(24, 14),
+			"col_size": Vector2(36, 26),
 			"spr_off": Vector2(0, -10),
+			"col_off": Vector2(0, -7),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/rock_big.png",
 			"pos": Vector2(400, 115),
 			"scale": 0.17,
-			"col_size": Vector2(22, 12),
+			"col_size": Vector2(34, 24),
 			"spr_off": Vector2(0, -10),
+			"col_off": Vector2(0, -7),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
 			"pos": Vector2(125, 203),
 			"scale": 0.14,
-			"col_size": Vector2(18, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -6),
+			"col_off": Vector2(0, -5),
 		},
 		{
+			"key": "ore_vein_1",
 			"path": "res://assets/sprites/custom/environment/rock_ore.png",
 			"pos": Vector2(210, 122),
 			"scale": 0.25,
-			"col_size": Vector2(26, 14),
+			"col_size": Vector2(24, 18),
 			"spr_off": Vector2(0, -11),
+			"col_off": Vector2(0, -8),
 		},
 		{
+			"key": "crystal_1",
 			"path": "res://assets/sprites/custom/environment/rock_ore.png",
 			"pos": Vector2(310, 157),
 			"scale": 0.25,
-			"col_size": Vector2(26, 14),
+			"col_size": Vector2(24, 18),
 			"spr_off": Vector2(0, -11),
+			"col_off": Vector2(0, -8),
 		},
 	]
 	for p in props:
-		WorldPropHelper.spawn_solid_prop(
+		var body := WorldPropHelper.spawn_solid_prop(
 			self,
 			p["path"],
 			p["pos"],
 			float(p["scale"]),
 			p["col_size"],
-			p["spr_off"]
+			p["spr_off"],
+			p.get("col_off", Vector2.ZERO)
 		)
+		if p.has("key"):
+			var spr := body.get_node_or_null("Sprite2D") as Sprite2D
+			if spr != null:
+				_vein_sprites[str(p["key"])] = spr
 
 	WorldPropHelper.add_map_boundaries(self, Rect2(8, 36, 464, 226))
 
 
 func _setup_interactables_and_portals() -> void:
-	# Interaksi [E] langsung pada dua urat bijih tambang
+	# Interaksi [E] langsung pada dua urat bijih tambang (dengan status cooldown B-006)
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(210, 122),
-		28.0,
+		34.0,
 		"Tambang Besi",
 		_on_mine_pressed.bind("ore_vein_1", "ironpeak_ore_vein"),
-		Vector2(0, -28)
+		Vector2(0, -28),
+		func() -> String:
+			return _get_vein_prompt("ore_vein_1", "Tambang Besi")
 	)
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(310, 157),
-		28.0,
+		34.0,
 		"Tambang Kristal",
 		_on_mine_pressed.bind("crystal_1", "ironpeak_crystal"),
-		Vector2(0, -28)
+		Vector2(0, -28),
+		func() -> String:
+			return _get_vein_prompt("crystal_1", "Tambang Kristal")
 	)
 
 	# Q-004: Portal selatan kembali ke utara Greenvale Village
@@ -177,33 +205,107 @@ func _setup_touch_controls() -> void:
 		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
 
 
+func _cooldown_key(node_key: String) -> String:
+	return "ironpeak:" + node_key
+
+
+func _get_vein_prompt(node_key: String, default_label: String) -> String:
+	if bool(_mining_in_flight.get(node_key, false)):
+		return "Menambang..."
+	var rem := GameState.get_resource_cooldown_remaining(_cooldown_key(node_key))
+	if rem > 0.0:
+		return "Regenerasi (%dd)" % int(ceil(rem))
+	return default_label
+
+
+func _refresh_mining_ui() -> void:
+	_update_single_vein_ui("ore_vein_1", mine_ore_btn, "Tambang Besi")
+	_update_single_vein_ui("crystal_1", mine_gem_btn, "Tambang Kristal")
+
+
+func _update_single_vein_ui(node_key: String, btn: Button, base_text: String) -> void:
+	var rem := GameState.get_resource_cooldown_remaining(_cooldown_key(node_key))
+	var busy := bool(_mining_in_flight.get(node_key, false))
+	if btn != null:
+		if busy:
+			btn.disabled = true
+			btn.text = "Menambang..."
+		elif rem > 0.0:
+			btn.disabled = true
+			btn.text = "%s (%dd)" % [base_text.replace("Tambang ", ""), int(ceil(rem))]
+		else:
+			btn.disabled = false
+			btn.text = base_text
+	if _vein_sprites.has(node_key):
+		var spr: Sprite2D = _vein_sprites[node_key]
+		if is_instance_valid(spr):
+			spr.modulate = Color(0.55, 0.56, 0.62, 1.0) if rem > 0.0 else Color.WHITE
+
+
+func _parse_remaining_seconds_from_error(msg: String, fallback_sec: float) -> float:
+	var rx := RegEx.new()
+	rx.compile("(\\d+)\\s*detik")
+	var m := rx.search(msg)
+	if m != null:
+		return maxf(2.0, float(int(m.get_string(1))))
+	return fallback_sec
+
+
 func _on_mine_pressed(node_key: String, resource_code: String) -> void:
-	var world_id: String = str(GameState.active_world.get("world_id", ""))
 	var vein_pos := Vector2(210.0, 114.0) if node_key == "ore_vein_1" else Vector2(310.0, 148.0)
+	if bool(_mining_in_flight.get(node_key, false)):
+		return
+	var cd_key := _cooldown_key(node_key)
+	var rem := GameState.get_resource_cooldown_remaining(cd_key)
+	if rem > 0.0:
+		var sec_left := int(ceil(rem))
+		status_label.text = "Urat tambang sedang regenerasi (%d detik lagi)." % sec_left
+		MapVisualHelper.spawn_world_floating_text(self, vein_pos, "Regenerasi %dd" % sec_left, Color(1.0, 0.78, 0.52))
+		return
+
+	var world_id: String = str(GameState.active_world.get("world_id", ""))
 	var spark_color := Color(0.98, 0.78, 0.40) if node_key == "ore_vein_1" else Color(0.55, 0.90, 1.0)
 	MapVisualHelper.spawn_pixel_burst(self, vein_pos, spark_color, 7)
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("hit")
 
 	if world_id.is_empty():
+		var offline_cd := float(OFFLINE_MINE_COOLDOWNS.get(node_key, 25.0))
+		GameState.set_resource_cooldown_seconds(cd_key, offline_cd)
 		var label_name := "Bijih Besi" if node_key == "ore_vein_1" else "Kristal"
-		status_label.text = "Mode offline: dapat %s x1!" % label_name
+		status_label.text = "Mode offline: dapat %s x1! (Cooldown %dd)" % [label_name, int(offline_cd)]
 		MapVisualHelper.spawn_world_floating_text(self, vein_pos, "+1 %s!" % label_name, spark_color)
+		if AudioManager.has_method("play_named_sfx"):
+			AudioManager.play_named_sfx("harvest")
+		_refresh_mining_ui()
 		return
 
+	_mining_in_flight[node_key] = true
+	_refresh_mining_ui()
 	status_label.text = "Menambang..."
 	var res := await NetworkManager.harvest_resource(world_id, "ironpeak", node_key, resource_code)
+	_mining_in_flight[node_key] = false
+	if not is_inside_tree():
+		return
 	if not res["ok"]:
-		status_label.text = str(res["error_message"])
+		var err_msg := str(res["error_message"])
+		if int(res.get("status", 0)) == 409:
+			var parsed_rem := _parse_remaining_seconds_from_error(err_msg, 30.0)
+			GameState.set_resource_cooldown_seconds(cd_key, parsed_rem)
+		status_label.text = err_msg
 		MapVisualHelper.spawn_world_floating_text(self, vein_pos, "Sedang regenerasi", Color(1.0, 0.72, 0.55))
+		_refresh_mining_ui()
 		return
 	var data: Dictionary = res["data"]
 	var item_code := str(data.get("item_code", resource_code))
 	var qty := int(data.get("quantity", 1))
+	var fallback_cd := 720.0 if node_key == "ore_vein_1" else 1200.0
+	GameState.set_resource_cooldown_iso(cd_key, str(data.get("respawn_at", "")), fallback_cd)
 	status_label.text = "Dapat %s x%d!" % [item_code, qty]
 	MapVisualHelper.spawn_world_floating_text(self, vein_pos, "+%d %s!" % [qty, item_code], spark_color)
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("harvest")
+	_refresh_mining_ui()
 
 
 func _on_back_pressed() -> void:

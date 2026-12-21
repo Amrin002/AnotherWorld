@@ -1,6 +1,6 @@
 # Project History & Handoff Context — Project Another World
 
-**Terakhir Diperbarui:** 2026-12-19  
+**Terakhir Diperbarui:** 2026-12-21  
 **Tujuan File Ini:** Menjadi ringkasan konteks lengkap (*handoff*) agar pengembangan **Project Another World** selalu sinkron di mana pun dilanjutkan (AI Studio maupun Antigravity) tanpa kehilangan keputusan desain, arsitektur, atau progres tiket.
 
 ---
@@ -95,19 +95,24 @@ Fokus Fase 10 adalah **meningkatkan kualitas rasa main (*game feel*) tanpa menam
 ## 6. Prompt Siap Pakai untuk Sesi Berikutnya
 
 ```text
-Halo! Seluruh 10 tiket Fase 10 (Q-001 s/d Q-010) Project Another World sudah selesai diimplementasikan.
-Tolong baca dulu `HISTORY.md` dan `TASKS.md`. Kita siap melakukan uji coba lokal di Godot 4 (2 Instances) + tes `pytest` backend, lalu memperbaiki temuan apa pun dari tes langsung.
+Halo! Kita melanjutkan Project Another World: Fase 11 tersisa B-001 (menunggu aset karpet bersih) dan Fase 12 (Integrasi Server ↔ Klien: I-001 s/d I-007).
+Tolong baca dulu `HISTORY.md` dan `TASKS.md`. Gunakan Bahasa Indonesia yang ramah pemula, jelaskan singkat sebelum ngoding, kerjakan 1 tiket per langkah, dan perbarui dokumentasi setelah setiap tiket selesai.
 ```
 
 
 ---
 
-## 2026-12-20 — Sesi QA Playtest Lokal & Catatan Perbaikan (`B-001`–`B-006`)
-* **Konteks:** Setelah perbaikan `AudioManager` autoload (`677ee7a`) dan guard `get_viewport().set_input_as_handled()` (`cc705a0`), dilakukan uji coba langsung di Godot 4.8.
-* **Temuan yang Dicatat untuk Dikerjakan Esok Hari:**
-  1. `B-001`: Interior `SharedHouse` memakai `carpet.png` ber-watermark *"Premium Version!"* → perlu diganti.
-  2. `B-002`: `BattleScene` stuck (tidak bisa klik aksi & tidak bisa keluar dari battle).
-  3. `B-003`: Collision objek lingkungan belum lengkap di seluruh peta (*Ironpeak*, dll.).
-  4. `B-004`: Air *Silverlake* memakai `water1.png` ber-watermark *"Premium Version!"* → perlu aset baru.
-  5. `B-005`: Batu di Dungeon *Ancient Depths* belum memiliki collision.
-  6. `B-006`: Farming/gathering bisa di-spam tombol `E` tanpa cooldown & tanpa reset spawn (infinite resource).
+## 2026-12-21 — Implementasi Bugfix QA Playtest Fase 11 (`B-002` s/d `B-006`)
+* **Status Fase 11 (`v1.2.1` — 5/6 Selesai Diimplementasikan, Menunggu Tes Lokal):**
+  1. `B-001` (`TODO — Menunggu Aset Pengganti`): Karpet `SharedHouse` sengaja ditunda sesuai arahan user sampai aset pengganti tersedia.
+  2. `B-002` (`IMPLEMENTED — Menunggu Tes Lokal`): `BattleScene` kini memiliki mode latihan lokal/offline penuh (`Attack`/`Defend`/`Item`/`Escape` + AI musuh + layar hasil), tombol darurat `Keluar` + `ESC`, watchdog timeout 3,5 detik saat online, dan `GameState.pending_battle_request`.
+  3. `B-003` (`IMPLEMENTED — Menunggu Tes Lokal`): Seluruh prop (`Ironpeak`, `GreenvaleVillage`, `WhisperingForest`, `Silverlake`, `SharedHouse`) kini memakai collider akurat seukuran badan sprite + `collision_layer`/`collision_mask` eksplisit di `WorldPropHelper.gd`.
+  4. `B-004` (`IMPLEMENTED — Menunggu Tes Lokal`): Air danau *Silverlake* di `MapVisualHelper.gd` diganti ke 6 frame animasi air pixel-art 32×32 prosedural yang bersih tanpa watermark *"Premium Version!"*.
+  5. `B-005` (`IMPLEMENTED — Menunggu Tes Lokal`): Collider batu besar `rock_big.png` (`36×26` offset `(0,-7)`), peti, dan penjaga di `AncientDepthsFloor.gd` diperbesar agar tidak bisa ditembus.
+  6. `B-006` (`IMPLEMENTED — Menunggu Tes Lokal`): Cooldown & anti-spam diterapkan di `GameState.gd` (`resource_cooldowns` & `offline_farm_plots`), `FarmPlot.gd` (timer tumbuh nyata 15d offline / `ready_at` online + debounce), `Silverlake.gd` (cooldown pancing + hitung mundur), `Ironpeak.gd` (cooldown tambang besi/kristal + visual urat meredup), dan `AncientDepthsFloor.gd` (peti 1× per lantai).
+* **Sisa Tugas (`8` Tiket `TODO`):**
+  * Fase 11: `B-001` (menunggu aset pengganti).
+  * Fase 12 — Integrasi Server ↔ Klien (`v1.3`):
+    * **🔴 Prioritas Tinggi:** `I-001` (Tombol *Equip* di Tas & Tab *Jual* di Toko), `I-002` (Snapshot awal `farm_plots` saat `world_joined` & Dungeon Lantai 1–15), `I-003` (Event real-time `partner_region_changed`).
+    * **🟡 Prioritas Menengah:** `I-004` (`QuestLogModal` & integrasi dialog NPC ke `quest_router.py`), `I-005` (UI kandang ternak + `GET /animals` & upgrade rumah/kebun `housing_router.py`).
+    * **🟢 Prioritas Tambahan:** `I-006` (Sub-menu pemilih item & makanan buff di `BattleScene`), `I-007` (Tint kustomisasi karakter di peta & katalog dinamis Toko/Crafting dari server).

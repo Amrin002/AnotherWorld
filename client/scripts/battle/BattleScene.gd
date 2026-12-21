@@ -9,6 +9,7 @@ extends Control
 @onready var ground_stripe: ColorRect = $GroundStripe
 @onready var turn_label: Label = $TopBar/TopMargin/TopHBox/TurnLabel
 @onready var area_badge_label: Label = $TopBar/TopMargin/TopHBox/AreaBadgeLabel
+@onready var emergency_exit_btn: Button = $TopBar/TopMargin/TopHBox/EmergencyExitButton
 @onready var battle_stage: Node2D = $StageContainer/BattleStage
 @onready var floating_text_layer: Control = $StageContainer/FloatingTextLayer
 @onready var log_label: RichTextLabel = $BottomDock/LogPanel/LogMargin/LogLabel
@@ -32,10 +33,23 @@ const REGION_SCENES: Dictionary = {
 	"ancient_depths": "res://scenes/world/AncientDepthsFloor.tscn",
 }
 
+const OFFLINE_MONSTER_CATALOG: Dictionary = {
+	"forest_slime": {"name": "Forest Slime", "max_hp": 70, "atk": 14, "defense": 4, "exp": 45, "gold": 20, "is_boss": false},
+	"shadow_wolf": {"name": "Shadow Wolf", "max_hp": 115, "atk": 22, "defense": 7, "exp": 85, "gold": 40, "is_boss": false},
+	"cave_golem": {"name": "Cave Golem", "max_hp": 160, "atk": 26, "defense": 14, "exp": 120, "gold": 65, "is_boss": false},
+	"ancient_guardian": {"name": "Ancient Guardian (Boss Lt.5)", "max_hp": 320, "atk": 34, "defense": 16, "exp": 350, "gold": 200, "is_boss": true},
+	"crystal_spider": {"name": "Crystal Spider", "max_hp": 220, "atk": 32, "defense": 14, "exp": 190, "gold": 95, "is_boss": false},
+	"obsidian_knight": {"name": "Obsidian Knight (Boss Lt.10)", "max_hp": 520, "atk": 46, "defense": 24, "exp": 650, "gold": 380, "is_boss": true},
+	"void_stalker": {"name": "Void Stalker", "max_hp": 310, "atk": 52, "defense": 20, "exp": 320, "gold": 160, "is_boss": false},
+	"abyssal_overlord": {"name": "Abyssal Overlord (Boss Lt.15)", "max_hp": 850, "atk": 64, "defense": 30, "exp": 1200, "gold": 750, "is_boss": true},
+}
+
 var _battle: Dictionary = {}
 var _unit_views: Dictionary = {}  # actor_id -> BattleUnitView
 var _selected_enemy_id: String = ""
 var _is_animating: bool = false
+var _is_offline_battle: bool = false
+var _offline_potions_left: int = 3
 var _pending_ended_data: Dictionary = {}
 var _return_scene_path: String = "res://scenes/world/GreenvaleVillage.tscn"
 
@@ -46,6 +60,7 @@ func _ready() -> void:
 	item_btn.pressed.connect(_on_item_pressed)
 	escape_btn.pressed.connect(_on_escape_pressed)
 	return_btn.pressed.connect(_on_return_pressed)
+	emergency_exit_btn.pressed.connect(_on_return_pressed)
 
 	GameState.battle_started.connect(_on_battle_started)
 	GameState.battle_turn_resolved.connect(_on_battle_turn_resolved)
@@ -53,16 +68,124 @@ func _ready() -> void:
 	GameState.server_error_received.connect(_on_server_error)
 
 	result_panel.visible = false
+	emergency_exit_btn.visible = false
 	_set_actions_enabled(false)
 
+	var pending_req: Dictionary = GameState.consume_pending_battle_request()
+	var req_region := str(pending_req.get("region", ""))
+	if not req_region.is_empty() and REGION_SCENES.has(req_region):
+		_return_scene_path = str(REGION_SCENES[req_region])
+
 	if not GameState.active_battle.is_empty():
+		_is_offline_battle = false
 		_battle = GameState.active_battle.duplicate(true)
 		_apply_arena_theme()
 		_sync_stage_units(true)
 		_refresh_turn_ui()
+	elif not GameState.is_ws_connected:
+		# B-002: Fallback pertarungan lokal/offline agar tidak pernah stuck dengan arena kosong
+		_start_offline_battle(pending_req)
+	else:
+		# Online: menunggu payload battle_started dari server dengan pengaman timeout
+		turn_label.text = "Menghubungkan pertarungan..."
+		emergency_exit_btn.visible = true
+		_start_server_wait_watchdog()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if result_panel.visible or _battle.is_empty() or emergency_exit_btn.visible:
+			_on_return_pressed()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
+
+
+func _start_server_wait_watchdog() -> void:
+	await get_tree().create_timer(3.5).timeout
+	if not is_inside_tree() or not _battle.is_empty() or _is_offline_battle:
+		return
+	turn_label.text = "Server tidak merespons. Tekan Keluar."
+	turn_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.45))
+	emergency_exit_btn.visible = true
+	_append_log("[color=#ff8787]Gagal memuat pertarungan dari server. Kamu bisa kembali ke peta dengan tombol Keluar.[/color]")
+
+
+func _start_offline_battle(req: Dictionary) -> void:
+	_is_offline_battle = true
+	_offline_potions_left = 3
+	emergency_exit_btn.visible = true
+
+	var monster_codes: Array = req.get("monster_codes", ["forest_slime"])
+	if monster_codes.is_empty():
+		monster_codes = ["forest_slime"]
+	var region: String = str(req.get("region", "whispering_forest"))
+	var floor_val: Variant = req.get("floor", null)
+	if REGION_SCENES.has(region):
+		_return_scene_path = str(REGION_SCENES[region])
+
+	var self_id := _get_self_id()
+	if self_id.is_empty():
+		self_id = "offline_player"
+	var player_name := str(GameState.self_character.get("name", "Petualang"))
+	var player_max_hp := int(GameState.self_character.get("max_hp", 120))
+	var player_atk := int(GameState.self_character.get("physical_atk", 24))
+	var player_def := int(GameState.self_character.get("defense", 8))
+
+	var enemies: Array = []
+	var has_boss := false
+	for i in range(monster_codes.size()):
+		var code := str(monster_codes[i])
+		var cfg: Dictionary = OFFLINE_MONSTER_CATALOG.get(code, OFFLINE_MONSTER_CATALOG["forest_slime"])
+		if bool(cfg.get("is_boss", false)):
+			has_boss = true
+		enemies.append({
+			"actor_id": "enemy_%d_%s" % [i, code],
+			"monster_code": code,
+			"name": str(cfg["name"]),
+			"is_player": false,
+			"hp": int(cfg["max_hp"]),
+			"max_hp": int(cfg["max_hp"]),
+			"atk": int(cfg["atk"]),
+			"defense": int(cfg["defense"]),
+			"exp_reward": int(cfg["exp"]),
+			"gold_reward": int(cfg["gold"]),
+			"is_defending": false,
+			"is_ko": false,
+			"status_effects": [],
+		})
+
+	_battle = {
+		"status": "active",
+		"region": region,
+		"floor": floor_val,
+		"is_boss": has_boss,
+		"active_actor_id": self_id,
+		"players": [
+			{
+				"actor_id": self_id,
+				"name": player_name,
+				"is_player": true,
+				"hp": player_max_hp,
+				"max_hp": player_max_hp,
+				"atk": player_atk,
+				"defense": player_def,
+				"is_defending": false,
+				"is_ko": false,
+				"status_effects": [],
+			}
+		],
+		"enemies": enemies,
+	}
+
+	_apply_arena_theme()
+	_sync_stage_units(true)
+	_append_log("[color=#ffd166]Mode Latihan Offline dimulai! (%dx Potion tersedia)[/color]" % _offline_potions_left)
+	_refresh_turn_ui()
 
 
 func _on_battle_started(battle_data: Dictionary) -> void:
+	_is_offline_battle = false
+	emergency_exit_btn.visible = false
 	var was_empty := _battle.is_empty()
 	_battle = battle_data.duplicate(true)
 	result_panel.visible = false
@@ -444,7 +567,10 @@ func _find_unit_max_hp(actor_id: String) -> int:
 
 
 func _get_self_id() -> String:
-	return str(GameState.self_character.get("character_id", GameState.self_character.get("id", "")))
+	var cid := str(GameState.self_character.get("character_id", GameState.self_character.get("id", "")))
+	if cid.is_empty() and _is_offline_battle:
+		return "offline_player"
+	return cid
 
 
 func _set_actions_enabled(enabled: bool) -> void:
@@ -456,16 +582,25 @@ func _set_actions_enabled(enabled: bool) -> void:
 
 func _on_attack_pressed() -> void:
 	_set_actions_enabled(false)
+	if _is_offline_battle:
+		_resolve_offline_turn("attack")
+		return
 	NetworkManager.send_battle_action("attack", _selected_enemy_id)
 
 
 func _on_defend_pressed() -> void:
 	_set_actions_enabled(false)
+	if _is_offline_battle:
+		_resolve_offline_turn("defend")
+		return
 	NetworkManager.send_battle_action("defend")
 
 
 func _on_item_pressed() -> void:
 	_set_actions_enabled(false)
+	if _is_offline_battle:
+		_resolve_offline_turn("item")
+		return
 	# Jika ada rekan KO, gunakan Revive Herb (5A), jika tidak pakai Health Potion (S)
 	for p in _battle.get("players", []):
 		if bool(p.get("is_ko", false)):
@@ -476,15 +611,165 @@ func _on_item_pressed() -> void:
 
 func _on_escape_pressed() -> void:
 	_set_actions_enabled(false)
+	if _is_offline_battle:
+		_resolve_offline_turn("escape")
+		return
 	NetworkManager.send_battle_action("escape")
 
 
+func _resolve_offline_turn(action: String) -> void:
+	if _battle.is_empty() or _is_animating:
+		return
+	var players: Array = _battle.get("players", [])
+	var enemies: Array = _battle.get("enemies", [])
+	if players.is_empty() or enemies.is_empty():
+		return
+
+	var hero: Dictionary = players[0]
+	var hero_id := str(hero.get("actor_id", "offline_player"))
+	hero["is_defending"] = false
+	var events: Array = []
+	var outcome := ""
+
+	match action:
+		"attack":
+			var target: Dictionary = {}
+			for e in enemies:
+				if str(e.get("actor_id", "")) == _selected_enemy_id and not bool(e.get("is_ko", false)):
+					target = e
+					break
+			if target.is_empty():
+				for e in enemies:
+					if not bool(e.get("is_ko", false)):
+						target = e
+						break
+			if not target.is_empty():
+				var base_dmg := maxi(6, int(hero.get("atk", 24)) - int(target.get("defense", 4)) / 2)
+				var is_crit := randf() < 0.22
+				var dmg := int(round(float(base_dmg) * (1.6 if is_crit else randf_range(0.92, 1.12))))
+				var new_hp := maxi(0, int(target.get("hp", 0)) - dmg)
+				target["hp"] = new_hp
+				target["is_ko"] = (new_hp <= 0)
+				events.append({
+					"action": "attack",
+					"actor_id": hero_id,
+					"target_id": str(target.get("actor_id", "")),
+					"damage": dmg,
+					"is_crit": is_crit,
+					"target_hp": new_hp,
+				})
+		"defend":
+			hero["is_defending"] = true
+			events.append({"action": "defend", "actor_id": hero_id})
+		"item":
+			if _offline_potions_left <= 0:
+				_append_log("[color=#ff8787]Potion latihan sudah habis![/color]")
+				_refresh_turn_ui()
+				return
+			_offline_potions_left -= 1
+			var max_hp := int(hero.get("max_hp", 120))
+			var heal_amt := 45
+			var new_hp := mini(max_hp, int(hero.get("hp", max_hp)) + heal_amt)
+			var actual_heal := new_hp - int(hero.get("hp", max_hp))
+			hero["hp"] = new_hp
+			events.append({
+				"action": "item",
+				"actor_id": hero_id,
+				"target_id": hero_id,
+				"healed": actual_heal,
+				"revived": false,
+				"target_hp": new_hp,
+			})
+			_append_log("[color=#99e9f2]Sisa Potion latihan: %d[/color]" % _offline_potions_left)
+		"escape":
+			if bool(_battle.get("is_boss", false)):
+				_append_log("[color=#ff8787]Tidak bisa kabur dari Boss! (Gunakan tombol Keluar untuk keluar dari latihan)[/color]")
+				_refresh_turn_ui()
+				return
+			events.append({"action": "escape", "actor_id": hero_id})
+			outcome = "escaped"
+
+	# Cek apakah semua musuh kalah
+	if outcome.is_empty():
+		var any_enemy_alive := false
+		for e in enemies:
+			if not bool(e.get("is_ko", false)):
+				any_enemy_alive = true
+				break
+		if not any_enemy_alive:
+			outcome = "victory"
+
+	# Giliran balasan musuh jika pertarungan masih aktif
+	if outcome.is_empty():
+		for e in enemies:
+			if bool(e.get("is_ko", false)) or bool(hero.get("is_ko", false)):
+				continue
+			var raw_dmg := maxi(4, int(e.get("atk", 14)) - int(hero.get("defense", 8)) / 2)
+			var is_crit := randf() < 0.12
+			var dmg := int(round(float(raw_dmg) * (1.45 if is_crit else randf_range(0.88, 1.1))))
+			if bool(hero.get("is_defending", false)):
+				dmg = maxi(1, int(round(float(dmg) * 0.5)))
+			var new_hero_hp := maxi(0, int(hero.get("hp", 0)) - dmg)
+			hero["hp"] = new_hero_hp
+			hero["is_ko"] = (new_hero_hp <= 0)
+			events.append({
+				"action": "attack",
+				"actor_id": str(e.get("actor_id", "")),
+				"target_id": hero_id,
+				"damage": dmg,
+				"is_crit": is_crit,
+				"target_hp": new_hero_hp,
+			})
+		if bool(hero.get("is_ko", false)):
+			outcome = "defeat"
+
+	if not outcome.is_empty():
+		_battle["status"] = outcome
+
+	_is_animating = true
+	await _play_turn_events(events)
+	if not is_inside_tree():
+		return
+	_sync_stage_units(false)
+	_is_animating = false
+
+	if not outcome.is_empty():
+		var total_exp := 0
+		var total_gold := 0
+		for e in enemies:
+			total_exp += int(e.get("exp_reward", 30))
+			total_gold += int(e.get("gold_reward", 15))
+		var ended_payload := {
+			"outcome": outcome,
+			"rewards_by_player": {
+				hero_id: {
+					"exp_gained": total_exp,
+					"gold_gained": total_gold,
+					"drops": [],
+				}
+			},
+			"penalties_by_player": {
+				hero_id: {"gold_lost": 0},
+			},
+		}
+		_show_result_modal(ended_payload)
+	else:
+		_battle["active_actor_id"] = hero_id
+		_refresh_turn_ui()
+
+
 func _on_return_pressed() -> void:
+	GameState.active_battle = {}
 	get_tree().change_scene_to_file(_return_scene_path)
 
 
 func _on_server_error(_code: String, message: String) -> void:
 	_append_log("[color=#ff6b6b]%s[/color]" % message)
+	if _battle.is_empty():
+		turn_label.text = message
+		turn_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.45))
+		emergency_exit_btn.visible = true
+		return
 	_refresh_turn_ui()
 
 

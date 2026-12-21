@@ -21,6 +21,9 @@ var self_character: Dictionary = {}
 var partner_state: Dictionary = {"online": false}
 var world_clock: Dictionary = {}
 var active_battle: Dictionary = {}
+var pending_battle_request: Dictionary = {}
+var resource_cooldowns: Dictionary = {}  # "region:node_key" -> unix timestamp (float)
+var offline_farm_plots: Dictionary = {}  # "x,y" -> {"status", "crop_code", "ready_at_unix"}
 var is_ws_connected: bool = false
 var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
 
@@ -32,6 +35,10 @@ func clear_session() -> void:
 	self_character = {}
 	partner_state = {"online": false}
 	world_clock = {}
+	active_battle = {}
+	pending_battle_request = {}
+	resource_cooldowns = {}
+	offline_farm_plots = {}
 	is_ws_connected = false
 	pending_spawn_position = Vector2(-1.0, -1.0)
 
@@ -46,6 +53,58 @@ func consume_pending_spawn(default_pos: Vector2) -> Vector2:
 		pending_spawn_position = Vector2(-1.0, -1.0)
 		return target
 	return default_pos
+
+
+func set_pending_battle_request(monster_codes: Array, region: String, floor_val: Variant = null) -> void:
+	pending_battle_request = {
+		"monster_codes": monster_codes.duplicate(),
+		"region": region,
+		"floor": floor_val,
+	}
+
+
+func consume_pending_battle_request() -> Dictionary:
+	var req := pending_battle_request.duplicate(true)
+	pending_battle_request = {}
+	return req
+
+
+func set_resource_cooldown_seconds(resource_key: String, seconds: float) -> void:
+	if seconds <= 0.0:
+		resource_cooldowns.erase(resource_key)
+		return
+	resource_cooldowns[resource_key] = Time.get_unix_time_from_system() + seconds
+
+
+func set_resource_cooldown_iso(resource_key: String, iso_utc: String, fallback_seconds: float = 30.0) -> void:
+	if iso_utc.is_empty():
+		set_resource_cooldown_seconds(resource_key, fallback_seconds)
+		return
+	var cleaned := iso_utc.strip_edges()
+	if cleaned.ends_with("Z"):
+		cleaned = cleaned.substr(0, cleaned.length() - 1)
+	var plus_idx := cleaned.find("+")
+	if plus_idx > 10:
+		cleaned = cleaned.substr(0, plus_idx)
+	var dot_idx := cleaned.find(".")
+	if dot_idx > 10:
+		cleaned = cleaned.substr(0, dot_idx)
+	var target_unix := Time.get_unix_time_from_datetime_string(cleaned)
+	var now_unix := Time.get_unix_time_from_system()
+	if target_unix > now_unix:
+		resource_cooldowns[resource_key] = float(target_unix)
+	else:
+		set_resource_cooldown_seconds(resource_key, fallback_seconds)
+
+
+func get_resource_cooldown_remaining(resource_key: String) -> float:
+	if not resource_cooldowns.has(resource_key):
+		return 0.0
+	var rem := float(resource_cooldowns[resource_key]) - Time.get_unix_time_from_system()
+	if rem <= 0.0:
+		resource_cooldowns.erase(resource_key)
+		return 0.0
+	return rem
 
 
 func apply_world_joined(payload: Dictionary) -> void:

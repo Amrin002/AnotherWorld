@@ -234,18 +234,57 @@ class _WaterAnimNode extends Node:
 	var _timer: float = 0.0
 
 	func _ready() -> void:
-		for i in range(1, 7):
-			var p := "res://assets/sprites/mystic_woods/tilesets/water%d.png" % i
-			if ResourceLoader.exists(p):
-				_frames.append(load(p))
+		# B-004: Hasilkan 6 frame air danau pixel-art 32x32 mulus & bebas watermark
+		_frames = _build_clean_water_frames()
 		if target != null and not _frames.is_empty():
 			target.texture = _frames[0]
+
+	func _build_clean_water_frames() -> Array[Texture2D]:
+		var result: Array[Texture2D] = []
+		var size := 32
+		var base_col := Color(0.16, 0.48, 0.72, 1.0)
+		var deep_col := Color(0.13, 0.42, 0.66, 1.0)
+		var mid_col := Color(0.21, 0.56, 0.80, 1.0)
+		var crest_col := Color(0.36, 0.71, 0.90, 1.0)
+		var glint_col := Color(0.72, 0.91, 0.98, 1.0)
+
+		for frame_idx in range(6):
+			var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+			var shift_x := (frame_idx * 5) % size
+			var shift_y := (frame_idx * 2) % size
+
+			for y in range(size):
+				for x in range(size):
+					var sx := (x + shift_x) % size
+					var sy := (y + shift_y) % size
+					var wave := sin(float(sx) * TAU / 16.0 + float(y) * 0.42)
+					var col := base_col
+					if wave < -0.45:
+						col = deep_col
+					elif wave > 0.52:
+						col = mid_col
+
+					# Garis riak horizontal pixel-art yang bergeser lembut tiap frame
+					var ripple_row := (y + frame_idx) % 8
+					if ripple_row == 2 and ((sx >= 3 and sx <= 8) or (sx >= 19 and sx <= 25)):
+						col = crest_col
+					elif ripple_row == 6 and ((sx >= 10 and sx <= 15) or (sx >= 26 and sx <= 30)):
+						col = crest_col
+
+					# Kilau cahaya matahari kecil di atas permukaan air
+					if (sy == 4 and sx == 6) or (sy == 18 and sx == 22) or (sy == 27 and sx == 12):
+						col = glint_col
+
+					img.set_pixel(x, y, col)
+
+			result.append(ImageTexture.create_from_image(img))
+		return result
 
 	func _process(delta: float) -> void:
 		if target == null or _frames.size() <= 1:
 			return
 		_timer += delta
-		if _timer >= 0.28:
+		if _timer >= 0.24:
 			_timer = 0.0
 			_idx = (_idx + 1) % _frames.size()
 			target.texture = _frames[_idx]

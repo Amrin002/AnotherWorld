@@ -79,6 +79,13 @@ horizontal_alignment = 2
 theme_override_font_sizes/font_size = 9
 text = "Whispering Forest"
 
+[node name="EmergencyExitButton" type="Button" parent="TopBar/TopMargin/TopHBox"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Keluar"
+
 [node name="StageContainer" type="Control" parent="."]
 clip_contents = true
 layout_mode = 1

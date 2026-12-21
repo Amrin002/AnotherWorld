@@ -4,7 +4,18 @@ Semua perubahan penting pada desain, arsitektur, dan implementasi proyek dicatat
 
 ---
 
-## [Unreleased] — Fase 10: Quality & Gameplay Polish (`v1.2`, 10/10 Tiket)
+## [1.2.1] — Fase 11: Bugfix QA Playtest (`B-002` s/d `B-006`, `B-001` Menunggu Aset)
+* `B-006` *(Menunggu Tes Lokal)*: Menegakkan cooldown & anti-spam resource di mode offline maupun online melalui `GameState.resource_cooldowns` & `offline_farm_plots` — timer pertumbuhan nyata + debounce pada `FarmPlot.gd`, cooldown memancing pada `Silverlake.gd`, cooldown & visual redup urat tambang pada `Ironpeak.gd`, serta batas buka peti 1× per lantai di `AncientDepthsFloor.gd`.
+* `B-005` *(Menunggu Tes Lokal)*: Memperbesar & menyelaraskan `CollisionShape2D` batu besar `rock_big.png`, peti, dan penjaga/Boss di `AncientDepthsFloor.gd` agar tidak bisa ditembus karakter.
+* `B-004` *(Menunggu Tes Lokal)*: Mengganti aset air ber-watermark *Mystic Woods Free* pada `_WaterAnimNode` (`MapVisualHelper.gd`) menjadi 6 frame animasi air danau pixel-art 32×32 prosedural yang bersih tanpa watermark untuk *Silverlake*.
+* `B-003` *(Menunggu Tes Lokal)*: Menetapkan `collision_layer`/`collision_mask` eksplisit di `WorldPropHelper.gd` dan menyelaraskan collider seluruh prop (batu, urat bijih, pohon, semak, kayu tumbang, sumur, kandang, peti) di `Ironpeak.gd`, `GreenvaleVillage.gd`, `WhisperingForest.gd`, `Silverlake.gd`, dan `SharedHouse.gd`.
+* `B-002` *(Menunggu Tes Lokal)*: Memperbaiki `BattleScene` stuck dengan menambahkan fallback pertarungan latihan offline lengkap, tombol darurat `Keluar` + dukungan `ESC`, watchdog timeout 3,5 detik & penanganan error server saat online, serta penyimpanan `GameState.pending_battle_request` dari `MonsterSpawn.gd` dan `AncientDepthsFloor.gd`.
+* `B-001` *(Ditunda — Menunggu Aset Pengganti)*: Penggantian `carpet.png` di `SharedHouse` ditunda hingga aset interior baru tersedia.
+
+## [Unreleased] — Perencanaan Fase 12 (`I-001`–`I-007`)
+* Sinkronisasi daftar tugas (`TASKS.md`, `HISTORY.md`, `ROADMAP.md`) untuk 7 tiket integrasi server ↔ klien Fase 12 (`I-001`–`I-003` 🔴 Tinggi, `I-004`–`I-005` 🟡 Menengah, `I-006`–`I-007` 🟢 Tambahan).
+
+## [1.2.0] — Fase 10: Quality & Gameplay Polish (`Q-001` s/d `Q-010`)
 * `Q-010` *(Menunggu Tes Lokal)*: Menambahkan `client/scripts/systems/CoopMapSync.gd` agar sinkronisasi `RemotePlayer` (filter wilayah + debu langkah rekan) dan pop-up **"Gabung Bantu" (`1C`)** aktif seragam di seluruh 6 peta, mereset tombol gabung di `JoinBattleToast.gd`, serta menyelesaikan audit statis menyeluruh 54 file klien + 7 config JSON + backend Python (0 error).
 * `Q-009` *(Menunggu Tes Lokal)*: Meningkatkan `AudioManager.gd` dengan 9 SFX retro 16-bit PCM `AudioStreamWAV` prosedural (`ui_click`, `interact`, `water`, `harvest`, `portal`, `hit`, `crit`, `heal`, `victory`), 3 channel SFX paralel, tombol mute `SFX: ON/OFF` di HUD desa, dan integrasi suara di battle, portal, interaksi, kebun, memancing, & menambang.
 * `Q-008` *(Menunggu Tes Lokal)*: Memperbarui `DayNightController.gd` dengan transisi warna *tween* halus, efek hujan piksel animasi saat `weather == "rain"`, dan suasana `outdoor`/`indoor`/`dungeon` (plus atmosfer ruang Boss Lantai 5) di seluruh 6 peta.

@@ -6,11 +6,15 @@ extends Node2D
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
+const FISH_COOLDOWN_KEY: String = "silverlake:lake_spot_1"
+const OFFLINE_FISH_COOLDOWN_SEC: float = 20.0
 
 @onready var player: CharacterBody2D = $Player
 @onready var fish_button: Button = $CanvasLayer/HUD/BottomBar/FishButton
 @onready var status_label: Label = $CanvasLayer/HUD/BottomBar/StatusLabel
 @onready var back_button: Button = $CanvasLayer/HUD/TopBar/BackButton
+
+var _is_fishing: bool = false
 
 
 func _ready() -> void:
@@ -42,6 +46,11 @@ func _ready() -> void:
 	_setup_touch_controls()
 	DayNightController.attach_to_region(self, "outdoor", Color(0.95, 0.99, 1.0))
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "silverlake")
+	_refresh_fish_ui()
+
+
+func _process(_delta: float) -> void:
+	_refresh_fish_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -58,7 +67,7 @@ func _decorate_silverlake() -> void:
 		if bg != null:
 			bg.z_index = -10
 
-	# Q-005: Air danau beranimasi (water1..6.png) & tepi pantai rumput TileMapLayer
+	# Q-005 + B-004: Air danau pixel-art beranimasi bersih tanpa watermark & tepi pantai rumput
 	MapVisualHelper.build_animated_water(self, Rect2(0, 0, 480, 180), -5)
 
 	var shore_tile := TextureRect.new()
@@ -126,36 +135,45 @@ func _decorate_silverlake() -> void:
 		-5
 	)
 
-	# Q-001 + Q-006: Objek daratan solid berskala proporsional + pembatas air danau
+	# Q-001 + Q-006 + B-003: Objek daratan solid berskala proporsional + collider akurat + pembatas air danau
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/custom/environment/tree_pine.png",
 		Vector2(52, 218),
 		0.125,
-		Vector2(14, 10),
-		Vector2(0, -18)
+		Vector2(20, 16),
+		Vector2(0, -18),
+		Vector2(0, -2)
 	)
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/custom/environment/bush.png",
 		Vector2(415, 212),
 		0.12,
-		Vector2(14, 8),
-		Vector2(0, -5)
+		Vector2(16, 12),
+		Vector2(0, -5),
+		Vector2(0, -4)
 	)
 	WorldPropHelper.add_blocking_zone(self, Rect2(0, 0, 480, 178), "WaterBoundary")
 	WorldPropHelper.add_map_boundaries(self, Rect2(8, 36, 464, 226))
 
 
 func _setup_interactables_and_portals() -> void:
-	# Interaksi [E] memancing di tepi dermaga
+	# Interaksi [E] memancing di tepi dermaga (dengan status cooldown B-006)
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(240, 188),
-		24.0,
+		26.0,
 		"Pancing Ikan",
 		_on_fish_pressed,
-		Vector2(0, -24)
+		Vector2(0, -24),
+		func() -> String:
+			var rem := GameState.get_resource_cooldown_remaining(FISH_COOLDOWN_KEY)
+			if _is_fishing:
+				return "Memancing..."
+			if rem > 0.0:
+				return "Ikan Respawn (%dd)" % int(ceil(rem))
+			return "Pancing Ikan"
 	)
 
 	# Q-004: Portal selatan kembali ke Greenvale Village
@@ -183,33 +201,80 @@ func _setup_touch_controls() -> void:
 		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
 
 
+func _refresh_fish_ui() -> void:
+	if fish_button == null:
+		return
+	var rem := GameState.get_resource_cooldown_remaining(FISH_COOLDOWN_KEY)
+	if _is_fishing:
+		fish_button.disabled = true
+		fish_button.text = "Memancing..."
+	elif rem > 0.0:
+		fish_button.disabled = true
+		fish_button.text = "Tunggu %dd" % int(ceil(rem))
+	else:
+		fish_button.disabled = false
+		fish_button.text = "Pancing Ikan"
+
+
+func _parse_remaining_seconds_from_error(msg: String, fallback_sec: float) -> float:
+	var rx := RegEx.new()
+	rx.compile("(\\d+)\\s*detik")
+	var m := rx.search(msg)
+	if m != null:
+		return maxf(2.0, float(int(m.get_string(1))))
+	return fallback_sec
+
+
 func _on_fish_pressed() -> void:
-	var world_id: String = str(GameState.active_world.get("world_id", ""))
 	var splash_pos := Vector2(240.0, 162.0)
+	if _is_fishing:
+		return
+	var rem := GameState.get_resource_cooldown_remaining(FISH_COOLDOWN_KEY)
+	if rem > 0.0:
+		var sec_left := int(ceil(rem))
+		status_label.text = "Spot pancing sedang regenerasi (%d detik lagi)." % sec_left
+		MapVisualHelper.spawn_world_floating_text(self, splash_pos, "Tunggu %dd" % sec_left, Color(1.0, 0.78, 0.52))
+		return
+
+	var world_id: String = str(GameState.active_world.get("world_id", ""))
 	MapVisualHelper.spawn_pixel_burst(self, splash_pos, Color(0.55, 0.88, 1.0), 7)
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("water")
 
 	if world_id.is_empty():
-		status_label.text = "Mode offline: dapat Ikan Perak x1!"
+		GameState.set_resource_cooldown_seconds(FISH_COOLDOWN_KEY, OFFLINE_FISH_COOLDOWN_SEC)
+		status_label.text = "Mode offline: dapat Ikan Perak x1! (Cooldown %dd)" % int(OFFLINE_FISH_COOLDOWN_SEC)
 		MapVisualHelper.spawn_world_floating_text(self, splash_pos, "+1 Ikan Perak!", Color(0.62, 0.92, 1.0))
+		if AudioManager.has_method("play_named_sfx"):
+			AudioManager.play_named_sfx("harvest")
+		_refresh_fish_ui()
 		return
 
-	fish_button.disabled = true
+	_is_fishing = true
+	_refresh_fish_ui()
 	status_label.text = "Melempar kail..."
 	var res := await NetworkManager.harvest_resource(world_id, "silverlake", "lake_spot_1", "silverlake_fish_spot")
-	fish_button.disabled = false
+	_is_fishing = false
+	if not is_inside_tree():
+		return
 	if not res["ok"]:
-		status_label.text = str(res["error_message"])
+		var err_msg := str(res["error_message"])
+		if int(res.get("status", 0)) == 409:
+			var parsed_rem := _parse_remaining_seconds_from_error(err_msg, 30.0)
+			GameState.set_resource_cooldown_seconds(FISH_COOLDOWN_KEY, parsed_rem)
+		status_label.text = err_msg
 		MapVisualHelper.spawn_world_floating_text(self, splash_pos, "Belum ada ikan...", Color(1.0, 0.72, 0.55))
+		_refresh_fish_ui()
 		return
 	var data: Dictionary = res["data"]
 	var item_code := str(data.get("item_code", "silver_fish"))
 	var qty := int(data.get("quantity", 1))
+	GameState.set_resource_cooldown_iso(FISH_COOLDOWN_KEY, str(data.get("respawn_at", "")), 300.0)
 	status_label.text = "Berhasil memancing %s x%d!" % [item_code, qty]
 	MapVisualHelper.spawn_world_floating_text(self, splash_pos, "+%d %s!" % [qty, item_code], Color(0.65, 0.96, 1.0))
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("harvest")
+	_refresh_fish_ui()
 
 
 func _on_back_pressed() -> void:

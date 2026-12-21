@@ -18,7 +18,9 @@
 | **Fase 7: Persistent World (`T-020`–`T-022`)** | World Clock siang/malam, Cuaca, Reconnection tengah battle, Audit Keamanan, Touch Controls & AudioManager | ✅ Selesai |
 | **Fase 8: Release (`T-023`–`T-025`)** | Dockerfile & Docker Compose produksi, `export_presets.cfg` & `EXPORT_GUIDE.md` (PC, Web, Android, iOS) | ✅ Selesai |
 | **Fase 9: Visual Upgrade v1.1 (`T-026`–`T-031`)** | Impor 63 aset sprite (`mystic_woods` + sprite kustom desa, NPC, monster/Boss) di seluruh wilayah | ✅ Selesai |
-| **Fase 10: Quality Polish v1.2 (`Q-001`–`Q-010`)** | Collision & Y-Sort, Visual `BattleScene`, Interaksi `[E]`, Portal, TileMap/Idle/Debu, Skala & UI 480p, Feedback Kebun/Pancing/Tambang, Siang-Malam/Hujan, SFX Prosedural, & Sinkronisasi Co-op Seragam | ✅ **10/10 Siap Tes Lokal** |
+| **Fase 10: Quality Polish v1.2 (`Q-001`–`Q-010`)** | Collision & Y-Sort, Visual `BattleScene`, Interaksi `[E]`, Portal, TileMap/Idle/Debu, Skala & UI 480p, Feedback Kebun/Pancing/Tambang, Siang-Malam/Hujan, SFX Prosedural, & Sinkronisasi Co-op Seragam | ✅ **10/10 Selesai Diimplementasikan** |
+| **Fase 11: Bugfix QA Playtest v1.2.1 (`B-001`–`B-006`)** | Fix `BattleScene` stuck (`B-002`), collision penuh seluruh peta & dungeon (`B-003`, `B-005`), air *Silverlake* bebas watermark (`B-004`), cooldown anti-spam farming/gathering (`B-006`); `B-001` menunggu aset karpet | 🚧 **5/6 Diimplementasikan (`B-001` Menunggu Aset)** |
+| **Fase 12: Integrasi Server ↔ Klien v1.3 (`I-001`–`I-007`)** | Tombol Equip/Sell, snapshot kebun & Dungeon Lt.1–15, `partner_region_changed`, UI Quest & Ternak/Upgrade, pemilih item battle, & katalog dinamis | 🔜 **Prioritas Berikutnya (`0/7`)** |
 
 ---
 
@@ -39,3 +41,7 @@
   * `BattleScene` tampil visual ala JRPG dengan sprite, animasi serangan, *floating damage*, dan efek suara prosedural (`Q-002`, `Q-009`).
   * Prompt interaksi `[E]` langsung di peta (`Q-003`), portal perpindahan peta alami (`Q-004`), TileMap + air beranimasi + idle + partikel langkah (`Q-005`), serta umpan balik visual kebun/memancing/menambang (`Q-007`).
   * Atmosfer siang/malam & hujan animasi (`Q-008`), SFX retro prosedural + tombol mute HUD (`Q-009`), serta sinkronisasi `RemotePlayer` + toast **"Gabung Bantu" (`1C`)** seragam di semua 6 peta (`Q-010`).
+
+### Milestone 5 — Stabilitas Playtest & Integrasi Penuh v1.2.1–v1.3 *(Fase 11 `B-001`–`B-006` & Fase 12 `I-001`–`I-007`)* 🔜
+* **Fase 11 (`B-001`–`B-006`):** Menutup seluruh temuan QA playtest lokal (aset bebas watermark, `BattleScene` anti-stuck, collision tuntas, dan cooldown anti-spam resource).
+* **Fase 12 (`I-001`–`I-007`):** Menyambungkan seluruh kemampuan backend v1.0 yang tersisa ke UI Godot secara terurut berdasarkan prioritas (**🔴 Tinggi:** `I-001`–`I-003`, **🟡 Menengah:** `I-004`–`I-005`, **🟢 Tambahan:** `I-006`–`I-007`).

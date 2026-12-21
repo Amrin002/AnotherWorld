@@ -80,56 +80,63 @@ func _decorate_forest() -> void:
 		Color(0.84, 0.94, 0.85)
 	)
 
-	# Q-001 + Q-006: Semua pepohonan, kayu tumbang, batu, dan semak diberi StaticBody2D + skala proporsional
+	# Q-001 + Q-006 + B-003: Semua pepohonan, kayu tumbang, batu, dan semak diberi collider akurat
 	var props := [
 		{
 			"path": "res://assets/sprites/custom/environment/tree_pine.png",
 			"pos": Vector2(46, 74),
 			"scale": 0.125,
-			"col_size": Vector2(14, 10),
+			"col_size": Vector2(20, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_oak.png",
 			"pos": Vector2(150, 70),
 			"scale": 0.12,
-			"col_size": Vector2(16, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_pine.png",
 			"pos": Vector2(410, 80),
 			"scale": 0.125,
-			"col_size": Vector2(14, 10),
+			"col_size": Vector2(20, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/tree_oak.png",
 			"pos": Vector2(430, 232),
 			"scale": 0.12,
-			"col_size": Vector2(16, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -18),
+			"col_off": Vector2(0, -2),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/fallen_log.png",
 			"pos": Vector2(165, 212),
 			"scale": 0.15,
-			"col_size": Vector2(28, 10),
+			"col_size": Vector2(32, 16),
 			"spr_off": Vector2(0, -6),
+			"col_off": Vector2(0, -5),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
 			"pos": Vector2(280, 82),
 			"scale": 0.13,
-			"col_size": Vector2(18, 10),
+			"col_size": Vector2(22, 16),
 			"spr_off": Vector2(0, -6),
+			"col_off": Vector2(0, -5),
 		},
 		{
 			"path": "res://assets/sprites/custom/environment/bush.png",
 			"pos": Vector2(95, 232),
 			"scale": 0.12,
-			"col_size": Vector2(14, 8),
+			"col_size": Vector2(16, 12),
 			"spr_off": Vector2(0, -5),
+			"col_off": Vector2(0, -4),
 		},
 	]
 	for p in props:
@@ -139,7 +146,8 @@ func _decorate_forest() -> void:
 			p["pos"],
 			float(p["scale"]),
 			p["col_size"],
-			p["spr_off"]
+			p["spr_off"],
+			p.get("col_off", Vector2.ZERO)
 		)
 
 	WorldPropHelper.add_map_boundaries(self, Rect2(8, 36, 464, 226))

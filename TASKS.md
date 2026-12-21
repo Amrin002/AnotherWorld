@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** ✨ **Fase 10: Quality & Gameplay Polish (`v1.2`)** — Seluruh 10 tiket (`Q-001` s/d `Q-010`) selesai diimplementasikan (menunggu tes lokal di Godot 4; `T-001`–`T-031` selesai 100%).
+**Tahap Aktif Saat Ini:** 🐛 **Fase 11: Bugfix & Temuan QA Playtest (`v1.2.1` — `B-001` s/d `B-006`)** → dilanjut **Fase 12: Integrasi Server ↔ Klien (`v1.3` — `I-001` s/d `I-007`)** (`T-001`–`T-031` & `Q-001`–`Q-010` sudah diimplementasikan).
 
 ---
 
@@ -522,28 +522,104 @@
 
 ---
 
-## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — Prioritas Esok Hari)
+## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — 5/6 Selesai Diimplementasikan)
 
 ### `B-001` — Ganti Aset Interior Rumah (`SharedHouse.tscn`)
-* **Status:** `TODO`
-* **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan. Perlu diganti dengan aset interior bersih tanpa watermark.
+* **Status:** `TODO (Menunggu Aset Pengganti)`
+* **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan. Ditunda hingga aset interior bersih tersedia sesuai arahan user.
 
 ### `B-002` — Fix `BattleScene` Stuck (Tidak Bisa Aksi & Tidak Bisa Keluar)
-* **Status:** `TODO`
-* **Temuan:** Saat masuk ke `BattleScene`, arena kosong, semua 4 tombol aksi (*Attack/Defend/Item/Escape*) nonaktif, dan tidak ada jalan keluar dari battle (terutama saat mode offline / belum menerima payload `battle_started`). Perlu fallback battle lokal/offline & tombol keluar darurat yang aman.
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Temuan:** Saat masuk ke `BattleScene`, arena kosong, semua 4 tombol aksi (*Attack/Defend/Item/Escape*) nonaktif, dan tidak ada jalan keluar dari battle (terutama saat mode offline / belum menerima payload `battle_started`).
+* **Implementasi:** Menambahkan `pending_battle_request` di `GameState.gd` (diisi oleh `MonsterSpawn.gd` dan `AncientDepthsFloor.gd`), tombol darurat **`Keluar`** (`EmergencyExitButton`) + dukungan `ESC` di `BattleScene.tscn`/`BattleScene.gd`, watchdog timeout 3,5 detik & pemulihan error server saat online, serta **mode latihan pertarungan lokal/offline** lengkap (Attack, Defend -50%, 3× Potion, Escape/Boss No-Escape, AI musuh, animasi lunge/hit-flash/CRIT, dan layar hasil kembali ke wilayah asal).
 
 ### `B-003` — Lengkapi Collision Semua Objek di Seluruh Peta
-* **Status:** `TODO`
-* **Temuan:** Masih ada objek lingkungan (seperti batu besar di *Ironpeak* dan objek dekorasi lain) yang belum memiliki `CollisionShape2D` sehingga karakter masih bisa menembusnya.
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Temuan:** Masih ada objek lingkungan (seperti batu besar di *Ironpeak* dan objek dekorasi lain) yang collider-nya terlalu kecil dibanding ukuran sprite sehingga karakter masih bisa masuk ke dalam objek.
+* **Implementasi:** Menetapkan `collision_layer = 1` & `collision_mask = 1` eksplisit di `WorldPropHelper.gd` dan menyesuaikan ukuran serta offset `CollisionShape2D` agar menutupi badan solid seluruh prop (batu besar, urat bijih, pohon, semak, kayu tumbang, sumur, kandang, tunggul, & peti) di `Ironpeak.gd`, `GreenvaleVillage.gd`, `WhisperingForest.gd`, `Silverlake.gd`, dan `SharedHouse.gd`.
 
 ### `B-004` — Ganti Aset Air *Silverlake* (Bebas Watermark)
-* **Status:** `TODO`
-* **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau. Perlu cari/ganti aset air danau yang bersih.
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau.
+* **Implementasi:** Mengganti `_WaterAnimNode` di `MapVisualHelper.gd` untuk menghasilkan **6 frame animasi air danau pixel-art 32×32 prosedural (`ImageTexture`)** bergaya retro dengan riak & kilau cahaya mulus, 100% bebas watermark dan tanpa ketergantungan aset berbayar.
 
 ### `B-005` — Tambah Collision Batu di Dungeon *Ancient Depths*
-* **Status:** `TODO`
-* **Temuan:** Aset batu besar (`rock_big.png`) di `AncientDepthsFloor.tscn` belum memiliki collision sehingga pemain bisa berjalan masuk ke dalam batu.
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Temuan:** Aset batu besar (`rock_big.png`) di `AncientDepthsFloor.tscn` memiliki collider terlalu kecil sehingga pemain bisa berjalan masuk ke dalam batu.
+* **Implementasi:** Memperbesar dan menyelaraskan collider `rock_big.png` menjadi `Vector2(36, 26)` offset `Vector2(0, -7)` (menutupi penuh badan batu `41×39px`) serta merapikan collider `chest_02.png` dan penjaga/Boss di `AncientDepthsFloor.gd`.
 
 ### `B-006` — Fix Spam Farming / Gathering Tanpa Cooldown (Infinite Resource)
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Temuan:** Fitur farming / gathering (memancing, menambang, panen) masih bisa di-spam terus-menerus hanya dengan menekan `E` tanpa cooldown atau reset spawn sehingga menghasilkan resource tak terbatas (terutama di mode offline).
+* **Implementasi:** Menambahkan pelacakan cooldown persisten `GameState.resource_cooldowns` (sinkron ISO `respawn_at` UTC server maupun cooldown offline & tahan pindah peta) + `GameState.offline_farm_plots`:
+  * `FarmPlot.gd`: timer tumbuh nyata (`15d` offline / `ready_at` server online), *debounce* 0,45 detik, kunci permintaan online hingga konfirmasi `farm_plot_updated` (lepas instan jika `action_error`), dan penghitung waktu pada prompt `[E]`.
+  * `Silverlake.gd` & `Ironpeak.gd`: kunci in-flight & cooldown memancing (`20d` offline / 5m server) serta menambang besi/kristal (`25d`/`35d` offline / 12m–20m server), tombol otomatis nonaktif dengan hitung mundur, dan sprite urat tambang meredup saat regenerasi.
+  * `AncientDepthsFloor.gd`: peti per lantai hanya bisa dibuka 1 kali per kunjungan lantai.
+
+---
+
+## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — Hasil Audit)
+
+### 🔴 Prioritas Tinggi — Alur Main Inti
+
+#### `I-001` — Tombol `Pasang (Equip)` di `InventoryModal` & Tab `Jual (Sell)` di `ShopModal`
 * **Status:** `TODO`
-* **Temuan:** Fitur farming / gathering (memancing, menambang, panen) masih bisa di-spam terus-menerus hanya dengan menekan `E` tanpa cooldown atau reset spawn sehingga menghasilkan resource tak terbatas (terutama di mode offline). Perlu enforcement cooldown & status respawn yang ketat di klien maupun server.
+* **Prioritas:** `🔴 TINGGI`
+* **Temuan Audit:** Di `InventoryModal.gd`, pemain baru bisa transfer Personal ↔ Shared dan *Unequip* — belum ada tombol **Pasang (`Equip`)** untuk senjata/armor di tas Personal. Di `ShopModal.gd`, baru tersedia Beli & Sumbang 25G — belum ada tab/tombol **Jual (`Sell`)** ke `/shop/sell` (hasil panen → `Household Gold`, loot pribadi → `Personal Gold`).
+* **Kriteria Selesai:**
+  * Item berkategori `weapon` / `armor` di tab Personal menampilkan tombol **Pasang** yang memanggil `POST /character/equip` dan langsung memperbarui ATK/DEF.
+  * `ShopModal` memiliki tab **Beli** dan **Jual** yang terhubung ke `POST /shop/sell` serta memperbarui saldo `Personal Gold` & `Household Gold` secara akurat.
+
+#### `I-002` — Snapshot Awal Kebun Bersama (`4b-A`) & Sinkronisasi Progres Dungeon Lantai 1–15
+* **Status:** `TODO`
+* **Prioritas:** `🔴 TINGGI`
+* **Temuan Audit:** Event `world_joined` di `ws_router.py` belum menyertakan daftar 18 `farm_plots`, sehingga tanaman yang tumbuh secara *offline* belum langsung muncul saat pemain login ulang. Selain itu, `AncientDepthsFloor.gd` baru mendukung Lantai 1–5 tanpa sinkronisasi `GET /dungeon/progress` / `POST /dungeon/clear-floor` (dan `ClearFloorRequest` di `dungeon_router.py` masih dibatasi `le=5`, padahal `monsters.json` sudah memuat Lantai 1–15 + 3 Boss).
+* **Kriteria Selesai:**
+  * Payload `world_joined` mengirim snapshot `farm_plots` dan `GreenvaleVillage` langsung merender status seluruh petak kebun (termasuk yang siap panen setelah *offline*).
+  * `dungeon_router.py` dan `AncientDepthsFloor.gd` mendukung progres & checkpoint bersama hingga Lantai 15 (Boss Lantai 5, 10, & 15) sesuai aturan `2A`.
+
+#### `I-003` — Sinkronisasi Real-Time Perpindahan Wilayah Rekan (`partner_region_changed`)
+* **Status:** `TODO`
+* **Prioritas:** `🔴 TINGGI`
+* **Temuan Audit:** `NetworkManager.gd` belum menangani event perubahan wilayah rekan (`change_region`), sehingga `RemotePlayer` baru hilang/muncul setelah rekan mengirim paket `player_move`.
+* **Kriteria Selesai:**
+  * Server mem-broadcast event `partner_region_changed` saat rekan memanggil `change_region`.
+  * `NetworkManager.gd`, `GameState.gd`, dan `CoopMapSync.gd` langsung memperbarui `partner_state["region"]` dan visibilitas `RemotePlayer` seketika.
+
+---
+
+### 🟡 Prioritas Menengah — Fitur Backend v1.0 ke UI Godot
+
+#### `I-004` — UI `QuestLogModal` & Integrasi Dialog Quest NPC ke Server (`quest_router.py`)
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH`
+* **Temuan Audit:** Endpoint `/quests/catalog`, `/quests/start`, `/quests/complete` dan 3 quest cerita di `quests.json` sudah siap di server, tetapi Godot belum memiliki `QuestLogModal.tscn` dan dialog *Tetua Sari* masih menggunakan teks statis lokal.
+* **Kriteria Selesai:**
+  * Pemain dapat melihat daftar quest aktif/selesai di `QuestLogModal`, menerima quest dari *Pak Budi* / *Tetua Sari*, dan mengklaim hadiah EXP, Gold, serta catatan *lore* dari server.
+
+#### `I-005` — UI Kandang Ternak (`house_barn.png`) & Upgrade Rumah/Kebun (`housing_router.py`)
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH`
+* **Temuan Audit:** Endpoint beli ternak (`POST /animals/buy`), kumpul produk (`POST /animals/{id}/collect`), dan upgrade rumah/kebun (`POST /housing/upgrade`) sudah ada di server, namun belum ada endpoint `GET /animals` maupun UI interaksi di kandang desa & dalam `SharedHouse`.
+* **Kriteria Selesai:**
+  * Menambahkan `GET /api/v1/worlds/{world_id}/animals` di server.
+  * Menambahkan interaksi `[E]` pada `house_barn.png` (beli ayam/sapi/domba & kumpul telur/susu/wol) serta panel upgrade level rumah & kebun memakai `Household Gold`.
+
+---
+
+### 🟢 Prioritas Tambahan — Polish Gameplay Lanjutan
+
+#### `I-006` — Pemilih Item & Makanan Buff di `BattleScene`
+* **Status:** `TODO`
+* **Prioritas:** `🟢 TAMBAHAN`
+* **Temuan Audit:** Tombol `Item` di `BattleScene.gd` saat ini hanya memilih otomatis *Revive Herb* (jika rekan KO) atau *Health Potion (S)*, belum memberi pilihan memakai makanan hasil *Cooking* (`turnip_soup`, `grilled_silver_fish`) yang memberi *buff* ATK/DEF.
+* **Kriteria Selesai:**
+  * Menekan tombol `Item` di `BattleScene` menampilkan sub-menu ringkas berisi item *consumable* & makanan yang dimiliki pemain di tas Personal beserta efek HP/Revive/Buff-nya.
+
+#### `I-007` — Sinkronisasi Kustomisasi Warna ke Sprite & Katalog Dinamis Toko/Crafting
+* **Status:** `TODO`
+* **Prioritas:** `🟢 TAMBAHAN`
+* **Temuan Audit:** Warna pakaian/rambut yang disimpan di `CharacterStatusModal.gd` belum diterapkan ke visual karakter di peta, dan daftar item di `ShopModal.gd` serta resep di `CraftingModal.gd` masih *hardcoded* (belum membaca `/config/master` dan `/{world_id}/recipes`).
+* **Kriteria Selesai:**
+  * Tampilan karakter di seluruh peta membaca `GameState.self_character["customization"]` secara konsisten.
+  * `ShopModal` dan `CraftingModal` memuat katalog harga & resep langsung dari server (dengan *fallback* aman saat mode offline).
