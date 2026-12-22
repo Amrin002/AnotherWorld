@@ -7,6 +7,7 @@ const MAP_WIDTH: int = 640
 const MAP_HEIGHT: int = 400
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
+const FarmAnimalScript := preload("res://scripts/world/FarmAnimal.gd")
 const FARM_PLOT_SCENE: PackedScene = preload("res://scenes/world/FarmPlot.tscn")
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
 const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_apply_initial_hud()
 	_setup_mvp_hud()
 	_decorate_village_with_custom_sprites()
+	_spawn_farm_animals()
 	_setup_interactables()
 	_setup_portals()
 	DayNightController.attach_to_region(self, "outdoor", Color.WHITE)
@@ -235,6 +237,38 @@ func _decorate_village_with_custom_sprites() -> void:
 		Vector2(248, 148),
 		0.105
 	)
+
+
+func _spawn_farm_animals() -> void:
+	# Hewan ternak hidup (Ayam, Sapi, Domba) berkeliaran & makan rumput di padang rumput sekitar kandang
+	var barn_pasture_chickens := Rect2(468, 236, 120, 48)
+	var barn_pasture_large := Rect2(514, 248, 92, 96)
+	var animal_defs := [
+		{"species": "chicken", "pos": Vector2(496, 250), "rect": barn_pasture_chickens, "prompt_y": -18.0},
+		{"species": "chicken", "pos": Vector2(552, 246), "rect": barn_pasture_chickens, "prompt_y": -18.0},
+		{"species": "cow", "pos": Vector2(562, 286), "rect": barn_pasture_large, "prompt_y": -26.0},
+		{"species": "sheep", "pos": Vector2(532, 316), "rect": barn_pasture_large, "prompt_y": -23.0},
+		{"species": "sheep", "pos": Vector2(578, 326), "rect": barn_pasture_large, "prompt_y": -23.0},
+	]
+	for i in range(animal_defs.size()):
+		var cfg: Dictionary = animal_defs[i]
+		var animal := FarmAnimalScript.spawn_animal(
+			ysort_entities,
+			str(cfg["species"]),
+			cfg["pos"],
+			cfg["rect"],
+			i + 1
+		)
+		InteractableZoneScript.create_zone(
+			animal,
+			Vector2.ZERO,
+			19.0,
+			animal.get_pet_prompt(),
+			func():
+				var p_pos := player.global_position if player != null else animal.global_position
+				animal.pet_animal(p_pos),
+			Vector2(0, float(cfg["prompt_y"]))
+		)
 
 
 func _setup_interactables() -> void:

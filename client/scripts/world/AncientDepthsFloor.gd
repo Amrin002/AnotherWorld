@@ -19,7 +19,7 @@ const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls
 @onready var status_label: Label = $CanvasLayer/HUD/BottomBar/StatusLabel
 
 var _boss_sprite: Sprite2D = null
-var _stairs_marker: Sprite2D = null
+var _stairs_marker: ColorRect = null
 var _checkpoint_btn: Button = null
 var _day_night: DayNightController = null
 var _opened_floors: Dictionary = {}
@@ -186,13 +186,11 @@ func _build_dungeon_visuals() -> void:
 	floor_tex.z_index = -5
 	add_child(floor_tex)
 
-	# Penanda visual tangga batu dungeon di sisi timur ruangan
-	_stairs_marker = Sprite2D.new()
-	_stairs_marker.name = "DungeonStairs"
-	_stairs_marker.texture = load("res://assets/sprites/custom/environment/dungeon_stairs.png")
-	_stairs_marker.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_stairs_marker.position = Vector2(424, 134)
-	_stairs_marker.scale = Vector2(0.26, 0.26)
+	# Penanda visual tangga turun di sisi timur ruangan
+	_stairs_marker = ColorRect.new()
+	_stairs_marker.color = Color(0.55, 0.35, 0.85, 0.35)
+	_stairs_marker.position = Vector2(416, 114)
+	_stairs_marker.size = Vector2(26, 42)
 	_stairs_marker.z_index = -3
 	add_child(_stairs_marker)
 
@@ -323,7 +321,7 @@ func _update_floor_ui() -> void:
 
 	if _stairs_marker != null:
 		_stairs_marker.visible = can_descend
-		_stairs_marker.modulate = Color.WHITE if not next_locked else Color(0.55, 0.42, 0.48, 0.85)
+		_stairs_marker.color = Color(0.55, 0.35, 0.85, 0.38) if not next_locked else Color(0.45, 0.22, 0.25, 0.32)
 
 	if _boss_sprite != null:
 		_boss_sprite.texture = load(str(enc["sprite"]))

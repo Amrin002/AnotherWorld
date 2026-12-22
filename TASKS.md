@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🔗 **Fase 12: Integrasi Server ↔ Klien (`v1.3` — 3/7 Selesai: `I-001` s/d `I-003` ✅; tersisa 4 tiket `I-004` s/d `I-007`)** — Fase 11 (`B-001`–`B-006`) telah **6/6 selesai diimplementasikan** (`T-001`–`T-031`, `Q-001`–`Q-010`, & `B-001`–`B-006`).
+**Tahap Aktif Saat Ini:** 🔗 **Fase 12: Integrasi Server ↔ Klien (`v1.3` — 3/7 Selesai: `I-001` s/d `I-003` ✅; tersisa `I-004` s/d `I-007` + `B-001` menunggu aset)** (`T-001`–`T-031`, `Q-001`–`Q-010`, & `B-002`–`B-006` sudah diimplementasikan; 3 sprite hewan ternak hidup sudah terpasang di *Greenvale Village*).
 
 ---
 
@@ -522,16 +522,11 @@
 
 ---
 
-## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — 6/6 Selesai Diimplementasikan)
+## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — 5/6 Selesai Diimplementasikan)
 
-### `B-001` — Ganti Aset Interior Rumah (`SharedHouse.tscn`) & Prop Wilayah
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
-* **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan, serta furnitur interior & beberapa prop peta masih memakai *placeholder* `ColorRect`/peti.
-* **Implementasi:** Memotong & membersihkan 8 sprite pixel-art transparan bebas watermark ke `client/assets/sprites/custom/environment/` lalu memasangnya:
-  * `SharedHouse.gd`: Mengganti `carpet.png` ke `carpet_clean.png`, serta memasang furnitur solid lengkap (`kitchen_stove.png`, `crafting_bench.png`, `bookshelf.png`, `house_bed.png`) bersama `chest_01.png` dan zona interaksi `[E]` untuk **Dapur (Masak)**, **Meja Crafting**, dan **Buka Gudang**.
-  * `Silverlake.gd`: Mengganti dermaga `ColorRect` polos dengan `wooden_dock.png`.
-  * `Ironpeak.gd`: Mengganti urat kristal (`crystal_1`) dari `rock_ore.png` ke `crystal_vein.png` (tetap mendukung redup cooldown `B-006`).
-  * `AncientDepthsFloor.gd`: Mengganti penanda tangga `ColorRect` ungu dengan `dungeon_stairs.png` (terang saat terbuka, redup saat lantai berikutnya terkunci).
+### `B-001` — Ganti Aset Interior Rumah (`SharedHouse.tscn`)
+* **Status:** `TODO (Menunggu Aset Pengganti)`
+* **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan. Ditunda hingga aset interior pengganti yang lebih cocok tersedia sesuai arahan user.
 
 ### `B-002` — Fix `BattleScene` Stuck (Tidak Bisa Aksi & Tidak Bisa Keluar)
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`

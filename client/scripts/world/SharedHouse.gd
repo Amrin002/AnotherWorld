@@ -78,12 +78,12 @@ func _build_interior_visuals() -> void:
 	floor_tex.z_index = -5
 	add_child(floor_tex)
 
-	# B-001: Karpet bersih bebas watermark di tengah ruangan
+	# Karpet di tengah ruangan
 	var carpet_spr := Sprite2D.new()
-	carpet_spr.texture = load("res://assets/sprites/custom/environment/carpet_clean.png")
+	carpet_spr.texture = load("res://assets/sprites/mystic_woods/tilesets/floors/carpet.png")
 	carpet_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	carpet_spr.position = Vector2(240, 158)
-	carpet_spr.scale = Vector2(0.54, 0.54)
+	carpet_spr.position = Vector2(240, 155)
+	carpet_spr.scale = Vector2(2.0, 2.0)
 	carpet_spr.z_index = -4
 	add_child(carpet_spr)
 
@@ -96,29 +96,11 @@ func _build_interior_visuals() -> void:
 	door_spr.z_index = -3
 	add_child(door_spr)
 
-	# Q-001 + B-001 + B-003: Furnitur interior solid (dapur, meja crafting, peti gudang, rak buku, tempat tidur)
-	WorldPropHelper.spawn_solid_prop(
-		self,
-		"res://assets/sprites/custom/environment/kitchen_stove.png",
-		Vector2(90, 96),
-		0.24,
-		Vector2(24, 18),
-		Vector2(0, -12),
-		Vector2(0, -6)
-	)
-	WorldPropHelper.spawn_solid_prop(
-		self,
-		"res://assets/sprites/custom/environment/crafting_bench.png",
-		Vector2(154, 96),
-		0.24,
-		Vector2(28, 16),
-		Vector2(0, -10),
-		Vector2(0, -6)
-	)
+	# Q-001 + B-003: Peti Gudang Bersama solid + Meja Dapur/Crafting solid + dinding batas ruangan rumah
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/mystic_woods/objects/chest_01.png",
-		Vector2(240, 98),
+		Vector2(240, 102),
 		1.8,
 		Vector2(26, 18),
 		Vector2(0, -6),
@@ -128,49 +110,34 @@ func _build_interior_visuals() -> void:
 	)
 	WorldPropHelper.spawn_solid_prop(
 		self,
-		"res://assets/sprites/custom/environment/bookshelf.png",
-		Vector2(324, 94),
-		0.24,
-		Vector2(22, 16),
-		Vector2(0, -12),
-		Vector2(0, -5)
-	)
-	WorldPropHelper.spawn_solid_prop(
-		self,
-		"res://assets/sprites/custom/environment/house_bed.png",
-		Vector2(392, 104),
-		0.25,
-		Vector2(28, 22),
-		Vector2(0, -10),
-		Vector2(0, -6)
+		"res://assets/sprites/mystic_woods/objects/chest_02.png",
+		Vector2(126, 106),
+		1.7,
+		Vector2(26, 18),
+		Vector2(0, -6),
+		Vector2(0, -5),
+		4,
+		0
 	)
 	WorldPropHelper.add_map_boundaries(self, Rect2(36, 48, 408, 188))
 
 
 func _setup_interactables() -> void:
-	# Q-003 + B-001: Interaksi [E] pada dapur, meja crafting, peti gudang bersama, dan pintu keluar
-	InteractableZoneScript.create_zone(
-		self,
-		Vector2(90, 108),
-		26.0,
-		"Dapur (Masak)",
-		_on_crafting_pressed,
-		Vector2(0, -26)
-	)
-	InteractableZoneScript.create_zone(
-		self,
-		Vector2(154, 108),
-		28.0,
-		"Meja Crafting",
-		_on_crafting_pressed,
-		Vector2(0, -26)
-	)
+	# Q-003: Interaksi [E] pada peti gudang, stasiun dapur/crafting, dan pintu keluar
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(240, 108),
 		28.0,
 		"Buka Gudang",
 		_on_storage_pressed,
+		Vector2(0, -24)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(126, 112),
+		28.0,
+		"Dapur & Crafting",
+		_on_crafting_pressed,
 		Vector2(0, -24)
 	)
 	InteractableZoneScript.create_zone(
