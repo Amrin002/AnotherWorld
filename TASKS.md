@@ -538,10 +538,10 @@
 * **Temuan:** Masih ada objek lingkungan (seperti batu besar di *Ironpeak* dan objek dekorasi lain) yang collider-nya terlalu kecil dibanding ukuran sprite sehingga karakter masih bisa masuk ke dalam objek.
 * **Implementasi:** Menetapkan `collision_layer = 1` & `collision_mask = 1` eksplisit di `WorldPropHelper.gd` dan menyesuaikan ukuran serta offset `CollisionShape2D` agar menutupi badan solid seluruh prop (batu besar, urat bijih, pohon, semak, kayu tumbang, sumur, kandang, tunggul, & peti) di `Ironpeak.gd`, `GreenvaleVillage.gd`, `WhisperingForest.gd`, `Silverlake.gd`, dan `SharedHouse.gd`.
 
-### `B-004` — Ganti Aset Air *Silverlake* (Bebas Watermark)
+### `B-004` — Ganti Aset Air *Silverlake* & Tileset Rumput (Bebas Watermark)
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
 * **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau.
-* **Implementasi:** Mengganti animasi air di `MapVisualHelper.gd` (`build_animated_water`) menjadi **GPU `CanvasItem` `ShaderMaterial`** pada 1 `ColorRect` (*1 draw call*, `0` CPU `_process`, bebas watermark & stabil 60+ FPS), mengubah lantai rumput/kayu/batu `STRETCH_TILE` (`Silverlake`, `SharedHouse`, `AncientDepthsFloor`) ke `Sprite2D` `TEXTURE_REPEAT_ENABLED`, serta membatasi pembaruan teks tombol cooldown di `Silverlake.gd` & `Ironpeak.gd` agar tidak memicu *relayout* UI tiap frame.
+* **Implementasi:** Memisahkan `TileSet_V2` (131 tile 32×32 individual + 6 atlas bersih di `client/assets/sprites/custom/tilesets/`), menerapkan **47-tile autotile rumput + jalan tanah** (`grass_variants.png` + `grass_dirt_autotile.png`) di `MapVisualHelper.build_tilemap_ground` (*Greenvale Village*, *Whispering Forest*) serta **1-draw-call GPU shader danau + pantai rumput organik** (`build_tilemap_lake`: `water_tile.png` + `water_shore_autotile.png` + `grass_variants.png`, 0 CPU `_process`, 60+ FPS stabil) di `Silverlake.gd`, ditambah optimasi `Sprite2D` repeat & throttle UI tombol cooldown.
 
 ### `B-005` — Tambah Collision Batu di Dungeon *Ancient Depths*
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`

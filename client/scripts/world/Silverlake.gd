@@ -71,33 +71,13 @@ func _decorate_silverlake() -> void:
 		if bg != null:
 			bg.z_index = -10
 
-	# Q-005 + B-004: Air danau GPU shader 1 draw call (bebas watermark & 60+ FPS) + tepi pantai rumput repeat
-	MapVisualHelper.build_animated_water(self, Rect2(0, 0, 480, 180), -5)
-
-	var shore_tile := Sprite2D.new()
-	shore_tile.name = "TiledGrassShore"
-	shore_tile.texture = MapVisualHelper.GRASS_TEX
-	shore_tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	shore_tile.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	shore_tile.centered = false
-	shore_tile.region_enabled = true
-	shore_tile.region_rect = Rect2(0, 0, 480, 90)
-	shore_tile.position = Vector2(0, 180)
-	shore_tile.z_index = -6
-	add_child(shore_tile)
-
-	# Tepian pasir lembut di garis pantai
-	var sand_edge := ColorRect.new()
-	sand_edge.color = Color(0.82, 0.75, 0.56, 0.72)
-	sand_edge.position = Vector2(0, 178)
-	sand_edge.size = Vector2(480, 6)
-	sand_edge.z_index = -5
-	add_child(sand_edge)
+	# Q-005 + B-004 + TileSet_V2: Danau beranimasi GPU 1 draw call + tepian pantai rumput organik & padang rumput
+	MapVisualHelper.build_tilemap_lake(self, 480, 270, 11, 2, -6)
 
 	# Dermaga kayu sederhana di tepi danau
 	var dock := ColorRect.new()
 	dock.color = Color(0.55, 0.37, 0.21, 1.0)
-	dock.position = Vector2(224, 172)
+	dock.position = Vector2(224, 166)
 	dock.size = Vector2(32, 18)
 	dock.z_index = -4
 	add_child(dock)
