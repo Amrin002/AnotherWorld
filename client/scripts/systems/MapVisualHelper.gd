@@ -317,6 +317,76 @@ static func build_tilemap_lake(
 	return layer
 
 
+static func build_tilemap_water_mask(
+	parent: Node,
+	map_width: int,
+	map_height: int,
+	water_rects: Array,
+	z_val: int = -7
+) -> TileMapLayer:
+	## Merender sungai/kolam organik dari kumpulan Rect2 (world px) di atas peta rumput
+	## dengan tepian autotile 46-bitmask & shader riak air GPU (1 draw call).
+	var layer := TileMapLayer.new()
+	layer.name = "VillageRiverLayer"
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer.scale = Vector2(0.5, 0.5)
+	layer.z_index = z_val
+
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(32, 32)
+
+	var shore_src := TileSetAtlasSource.new()
+	shore_src.texture = WATER_SHORE_AUTOTILE_TEX
+	shore_src.texture_region_size = Vector2i(32, 32)
+	_register_blob_atlas_tiles(shore_src, false)
+	ts.add_source(shore_src, 1)
+
+	var water_src := TileSetAtlasSource.new()
+	water_src.texture = WATER_TILE_TEX
+	water_src.texture_region_size = Vector2i(32, 32)
+	water_src.create_tile(Vector2i(0, 0))
+	ts.add_source(water_src, 2)
+
+	layer.tile_set = ts
+
+	var cols := int(ceil(float(map_width) / 16.0))
+	var rows := int(ceil(float(map_height) / 16.0))
+
+	var is_land: Array = []
+	for ty in range(rows):
+		var row_arr: Array = []
+		row_arr.resize(cols)
+		row_arr.fill(true)
+		is_land.append(row_arr)
+
+	for r in water_rects:
+		if r is Rect2:
+			var x0 := maxi(0, int(floor(r.position.x / 16.0)))
+			var y0 := maxi(0, int(floor(r.position.y / 16.0)))
+			var x1 := mini(cols - 1, int(ceil(r.end.x / 16.0)) - 1)
+			var y1 := mini(rows - 1, int(ceil(r.end.y / 16.0)) - 1)
+			for ty in range(y0, y1 + 1):
+				for tx in range(x0, x1 + 1):
+					is_land[ty][tx] = false
+
+	for ty in range(rows):
+		for tx in range(cols):
+			if not bool(is_land[ty][tx]):
+				var cell := Vector2i(tx, ty)
+				var mask := _compute_blob_mask(is_land, cols, rows, tx, ty, true)
+				if mask != 0 and BLOB_MASK_TO_ATLAS.has(mask):
+					layer.set_cell(cell, 1, BLOB_MASK_TO_ATLAS[mask])
+				else:
+					layer.set_cell(cell, 2, Vector2i(0, 0))
+
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_lake_tile_shader()
+	layer.material = mat
+
+	parent.add_child(layer)
+	return layer
+
+
 static func scatter_ground_decor(
 	parent: Node,
 	spots: Array,

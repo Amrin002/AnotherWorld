@@ -50,7 +50,7 @@ func _ready() -> void:
 			var a := float(i) * TAU / 10.0
 			pts.append(Vector2(cos(a) * 6.5, sin(a) * 2.6))
 		shadow.polygon = pts
-		shadow.position = Vector2(0, 3)
+		shadow.position = Vector2(0, 12.5)
 		shadow.z_index = -1
 		add_child(shadow)
 	if sprite != null:
@@ -59,7 +59,7 @@ func _ready() -> void:
 		sprite.vframes = 10
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.modulate = Color(0.85, 0.95, 1.0, 1.0)
-	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.82)
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.72)
 	_weapon_pivot = rig["pivot"] as Node2D
 	_weapon_sprite = rig["sprite"] as Sprite2D
 	_refresh_sprite()
@@ -222,7 +222,7 @@ func _spawn_remote_slash_vfx(f_dir: Vector2) -> void:
 		Vector2(4, -5),
 	])
 	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(0.68, 0.92, 1.0, 0.80))
-	slash.position = position + (f_dir * 13.0) + Vector2(0, -3)
+	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
 	slash.z_index = 4

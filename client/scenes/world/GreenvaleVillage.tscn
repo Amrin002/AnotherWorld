@@ -1,19 +1,16 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/GreenvaleVillage.gd" id="1_village"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Player.tscn" id="2_player"]
 
 [sub_resource type="RectangleShape2D" id="Rect_TopBottom"]
-size = Vector2(640, 16)
+size = Vector2(768, 16)
 
 [sub_resource type="RectangleShape2D" id="Rect_LeftRight"]
-size = Vector2(16, 400)
+size = Vector2(16, 512)
 
 [sub_resource type="RectangleShape2D" id="Rect_HouseBody"]
-size = Vector2(96, 56)
-
-[sub_resource type="RectangleShape2D" id="Rect_FarmFence"]
-size = Vector2(132, 8)
+size = Vector2(90, 48)
 
 [node name="GreenvaleVillage" type="Node2D"]
 script = ExtResource("1_village")
@@ -27,25 +24,26 @@ z_index = -5
 [node name="WorldBoundaries" type="StaticBody2D" parent="."]
 
 [node name="TopWall" type="CollisionShape2D" parent="WorldBoundaries"]
-position = Vector2(320, 8)
+position = Vector2(384, 8)
 shape = SubResource("Rect_TopBottom")
 
 [node name="BottomWall" type="CollisionShape2D" parent="WorldBoundaries"]
-position = Vector2(320, 392)
+position = Vector2(384, 504)
 shape = SubResource("Rect_TopBottom")
 
 [node name="LeftWall" type="CollisionShape2D" parent="WorldBoundaries"]
-position = Vector2(8, 200)
+position = Vector2(8, 256)
 shape = SubResource("Rect_LeftRight")
 
 [node name="RightWall" type="CollisionShape2D" parent="WorldBoundaries"]
-position = Vector2(632, 200)
+position = Vector2(760, 256)
 shape = SubResource("Rect_LeftRight")
 
 [node name="SharedHouse" type="StaticBody2D" parent="."]
-position = Vector2(176, 88)
+position = Vector2(176, 112)
 
 [node name="HouseWallVisual" type="ColorRect" parent="SharedHouse"]
+visible = false
 offset_left = -48.0
 offset_top = -16.0
 offset_right = 48.0
@@ -53,6 +51,7 @@ offset_bottom = 28.0
 color = Color(0.87, 0.79, 0.65, 1)
 
 [node name="HouseRoofVisual" type="ColorRect" parent="SharedHouse"]
+visible = false
 offset_left = -54.0
 offset_top = -42.0
 offset_right = 54.0
@@ -60,6 +59,7 @@ offset_bottom = -12.0
 color = Color(0.64, 0.25, 0.22, 1)
 
 [node name="HouseDoorVisual" type="ColorRect" parent="SharedHouse"]
+visible = false
 offset_left = -10.0
 offset_top = 4.0
 offset_right = 10.0
@@ -76,29 +76,16 @@ text = "Rumah Bersama"
 horizontal_alignment = 1
 
 [node name="HouseCollision" type="CollisionShape2D" parent="SharedHouse"]
-position = Vector2(0, 0)
+position = Vector2(0, -4)
 shape = SubResource("Rect_HouseBody")
 
-[node name="FarmFenceTop" type="StaticBody2D" parent="."]
-position = Vector2(370, 222)
-
-[node name="FenceVisual" type="ColorRect" parent="FarmFenceTop"]
-offset_left = -66.0
-offset_top = -4.0
-offset_right = 66.0
-offset_bottom = 4.0
-color = Color(0.55, 0.36, 0.21, 1)
-
-[node name="FenceCollision" type="CollisionShape2D" parent="FarmFenceTop"]
-shape = SubResource("Rect_FarmFence")
-
 [node name="FarmSign" type="Label" parent="."]
-offset_left = 304.0
-offset_top = 296.0
-offset_right = 436.0
-offset_bottom = 308.0
+offset_left = 572.0
+offset_top = 64.0
+offset_right = 708.0
+offset_bottom = 76.0
 theme_override_font_sizes/font_size = 7
-text = "Kebun Bersama (Grid 6x3)"
+text = "Kebun Bersama (6x3)"
 horizontal_alignment = 1
 
 [node name="YSortEntities" type="Node2D" parent="."]
@@ -121,12 +108,12 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="HUD/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Greenvale Village (Prototype T-005)"
+text = "Greenvale Village"
 
 [node name="CoordLabel" type="Label" parent="HUD/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 7
-text = "Posisi: (176, 152) | Arah: down"
+text = "Posisi: (176, 152)"
 
 [node name="HintLabel" type="Label" parent="HUD/MarginContainer/VBoxContainer"]
 layout_mode = 2

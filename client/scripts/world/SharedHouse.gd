@@ -181,6 +181,6 @@ func _on_crafting_pressed() -> void:
 
 
 func _on_exit_pressed() -> void:
-	GameState.set_pending_spawn(Vector2(176.0, 146.0))
-	NetworkManager.send_ws_event("change_region", {"target_region": "greenvale_village", "spawn_x": 176.0, "spawn_y": 146.0})
+	GameState.set_pending_spawn(Vector2(176.0, 152.0))
+	NetworkManager.send_ws_event("change_region", {"target_region": "greenvale_village", "spawn_x": 176.0, "spawn_y": 152.0})
 	get_tree().change_scene_to_file("res://scenes/world/GreenvaleVillage.tscn")

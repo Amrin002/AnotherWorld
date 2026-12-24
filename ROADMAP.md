@@ -24,6 +24,7 @@
 | **Fase 13: Peningkatan Grafis v1.4 (`G-001`–`G-004`)** | Upgrade aset interior/prop/tileset (`G-001`), sprite unik monster/Boss & animasi (`G-002`), pencahayaan & partikel atmosfer 60+ FPS (`G-003`), serta redesign UI JRPG & ikon item (`G-004`) | 🗓️ **0/4 (Direncanakan — Belum Dikerjakan)** |
 | **Fase 14: Action RPG Combat v1.5 (`AC-001`–`AC-005`)** | `AC-001`, `AC-002`, `AC-004` (`DONE`); `AC-003` (Quick-Slot & Downed `5A`) & `AC-005` (Boss Teleport `1C`) menunggu tes lokal | 🚧 **3 `DONE`, 2 Belum Tes** |
 | **Fase 15: Action Combat v2 (`v1.6` — `AC-006`–`AC-010`)** | 10 aset senjata & animasi senjata pemain (`AC-006` ✅ Belum Tes), 5 gaya serangan unik musuh + ground telegraph + senjata/proyektil musuh (`AC-007` ✅ Belum Tes), stat Mana (MP) + syarat `INT >= 10` & Skill/Magic `[Q]/[R]/[F]` (`AC-008` ✅ Belum Tes), ekspansi monster & depth scaling dungeon (`AC-009`), & sinkronisasi co-op v2 (`AC-010`) | 🚧 **3/5 Diimplementasikan (Belum Tes)** |
+| **Fase 16: Desa Utama Lebih Hidup (`v1.7` — `V-001`–`V-006`)** | 24 aset pixel-art desa (`V-001`), tata ulang peta `768×512` & alun-alun batu + sungai desa (`V-002`), atmosfer hidup asap/air mancur/lebah/cahaya malam (`V-003`), 3 warga dinamis + balon obrolan (`V-004`), interaksi air mancur/bangku/tikar/papan arah/kotak surat/api unggun + SFX (`V-005`), & sinkronisasi portal balik/co-op + audit (`V-006`) | ✅ **6/6 Selesai Diimplementasikan (Belum Tes)** |
 
 ---
 
@@ -57,3 +58,6 @@
 
 ### Milestone 8 — Action Combat v2: Senjata, Animasi Musuh, Skill & Magic, & Ekspansi Dungeon v1.6 *(Fase 15 `AC-006`–`AC-010` — 3/5 Diimplementasikan)* 🚧
 * Memperkaya pertarungan real-time dengan aset & animasi senjata pemain (`AC-006` ✅ Belum Tes), 5 gaya serangan unik musuh + ground telegraph + proyektil (`AC-007` ✅ Belum Tes), stat Mana (MP) + syarat minimum `INT >= 10` & Skill/Magic `[Q]/[R]/[F]` (`AC-008` ✅ Belum Tes), variasi monster + scaling kesulitan progresif dungeon Lt. 1–15 (`AC-009`), serta sinkronisasi server co-op v2 (`AC-010`).
+
+### Milestone 9 — Greenvale Village Overhaul: Desa Utama Lebih Hidup v1.7 *(Fase 16 `V-001`–`V-006` — `6/6` Selesai Diimplementasikan, Menunggu Tes Lokal)* ✅
+* Merombak total desa utama *Greenvale Village* mengikuti referensi desa cozy pixel-art: 24 aset bangunan/dekorasi/sungai (`V-001`), tata letak `768×512` ber-alun-alun batu & sungai desa (`V-002`), atmosfer hidup siang-malam (`V-003`), 3 warga dinamis + balon obrolan NPC (`V-004`), interaksi air mancur pemulih/bangku/tikar/papan arah/kotak surat/api unggun + SFX (`V-005`), serta sinkronisasi penuh semua portal balik, respawn `5A`, & audit 0 error (`V-006`).

@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🚧 **Fase 15: Action Combat v2 — Animasi Senjata, Gaya Serang Monster, Skill & Magic + Mana (`INT >= 10`), & Ekspansi Dungeon (`v1.6` — `3/5` Selesai Diimplementasikan: `AC-006`, `AC-007`, `AC-008` Belum Tes; sisa `AC-009`–`AC-010` `TODO`)** — Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
+**Tahap Aktif Saat Ini:** ✅ **Fase 16: Greenvale Village Overhaul — Desa Utama Lebih Hidup (`v1.7` — `6/6` Selesai Diimplementasikan, Belum Tes: `V-001`–`V-006`)** — Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -566,7 +566,7 @@
 
 ---
 
-## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 3/7 Selesai Diimplementasikan)
+## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 4/7 Selesai Diimplementasikan)
 
 ### 🔴 Prioritas Tinggi — Alur Main Inti (✅ 3/3 Selesai Diimplementasikan)
 
@@ -731,8 +731,8 @@
 * **Deskripsi:** Membuat paket aset sprite senjata pixel-art 20×20 transparan untuk pemain dan musuh, lalu menampilkan senjata terpasang di tangan `Player` & `RemotePlayer` lengkap dengan animasi ayunan 3 fase (*wind-up → sweep → follow-through*) dan warna jejak tebasan sesuai senjata.
 * **Implementasi:**
   * Membuat 10 sprite senjata pixel-art 20×20 di `client/assets/sprites/custom/weapons/` (`wooden_sword.png`, `iron_blade.png`, `forest_staff.png`, `ancient_relic_blade.png`, `goblin_dagger.png`, `goblin_bow.png`, `shaman_staff.png`, `stone_club.png`, `obsidian_greatsword.png`, `abyssal_scythe.png`).
-  * `client/scripts/systems/WeaponVisualHelper.gd`: Mengelola cache tekstur senjata, palet warna jejak tebasan per senjata, pose genggam idle/jalan 4 arah, animasi ayunan 3 fase pemain, serta pose senjata musuh (*windup/swing/smash/ranged*).
-  * `Player.gd`, `RemotePlayer.gd`, `GameState.gd`, `InventoryModal.gd`, `CoopMapSync.gd`, `GreenvaleVillage.gd`, & `ws_router.py`: Memasang `WeaponPivot` + `WeaponSprite` otomatis sesuai equipment aktif (langsung berubah saat `Equip/Unequip`), ikut tersinkron ke rekan via `partner_attacked` (`weapon_code`), sekaligus menerapkan bonus ATK/DEF equipment di `ws_router.py`.
+  * `client/scripts/systems/WeaponVisualHelper.gd`: Mengelola cache tekstur senjata, palet warna jejak tebasan per senjata, grip poros tepat di gagang (`offset (6,-5)`, skala `0.72`), posisi tangan karakter akurat (`y ≈ +9` sesuai piksel `player.png`), cermin horizontal simetris penuh (`scale.x = -1`, sudut terbalik) saat hadap/menebas kiri vs kanan, serta pose senjata musuh simetris.
+  * `Player.gd`, `RemotePlayer.gd`, `GameState.gd`, `InventoryModal.gd`, `CoopMapSync.gd`, `GreenvaleVillage.gd`, & `ws_router.py`: Memasang `WeaponPivot` + `WeaponSprite` otomatis sesuai equipment aktif (langsung berubah saat `Equip/Unequip`), menyelaraskan tinggi VFX tebasan/skill & bayangan kaki ke tubuh karakter, ikut tersinkron ke rekan via `partner_attacked` (`weapon_code`), sekaligus menerapkan bonus ATK/DEF equipment di `ws_router.py`.
 
 ### `AC-007` — Animasi & Gaya Serangan Unik Monster/Boss (Tabrak Slime, Cakar, Tebasan Senjata, Hantaman & Proyektil)
 * **Status:** `IMPLEMENTED (Belum Tes)`
@@ -741,7 +741,7 @@
 * **Deskripsi:** Mengganti pola serangan lama musuh (*maju → `!` → nabrak*) menjadi 5 gaya serangan spesifik lengkap dengan **zona bahaya tanah (*ground telegraph*)**, animasi senjata terpegang di tangan musuh, efek tebasan/cakar/shockwave/splash, dan proyektil yang bisa dihindari.
 * **Implementasi:**
   * `client/scripts/entities/EnemyProjectile.gd`: Proyektil panah (`arrow`) & bola sihir (`magic_orb`) dengan jejak partikel yang dapat dihindari pemain.
-  * `client/scripts/entities/ActionEnemy.gd`: Menerapkan 5 `attack_style` unik (`slime_ram` squash-stretch melompat + percikan slime untuk *Forest Slime*; `claw_swipe` pounce + 3 goresan cakar untuk *Shadow Wolf* & *Crystal Spider*; `weapon_slash` ayunan pedang/sabit lebar untuk *Obsidian Knight* & *Abyssal Overlord*; `heavy_smash` angkat gada batu + lingkaran bahaya AoE + shockwave untuk *Cave Golem* & *Ancient Guardian*; `ranged_shot` garis bidik + tembakan proyektil untuk *Void Stalker* & *Goblin Archer*), gerakan berjalan miring ritmis, dan animasi senjata musuh penuh.
+  * `client/scripts/entities/ActionEnemy.gd`: Menerapkan 5 `attack_style` unik (`slime_ram` squash-stretch melompat + percikan slime untuk *Forest Slime*; `claw_swipe` pounce + 3 goresan cakar untuk *Shadow Wolf* & *Crystal Spider*; `weapon_slash` ayunan pedang/sabit lebar untuk *Obsidian Knight* & *Abyssal Overlord*; `heavy_smash` hantaman AoE + shockwave untuk *Cave Golem* & *Ancient Guardian*; `ranged_shot` garis bidik + tembakan proyektil untuk *Void Stalker* & *Goblin Archer*), gerakan berjalan miring ritmis, serta memasang overlay senjata terpisah khusus pada Boss bertangan kosong (*Ancient Guardian* & *Abyssal Overlord*) agar tidak menumpuk senjata bawaan sprite mob lain.
   * `client/scripts/autoload/AudioManager.gd`: Menambahkan 4 SFX prosedural baru (`claw`, `slime_bounce`, `heavy_slam`, `magic_cast`).
 
 ### `AC-008` — Stat Mana (MP), Syarat Minimum `INT >= 10` untuk Magic, & Sistem Skill/Magic Pemain (`[Q]`, `[R]`, `[F]`)
@@ -775,3 +775,65 @@
 * **Kriteria Selesai:**
   * Event WS `player_skill` → `partner_skill_used` / `mob_damaged` / `player_healed` bekerja otoritatif & mulus.
   * Seluruh unit test Combat v1 & v2 lulus 100%.
+
+---
+
+## Fase 16 — Greenvale Village Overhaul: Desa Utama Lebih Hidup (`[v1.7]` — `6/6` Selesai Diimplementasikan, Belum Tes)
+
+> **Permintaan Desain User (2026-12-24):** Fokus menghidupkan **Desa Utama (*Greenvale Village*)** secara bertahap dengan referensi desa cozy pixel-art (alun-alun batu ber-air mancur, deretan pondok beragam atap dengan cerobong asap, kebun berpagar rapi + sarang lebah, kandang ternak berpagar + jerami & bak air, tepian sungai kecil + dermaga/perahu, tenda perkemahan, pohon hijau & daun emas, serta kehidupan atmosfer siang-malam & warga desa).
+
+### `V-001` — Paket Aset Pixel-Art Desa Utama (Bangunan, Alun-alun, Dekorasi & Sungai)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🔴 TINGGI (Tahap 1)`
+* **Deskripsi:** Membuat paket 24 aset sprite pixel-art transparan baru di `client/assets/sprites/custom/village/` bergaya hangat & tajam sesuai referensi desa user.
+* **Implementasi:**
+  * **Bangunan & Tenda:** `cottage_blue.png` (64×64), `cottage_straw.png` (64×64), `wooden_shed.png` (56×56), `camp_tent.png` (44×44).
+  * **Alun-alun, Pagar & Prop Desa:** `fountain.png` (40×40), `street_lamp.png` (16×36), `wooden_bench.png` (32×18), `signpost.png` (18×24), `picnic_blanket.png` (32×26), `beehive.png` (18×22), `barrel_crate.png` (28×22), `hay_bale.png` (20×16), `water_trough.png` (28×16), `mailbox.png` (14×22), `wooden_dock.png` (28×30), `rowboat.png` (34×20), `cobblestone_tile.png` (32×32 seamless), `fence_h.png` (24×16), `fence_v.png` (10×24), `campfire.png` (20×18).
+  * **Alam Tambahan:** `tree_autumn.png` (44×56), `flower_patch.png` (18×14), `red_mushroom.png` (12×12), `cattails.png` (18×24).
+
+### `V-002` — Tata Letak Ulang Peta & Alun-alun Batu Greenvale Village (Zona Rapi + Sungai Desa)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🔴 TINGGI (Tahap 2)`
+* **Dependensi:** `V-001`.
+* **Deskripsi:** Memperluas & menata ulang `GreenvaleVillage` (`768×512`) agar terasa seperti desa hidup berkarakter seperti referensi dengan alun-alun batu ber-air mancur, distrik pemukiman rapi, kebun berpagar, peternakan berpagar, dan tepian sungai + perkemahan.
+* **Implementasi:**
+  * `client/scripts/systems/MapVisualHelper.gd`: Menambahkan `build_tilemap_water_mask()` (46-bitmask autotile tepian sungai + shimmer shader 1 draw call).
+  * `client/scenes/world/GreenvaleVillage.tscn` & `client/scripts/world/GreenvaleVillage.gd`: Memperluas peta ke `768×512`, menata **Alun-alun Cobblestone Tengah** + Air Mancur Batu + bangku + papan arah + lampu jalan + tikar piknik, **Rumah Bersama** di `(176, 112)` (spawn default `(176, 152)` tetap kompatibel), **Pondok Tetua Sari** (utara), **Pondok Toko Pak Budi** (tengah timur), **Gudang Kayu** (barat), **Kebun Bersama 6×3 (`4b-A`)** berpagar rapi di timur laut + sarang lebah, **Peternakan Berpagar** di barat daya (`house_barn.png`, jerami, bak air, & 6 ekor ternak hidup termasuk ayam jalan-jalan di alun-alun), serta **Sungai Desa Tenggara** + dermaga kayu yang bisa diinjak + perahu + tenda perkemahan & api unggun, dengan seluruh collider solid & 3 portal (Utara→*Ironpeak*, Timur→*Whispering Forest*, Selatan→*Silverlake*) terhubung rapi.
+
+### `V-003` — Atmosfer & Animasi Lingkungan Hidup (Asap Cerobong, Air Mancur, Lebah/Kupu-kupu & Cahaya Malam)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🟡 MENENGAH (Tahap 3)`
+* **Dependensi:** `V-002`.
+* **Deskripsi:** Menambahkan animasi atmosfer ringan 60+ FPS di Compatibility Renderer yang selaras otomatis dengan siklus siang/malam `DayNightController`.
+* **Implementasi:**
+  * `client/scripts/world/VillageAmbienceController.gd` *(NEW)* & `GreenvaleVillage.gd`: Menggambar secara *batched `_draw()`* kepulan asap cerobong dari Rumah Bersama & pondok NPC, percikan + riak konsentris air mancur alun-alun, lebah di sekitar sarang/kebun, kupu-kupu di taman bunga, kedipan lidah api + percikan bara api unggun, kilau permukaan sungai, ayunan lembut perahu di dermaga, serta lapisan additive `_VillageWarmGlow` untuk pendar hangat lampu jalan, jendela pondok, api unggun, dan kunang-kunang malam otomatis sesuai `GameState.world_clock["phase"]`.
+
+### `V-004` — Kehidupan Warga & NPC Desa Dinamis (Warga Baru, Patroli Santai & Balon Obrolan)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🟡 MENENGAH (Tahap 4)`
+* **Dependensi:** `V-002`.
+* **Deskripsi:** Menghidupkan interaksi sosial desa dengan 3 warga baru yang berpatroli santai di zona masing-masing serta balon obrolan mini (*ambient speech bubble*) & dialog responsif siang/malam.
+* **Implementasi:**
+  * Membuat 3 sprite warga pixel-art transparan 20×28 di `client/assets/sprites/custom/npcs/` (`bima_gardener.png`, `rina_rancher.png`, `kakek_darto.png`).
+  * `client/scripts/world/VillageNPC.gd` *(NEW)*: Komponen warga hidup dengan patroli santai dalam area aman (`wander_rect`), animasi berjalan/bernapas, bayangan kaki, Y-Sort, menoleh saat diajak bicara `[E]`, serta balon obrolan mini (`_AmbientSpeechBubble`) responsif terhadap fase `morning`/`day`/`evening`/`night`.
+  * `GreenvaleVillage.gd`: Memasang **Bima (Penjaga Kebun)** di depan gerbang kebun, **Rina (Perawat Ternak)** di depan kandang ternak, dan **Kakek Darto (Pemancing Sungai)** di tepi sungai/dermaga, sekaligus memasang balon obrolan otomatis pada *Pak Budi* & *Tetua Sari* + dialog responsif sore/malam.
+
+### `V-005` — Interaksi Detail Desa (Air Mancur Pemulih, Bangku/Piknik, Papan Arah & Suasana Audio)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🟢 POLISH (Tahap 5)`
+* **Dependensi:** `V-002`, `V-003`.
+* **Deskripsi:** Menambahkan interaksi `[E]` detail desa beserta umpan balik visual & audio hangat di mode offline maupun online.
+* **Implementasi:**
+  * `client/scripts/autoload/AudioManager.gd`: Menambahkan 2 SFX lembut desa (`fountain_splash` & `cozy_rest`).
+  * `client/scripts/autoload/GameState.gd`: Menambahkan `restore_full_village_vitals()` & `restore_partial_village_vitals()`.
+  * `GreenvaleVillage.gd`: Menambahkan interaksi `[E]` pada **Air Mancur Alun-alun** (*Segarkan Diri* → pulih HP/MP/Stamina penuh + percikan), **2 Bangku Kayu Alun-alun** & **Tikar Piknik** (*Istirahat/Santai* → pulih sebagian HP/MP/Stamina), **Api Unggun Perkemahan** (*Hangatkan Diri*), **2 Papan Penunjuk Arah** (kompas arah wilayah), serta **Kotak Surat Rumah Bersama** (ringkasan langsung nama dunia, kode invite, waktu/cuaca, Personal/Household Gold, kebun siap panen, & status rekan).
+
+### `V-006` — Sinkronisasi Co-op, Spawn Portal & Audit Performa Desa Utama
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🟢 POLISH & VERIFIKASI (Tahap 6)`
+* **Dependensi:** `V-002`–`V-005`.
+* **Deskripsi:** Menyelaraskan seluruh koordinat spawn balik portal & respawn, menjaga sinkronisasi 18 petak kebun `4b-A` & `RemotePlayer`, serta audit statis + tabrakan menyeluruh.
+* **Implementasi:**
+  * Menyelaraskan koordinat balik ke `GreenvaleVillage` (`768×512`) di seluruh peta terhubung: `SharedHouse.gd` → `(176, 152)`, `Ironpeak.gd` → `(384, 58)`, `WhisperingForest.gd` → `(706, 272)`, `Silverlake.gd` → `(384, 456)`, serta mempertahankan respawn `5A` `(176, 154)` di `ActionCombatHUD.gd` & `ws_router.py`.
+  * Menambahkan `_sanitize_village_spawn()` di `GreenvaleVillage.gd` untuk mencegah posisi simpanan lama/server jatuh ke dalam bangunan atau sungai tenggara.
+  * Audit statis & geometri penuh: `27/27` PNG valid, `202/202` referensi `res://` valid, `0` overlap collision pada semua titik spawn, portal, dermaga, dan area patroli 3 warga terhadap 51 collider desa, serta backend Python `0` error.

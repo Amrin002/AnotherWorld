@@ -635,8 +635,36 @@ func heal_action_hp(amount: int) -> int:
 	action_hp = mini(action_max_hp, action_hp + amount)
 	var gained := action_hp - before
 	if gained > 0:
+		self_character["current_hp"] = action_hp
 		action_stats_changed.emit()
 	return gained
+
+
+func restore_full_village_vitals() -> Dictionary:
+	# V-005: Air Mancur Alun-alun memulihkan HP, MP, & Stamina penuh di desa
+	if action_downed:
+		action_downed = false
+		player_downed_changed.emit(false)
+	var hp_gain := maxi(0, action_max_hp - action_hp)
+	var mp_gain := maxf(0.0, action_max_mp - action_mp)
+	var sta_gain := maxf(0.0, action_max_stamina - action_stamina)
+	action_hp = action_max_hp
+	action_mp = action_max_mp
+	action_stamina = action_max_stamina
+	self_character["current_hp"] = action_hp
+	action_stats_changed.emit()
+	return {"hp": hp_gain, "mp": int(round(mp_gain)), "stamina": int(round(sta_gain))}
+
+
+func restore_partial_village_vitals(hp_add: int, mp_add: float, sta_add: float) -> void:
+	# V-005: Istirahat santai di bangku, tikar piknik, atau api unggun
+	if action_downed:
+		return
+	action_hp = mini(action_max_hp, action_hp + maxi(0, hp_add))
+	action_mp = minf(action_max_mp, action_mp + maxf(0.0, mp_add))
+	action_stamina = minf(action_max_stamina, action_stamina + maxf(0.0, sta_add))
+	self_character["current_hp"] = action_hp
+	action_stats_changed.emit()
 
 
 func use_quick_slot(slot_idx: int) -> Dictionary:

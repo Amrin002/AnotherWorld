@@ -99,6 +99,8 @@ func _bake_procedural_sfx() -> void:
 	_named_sfx["hit"] = _make_sweep_wav(220.0, 72.0, 0.11, 0.36, "square")
 	_named_sfx["crit"] = _make_notes_wav([440.0, 180.0, 587.33], 0.055, 0.36, "square")
 	_named_sfx["heal"] = _make_notes_wav([440.0, 554.37, 659.25, 880.0], 0.055, 0.26, "sine")
+	_named_sfx["fountain_splash"] = _make_notes_wav([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.048, 0.24, "sine")
+	_named_sfx["cozy_rest"] = _make_notes_wav([392.0, 493.88, 587.33, 783.99], 0.068, 0.22, "triangle")
 	_named_sfx["victory"] = _make_notes_wav([523.25, 659.25, 783.99, 1046.5, 1046.5], 0.085, 0.30, "triangle")
 
 

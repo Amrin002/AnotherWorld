@@ -1,13 +1,17 @@
 extends Node2D
 
-## Peta Greenvale Village — Multiplayer 2 Pemain + Collision Y-Sort (Q-001) + Interaksi [E] Langsung (Q-003).
-## Tetap bisa dijalankan offline secara langsung (F6) tanpa server menyala.
+## Peta Greenvale Village — Overhaul Desa Utama Lebih Hidup (Fase 16: V-001 s/d V-006).
+## 768x512 cozy pixel-art village: Alun-alun Batu ber-air mancur, distrik pemukiman & toko,
+## Kebun Bersama berpagar rapi (4b-A), Zona Peternakan hidup, Sungai/Dermaga/Perahu/Tenda,
+## atmosfer siang-malam, warga dinamis + balon obrolan, & interaksi detail desa.
 
-const MAP_WIDTH: int = 640
-const MAP_HEIGHT: int = 400
+const MAP_WIDTH: int = 768
+const MAP_HEIGHT: int = 512
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const FarmAnimalScript := preload("res://scripts/world/FarmAnimal.gd")
+const VillageNPCScript := preload("res://scripts/world/VillageNPC.gd")
+const VillageAmbienceScript := preload("res://scripts/world/VillageAmbienceController.gd")
 const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const FARM_PLOT_SCENE: PackedScene = preload("res://scenes/world/FarmPlot.tscn")
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
@@ -18,10 +22,13 @@ const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/ui/DialogueBox.tsc
 const JOIN_TOAST_SCENE: PackedScene = preload("res://scenes/ui/JoinBattleToast.tscn")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 
+const COBBLESTONE_TEX: Texture2D = preload("res://assets/sprites/custom/village/cobblestone_tile.png")
+const VILLAGE_ASSET_DIR: String = "res://assets/sprites/custom/village/"
+
 const TETUA_SARI_LINES: Array[String] = [
-	"Selamat datang di Greenvale Village! Kamu dan rekanmu terbangun di dunia ini tanpa ingatan, tapi desa ini selalu ramah menyambut kalian.",
-	"Coba dekati Kebun Bersama di selatan lalu tekan [E] untuk menanam dan menyiram bibit. Tanaman tetap tumbuh meski kalian sedang offline!",
-	"Jika kalian sudah siap berpetualang, pergi ke Whispering Forest di timur dan selidiki reruntuhan Ancient Depths.",
+	"Selamat datang di Greenvale Village! Alun-alun batu dan air mancur di tengah desa ini selalu menjadi tempat berkumpul warga.",
+	"Kebun Bersama yang berpagar di timur laut siap kalian kelola! Tekan [E] untuk menanam & menyiram — tanaman tetap tumbuh meski kalian offline.",
+	"Di tenggara ada tepian sungai dan tenda petualang, sedangkan ke timur terdapat Whispering Forest menuju reruntuhan Ancient Depths.",
 ]
 
 var _remote_player: Node2D = null
@@ -31,6 +38,7 @@ var _shop_modal: Control = null
 var _dialogue_box: PanelContainer = null
 var _tetua_line_idx: int = 0
 var _farm_plots_by_coord: Dictionary = {}
+var _rowboat_sprite: Sprite2D = null
 
 @onready var ground_layer: Node2D = $GroundLayer
 @onready var farm_layer: Node2D = $FarmLayer
@@ -48,7 +56,7 @@ func _ready() -> void:
 	_build_farm_grid()
 
 	if player != null:
-		player.global_position = GameState.consume_pending_spawn(player.global_position)
+		player.global_position = _sanitize_village_spawn(GameState.consume_pending_spawn(player.global_position))
 		if player.has_method("set_camera_limits"):
 			player.set_camera_limits(0, 0, MAP_WIDTH, MAP_HEIGHT)
 		if player.has_signal("moved_network_tick"):
@@ -70,6 +78,8 @@ func _ready() -> void:
 	_setup_mvp_hud()
 	_decorate_village_with_custom_sprites()
 	_spawn_farm_animals()
+	_spawn_dynamic_villagers()
+	_setup_village_ambience()
 	_setup_interactables()
 	_setup_portals()
 	DayNightController.attach_to_region(self, "outdoor", Color.WHITE)
@@ -119,8 +129,33 @@ func _trigger_map_interact() -> bool:
 	return InteractableZoneScript.trigger_nearest(player.global_position)
 
 
+func _spawn_ground_decor_sprite(tex_path: String, pos: Vector2, scale_val: float = 1.0, z_val: int = -4) -> Sprite2D:
+	var spr := Sprite2D.new()
+	if ResourceLoader.exists(tex_path):
+		spr.texture = load(tex_path)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = pos
+	spr.scale = Vector2(scale_val, scale_val)
+	spr.z_index = z_val
+	ground_layer.add_child(spr)
+	return spr
+
+
+func _spawn_building_label(parent_body: Node2D, text_val: String, y_offset: float = -42.0) -> void:
+	var lbl := Label.new()
+	lbl.text = text_val
+	lbl.position = Vector2(-48.0, y_offset)
+	lbl.size = Vector2(96.0, 12.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 7)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+	lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+	lbl.add_theme_constant_override("outline_size", 2)
+	parent_body.add_child(lbl)
+
+
 func _decorate_village_with_custom_sprites() -> void:
-	# Ganti placeholder rumah dengan sprite house_main.png & masukkan ke YSortEntities
+	# 1. Rumah Bersama (Barat Laut) — sprite house_main.png + masuk YSortEntities
 	var house_node: Node2D = get_node_or_null("SharedHouse")
 	if house_node != null:
 		if house_node.get_parent() != ysort_entities:
@@ -136,88 +171,126 @@ func _decorate_village_with_custom_sprites() -> void:
 		house_spr.scale = Vector2(0.22, 0.22)
 		house_spr.position = Vector2(0, -14)
 		house_node.add_child(house_spr)
+		var sign_lbl := house_node.get_node_or_null("HouseSign") as Label
+		if sign_lbl != null:
+			sign_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+			sign_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+			sign_lbl.add_theme_constant_override("outline_size", 2)
 
-	# Pastikan pagar kebun ikut Y-Sort agar pemain bisa berjalan rapi di depan/belakangnya
-	var farm_fence: Node2D = get_node_or_null("FarmFenceTop")
-	if farm_fence != null and farm_fence.get_parent() != ysort_entities:
-		farm_fence.reparent(ysort_entities)
+	var farm_sign := get_node_or_null("FarmSign") as Label
+	if farm_sign != null:
+		farm_sign.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
+		farm_sign.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+		farm_sign.add_theme_constant_override("outline_size", 2)
 
-	# Q-001 + Q-006 + B-003: Semua pepohonan, sumur, kandang, semak, dan batu berskala proporsional + collider akurat
-	var props := [
-		{
-			"path": "res://assets/sprites/custom/environment/tree_oak.png",
-			"pos": Vector2(56, 90),
-			"scale": 0.12,
-			"col_size": Vector2(22, 16),
-			"spr_off": Vector2(0, -18),
-			"col_off": Vector2(0, -2),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/tree_pine.png",
-			"pos": Vector2(540, 100),
-			"scale": 0.125,
-			"col_size": Vector2(20, 16),
-			"spr_off": Vector2(0, -18),
-			"col_off": Vector2(0, -2),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/tree_apple.png",
-			"pos": Vector2(490, 308),
-			"scale": 0.165,
-			"col_size": Vector2(20, 16),
-			"spr_off": Vector2(0, -16),
-			"col_off": Vector2(0, -2),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/tree_oak.png",
-			"pos": Vector2(72, 328),
-			"scale": 0.12,
-			"col_size": Vector2(22, 16),
-			"spr_off": Vector2(0, -18),
-			"col_off": Vector2(0, -2),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/house_barn.png",
-			"pos": Vector2(530, 214),
-			"scale": 0.23,
-			"col_size": Vector2(68, 36),
-			"spr_off": Vector2(0, -20),
-			"col_off": Vector2(0, -10),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/well.png",
-			"pos": Vector2(285, 142),
-			"scale": 0.20,
-			"col_size": Vector2(22, 18),
-			"spr_off": Vector2(0, -11),
-			"col_off": Vector2(0, -6),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/bush.png",
-			"pos": Vector2(250, 246),
-			"scale": 0.12,
-			"col_size": Vector2(16, 12),
-			"spr_off": Vector2(0, -5),
-			"col_off": Vector2(0, -4),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/rock_mossy.png",
-			"pos": Vector2(465, 142),
-			"scale": 0.13,
-			"col_size": Vector2(22, 16),
-			"spr_off": Vector2(0, -6),
-			"col_off": Vector2(0, -5),
-		},
-		{
-			"path": "res://assets/sprites/custom/environment/stump.png",
-			"pos": Vector2(120, 266),
-			"scale": 0.11,
-			"col_size": Vector2(14, 12),
-			"spr_off": Vector2(0, -5),
-			"col_off": Vector2(0, -4),
-		},
+	# 2. Bangunan Utama Baru (V-001 + V-002): Pondok Tetua Sari, Pondok Toko Pak Budi, Gudang Kayu, Kandang, & Tenda Kemah
+	var straw_body := WorldPropHelper.spawn_solid_prop(
+		ysort_entities,
+		VILLAGE_ASSET_DIR + "cottage_straw.png",
+		Vector2(458, 106),
+		1.15,
+		Vector2(54, 28),
+		Vector2(0, -14),
+		Vector2(0, 8)
+	)
+	_spawn_building_label(straw_body, "Pondok Tetua", -54.0)
+
+	var blue_shop := WorldPropHelper.spawn_solid_prop(
+		ysort_entities,
+		VILLAGE_ASSET_DIR + "cottage_blue.png",
+		Vector2(508, 206),
+		1.15,
+		Vector2(58, 28),
+		Vector2(0, -14),
+		Vector2(0, 8)
+	)
+	_spawn_building_label(blue_shop, "Toko Desa", -54.0)
+
+	WorldPropHelper.spawn_solid_prop(
+		ysort_entities,
+		VILLAGE_ASSET_DIR + "wooden_shed.png",
+		Vector2(72, 212),
+		1.12,
+		Vector2(48, 24),
+		Vector2(0, -14),
+		Vector2(0, 6)
+	)
+
+	var barn_body := WorldPropHelper.spawn_solid_prop(
+		ysort_entities,
+		"res://assets/sprites/custom/environment/house_barn.png",
+		Vector2(176, 344),
+		0.24,
+		Vector2(68, 34),
+		Vector2(0, -18),
+		Vector2(0, -6)
+	)
+	_spawn_building_label(barn_body, "Kandang Ternak", -54.0)
+
+	WorldPropHelper.spawn_solid_prop(
+		ysort_entities,
+		VILLAGE_ASSET_DIR + "camp_tent.png",
+		Vector2(654, 314),
+		1.08,
+		Vector2(34, 18),
+		Vector2(0, -10),
+		Vector2(0, 4)
+	)
+
+	# 3. Alun-alun Batu Tengah (Air Mancur, Lampu Jalan, Bangku, Papan Arah, Sumur, Api Unggun)
+	var village_props := [
+		# Air Mancur Tengah Alun-alun
+		{"path": VILLAGE_ASSET_DIR + "fountain.png", "pos": Vector2(384, 272), "scale": 1.12, "col_size": Vector2(28, 16), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 2)},
+		# 5 Lampu Jalan Desa
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 218), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 218), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 326), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 326), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(116, 248), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		# Bangku Kayu Alun-alun
+		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(422, 202), "scale": 1.0, "col_size": Vector2(26, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(346, 336), "scale": 1.0, "col_size": Vector2(26, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		# Papan Penunjuk Arah
+		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(312, 246), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(576, 246), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
+		# Sumur Desa (Utara Alun-alun)
+		{"path": "res://assets/sprites/custom/environment/well.png", "pos": Vector2(332, 154), "scale": 0.20, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -11), "col_off": Vector2(0, -4)},
+		# Prop Halaman Rumah, Toko, Kebun & Peternakan
+		{"path": VILLAGE_ASSET_DIR + "mailbox.png", "pos": Vector2(124, 148), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(110, 124), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(406, 118), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(546, 98), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(734, 144), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(236, 134), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(506, 130), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(464, 232), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
+		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(116, 366), "scale": 1.05, "col_size": Vector2(16, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(234, 384), "scale": 1.05, "col_size": Vector2(16, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "water_trough.png", "pos": Vector2(114, 444), "scale": 1.05, "col_size": Vector2(24, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "campfire.png", "pos": Vector2(612, 336), "scale": 1.05, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		# Pohon Hijau + Pohon Birch Daun Emas (Perimeter & Aksentuasi Desa)
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(52, 68), "scale": 0.125, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(106, 74), "scale": 1.05, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(256, 62), "scale": 0.125, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(314, 72), "scale": 1.0, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(544, 52), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(726, 60), "scale": 0.12, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(52, 148), "scale": 1.02, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
+		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(268, 186), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -2)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(274, 384), "scale": 1.0, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(310, 466), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(548, 336), "scale": 0.98, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
+		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(716, 326), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -2)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(442, 462), "scale": 0.115, "col_size": Vector2(20, 14), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		# Semak, Batu Berlumut, Batang Tumbang, & Tunggul
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(256, 232), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(546, 234), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(316, 98), "scale": 0.12, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -6), "col_off": Vector2(0, -4)},
+		{"path": "res://assets/sprites/custom/environment/fallen_log.png", "pos": Vector2(218, 56), "scale": 0.13, "col_size": Vector2(26, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -2)},
+		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(138, 66), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(692, 300), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
 	]
-	for p in props:
+	for p in village_props:
 		WorldPropHelper.spawn_solid_prop(
 			ysort_entities,
 			p["path"],
@@ -228,33 +301,113 @@ func _decorate_village_with_custom_sprites() -> void:
 			p.get("col_off", Vector2.ZERO)
 		)
 
-	# NPC Desa (Pak Budi & Tetua Sari) dengan skala sebanding Player (0.105 -> ~22px)
-	WorldPropHelper.spawn_solid_npc(
+	# 4. Pagar Kebun Bersama (Timur Laut) & Pagar Padang Ternak (Barat Daya)
+	_build_village_fences()
+
+	# 5. Dekorasi Lantai Walkable (Tikar Piknik, Dermaga Kayu, Perahu, Bunga, Jamur, & Alang-alang Sungai)
+	_spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "picnic_blanket.png", Vector2(304, 354), 1.05, -4)
+	_spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "wooden_dock.png", Vector2(604, 386), 1.1, -3)
+	_rowboat_sprite = _spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "rowboat.png", Vector2(656, 404), 1.05, -3)
+
+	var flowers := [
+		Vector2(298, 212), Vector2(462, 168), Vector2(548, 170),
+		Vector2(270, 316), Vector2(332, 382), Vector2(478, 326),
+		Vector2(104, 294), Vector2(696, 232), Vector2(420, 412),
+	]
+	for fpos in flowers:
+		_spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "flower_patch.png", fpos, 1.0, -4)
+
+	var mushrooms := [
+		Vector2(84, 96), Vector2(282, 74), Vector2(734, 94),
+		Vector2(48, 276), Vector2(334, 444), Vector2(732, 344),
+	]
+	for mpos in mushrooms:
+		_spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "red_mushroom.png", mpos, 1.0, -4)
+
+	var reeds := [
+		Vector2(476, 424), Vector2(526, 456), Vector2(698, 448),
+		Vector2(734, 404), Vector2(552, 396),
+	]
+	for rpos in reeds:
+		_spawn_ground_decor_sprite(VILLAGE_ASSET_DIR + "cattails.png", rpos, 1.0, -2)
+
+	# 6. Pembatas Air Sungai Tenggara (mencegah berjalan ke air, dermaga tetap bisa dipijak!)
+	WorldPropHelper.add_blocking_zone(self, Rect2(464, 396, 126, 116), "RiverBlockWest")
+	WorldPropHelper.add_blocking_zone(self, Rect2(590, 404, 28, 108), "RiverBlockUnderDock")
+	WorldPropHelper.add_blocking_zone(self, Rect2(618, 384, 150, 128), "RiverBlockEast")
+
+	# 7. NPC Utama Desa (Pak Budi di depan Toko Biru, Tetua Sari di depan Pondok Jerami) + Balon Obrolan (V-004)
+	var pak_budi := WorldPropHelper.spawn_solid_npc(
 		ysort_entities,
 		"Pak Budi",
 		"res://assets/sprites/custom/npcs/merchant_pak_budi.png",
-		Vector2(315, 148),
+		Vector2(486, 244),
 		0.105
 	)
-	WorldPropHelper.spawn_solid_npc(
+	VillageNPCScript.attach_ambient_bubble(
+		pak_budi,
+		{
+			"morning": ["Bibit segar baru tiba!", "Pagi! Mau belanja?"],
+			"day": ["Stok ramuan lengkap!", "Jual panen di sini~"],
+			"evening": ["Senja indah di alun-alun!", "Sebelum tutup, mampir yuk!"],
+			"night": ["Lampu toko tetap nyala~", "Hati-hati kalau ke hutan!"],
+			"default": ["Mampir ke Toko Desa!"],
+		},
+		-46.0,
+		11
+	)
+	var tetua_sari := WorldPropHelper.spawn_solid_npc(
 		ysort_entities,
 		"Tetua Sari",
 		"res://assets/sprites/custom/npcs/elder_tetua_sari.png",
-		Vector2(248, 148),
+		Vector2(432, 152),
 		0.105
+	)
+	VillageNPCScript.attach_ambient_bubble(
+		tetua_sari,
+		{
+			"morning": ["Udara pagi Greenvale sejuk~", "Semoga harimu berkah."],
+			"day": ["Desa terasa makin ramai!", "Air mancur membawa damai."],
+			"evening": ["Lentera desa segera menyala.", "Jangan lupa istirahat ya."],
+			"night": ["Kunang-kunang bermunculan~", "Malam tenang di Greenvale."],
+			"default": ["Selamat datang, petualang."],
+		},
+		-46.0,
+		23
 	)
 
 
+func _build_village_fences() -> void:
+	# Pagar Kebun Bersama (x: 564..716, y: 82..184) dengan gerbang masuk lebar di selatan (x: 616..664)
+	for fx in [576, 600, 624, 648, 672, 696]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 82), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+	for fx in [576, 600, 676, 700]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 184), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+	for fy in [98, 122, 146, 170]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(564, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(714, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
+
+	# Pagar Padang Ternak Barat Daya (rapi di sisi kiri, kanan, dan sebagian depan, gerbang terbuka lebar)
+	for fx in [48, 72, 96, 120]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 332), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+	for fy in [366, 390, 414, 438, 462]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(256, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
+	for fx in [48, 72, 96, 120, 144, 168, 192, 216, 240]:
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 480), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+
+
 func _spawn_farm_animals() -> void:
-	# Hewan ternak hidup (Ayam, Sapi, Domba) berkeliaran & makan rumput di padang rumput sekitar kandang
-	var barn_pasture_chickens := Rect2(468, 236, 120, 48)
-	var barn_pasture_large := Rect2(514, 248, 92, 96)
+	# Hewan ternak hidup di padang rumput kandang + 1 ayam ceria jalan-jalan dekat alun-alun (seperti referensi!)
+	var pasture_chickens := Rect2(104, 386, 124, 44)
+	var pasture_large := Rect2(54, 392, 186, 74)
+	var plaza_roam := Rect2(276, 260, 62, 46)
 	var animal_defs := [
-		{"species": "chicken", "pos": Vector2(496, 250), "rect": barn_pasture_chickens, "prompt_y": -18.0},
-		{"species": "chicken", "pos": Vector2(552, 246), "rect": barn_pasture_chickens, "prompt_y": -18.0},
-		{"species": "cow", "pos": Vector2(562, 286), "rect": barn_pasture_large, "prompt_y": -26.0},
-		{"species": "sheep", "pos": Vector2(532, 316), "rect": barn_pasture_large, "prompt_y": -23.0},
-		{"species": "sheep", "pos": Vector2(578, 326), "rect": barn_pasture_large, "prompt_y": -23.0},
+		{"species": "chicken", "pos": Vector2(142, 404), "rect": pasture_chickens, "prompt_y": -18.0},
+		{"species": "chicken", "pos": Vector2(308, 282), "rect": plaza_roam, "prompt_y": -18.0},
+		{"species": "cow", "pos": Vector2(82, 414), "rect": pasture_large, "prompt_y": -26.0},
+		{"species": "cow", "pos": Vector2(182, 444), "rect": pasture_large, "prompt_y": -26.0},
+		{"species": "sheep", "pos": Vector2(226, 430), "rect": pasture_large, "prompt_y": -23.0},
+		{"species": "sheep", "pos": Vector2(154, 456), "rect": pasture_large, "prompt_y": -23.0},
 	]
 	for i in range(animal_defs.size()):
 		var cfg: Dictionary = animal_defs[i]
@@ -277,11 +430,173 @@ func _spawn_farm_animals() -> void:
 		)
 
 
+func _spawn_dynamic_villagers() -> void:
+	# V-004: 3 warga desa baru dengan patroli santai, balon obrolan, & dialog siang/malam
+	var villager_defs := [
+		{
+			"name": "Bima",
+			"role": "Penjaga Kebun",
+			"texture": "res://assets/sprites/custom/npcs/bima_gardener.png",
+			"pos": Vector2(636, 206),
+			"wander_rect": Rect2(604, 198, 68, 34),
+			"scale": 0.90,
+			"speed": 15.0,
+			"ambient_lines": {
+				"morning": ["Saatnya siram kebun!", "Lebah pagi rajin sekali~"],
+				"day": ["Tanaman tumbuh subur!", "Tanah hari ini gembur~"],
+				"evening": ["Sore gini enak cek panen.", "Angin kebun sejuk sekali."],
+				"night": ["Tanaman tetap tumbuh malam ini!", "Hati-hati gelap di kebun~"],
+				"default": ["Kebun Bersama makin hijau!"],
+			},
+			"dialogue_lines": {
+				"morning": [
+					"Pagi, petualang! Aku Bima, penjaga kebun. Bibit yang kalian tanam dan siram di petak berpagar akan terus tumbuh bahkan saat kalian offline!",
+					"Lebah-lebah di dekat pagar membantu penyerbukan supaya panen lobak dan gandum makin subur."
+				],
+				"day": [
+					"Siang terik begini cocok banget memanen hasil kebun lalu menjualnya ke Pak Budi untuk mengisi Kas Rumah Bersama!",
+					"Kalau butuh bibit baru, Toko Pak Budi tepat di sebelah barat daya gerbang kebun ini."
+				],
+				"evening": [
+					"Sore yang hangat! Pastikan semua petak sudah disiram 1x sebelum berangkat ke hutan atau dungeon."
+				],
+				"night": [
+					"Malam sudah turun, tapi jangan khawatir—tanaman di Kebun Bersama tetap tumbuh mengikuti waktu dunia. Istirahatlah kalau lelah!"
+				],
+				"default": [
+					"Halo! Aku Bima. Rawat Kebun Bersama di balik pagar kayu ini bersama rekanmu ya!"
+				],
+			},
+		},
+		{
+			"name": "Rina",
+			"role": "Perawat Ternak",
+			"texture": "res://assets/sprites/custom/npcs/rina_rancher.png",
+			"pos": Vector2(214, 308),
+			"wander_rect": Rect2(186, 294, 58, 24),
+			"scale": 0.90,
+			"speed": 16.0,
+			"ambient_lines": {
+				"morning": ["Ayam-ayam bangun pagi!", "Waktunya isi jerami~"],
+				"day": ["Sapi & domba sehat semua!", "Coba elus mereka pakai [E]~"],
+				"evening": ["Sore-sore ternak makin tenang.", "Si ayam nakal ke alun-alun lagi!"],
+				"night": ["Sst, ternak sudah mengantuk~", "Lampu jalan bikin kandang aman."],
+				"default": ["Hewan di sini ramah semua!"],
+			},
+			"dialogue_lines": {
+				"morning": [
+					"Selamat pagi! Aku Rina, perawat ternak Greenvale. Coba dekati ayam, sapi, atau domba lalu tekan [E] untuk mengelus mereka!"
+				],
+				"day": [
+					"Lihat deh, satu ayam kami suka banget jalan-jalan dekat alun-alun batu. Warga malah senang melihatnya!",
+					"Jerami emas dan bak air minum selalu kusiapkan supaya semua ternak di barat daya desa ini bahagia."
+				],
+				"evening": [
+					"Matahari mulai condong ke barat. Kalau capek berpetualang, kamu bisa duduk santai di tikar piknik atau bangku alun-alun."
+				],
+				"night": [
+					"Malam di dekat kandang selalu damai. Dengar suara kunang-kunang dan aliran sungai dari kejauhan?"
+				],
+				"default": [
+					"Halo! Aku Rina. Jangan sungkan menyapa hewan ternak kami ya!"
+				],
+			},
+		},
+		{
+			"name": "Kakek Darto",
+			"role": "Pemancing Sungai",
+			"texture": "res://assets/sprites/custom/npcs/kakek_darto.png",
+			"pos": Vector2(582, 362),
+			"wander_rect": Rect2(566, 352, 40, 20),
+			"scale": 0.90,
+			"speed": 12.0,
+			"ambient_lines": {
+				"morning": ["Air sungai pagi jernih~", "Perahu siap didayung!"],
+				"day": ["Ikan suka main di dermaga.", "Silverlake di selatan lebih luas!"],
+				"evening": ["Api unggun mulai hangat~", "Senja di tepi sungai terbaik!"],
+				"night": ["Bintang memantul di sungai~", "Hangatkan diri di api unggun!"],
+				"default": ["Suara sungai bikin tenang~"],
+			},
+			"dialogue_lines": {
+				"morning": [
+					"Ho ho, pagi anak muda! Aku Kakek Darto. Sungai kecil ini mengalir langsung menuju danau luas Silverlake di arah selatan."
+				],
+				"day": [
+					"Kalau ingin memancing ikan perak sungguhan, ikuti jalan batu ke arah selatan sampai gerbang Silverlake!",
+					"Dermaga kayu dan perahu ini sering jadi tempat favorit petualang melepas penat sambil menatap air."
+				],
+				"evening": [
+					"Angin sore di tepi sungai terasa sejuk. Api unggun di sebelah tenda itu boleh kamu pakai untuk menghangatkan diri."
+				],
+				"night": [
+					"Malam begini, duduk dekat api unggun sambil melihat kunang-kunang menari di atas sungai rasanya tak tergantikan."
+				],
+				"default": [
+					"Ho ho! Nikmati ketenangan tepian sungai Greenvale, nak."
+				],
+			},
+		},
+	]
+	for i in range(villager_defs.size()):
+		var cfg: Dictionary = villager_defs[i]
+		var npc := VillageNPCScript.spawn_villager(ysort_entities, cfg, i + 1)
+		InteractableZoneScript.create_zone(
+			npc,
+			Vector2.ZERO,
+			24.0,
+			"Bicara %s" % npc.npc_name,
+			func(): _on_talk_villager(npc),
+			Vector2(0, -34)
+		)
+
+
+func _setup_village_ambience() -> void:
+	# V-003: Atmosfer & animasi hidup 60+ FPS (asap, air mancur, lebah, kupu-kupu, api unggun, & cahaya malam)
+	var ambience := VillageAmbienceScript.new()
+	ambience.name = "VillageAmbienceController"
+	ambience.map_size = Vector2(float(MAP_WIDTH), float(MAP_HEIGHT))
+	ambience.chimney_points = [
+		Vector2(194, 62),  # Cerobong Rumah Bersama
+		Vector2(525, 162), # Cerobong Pondok Toko Pak Budi
+	]
+	ambience.fountain_pos = Vector2(384, 272)
+	ambience.lamp_points = [
+		Vector2(326, 198),
+		Vector2(442, 198),
+		Vector2(326, 306),
+		Vector2(442, 306),
+		Vector2(116, 228),
+	]
+	ambience.window_glow_points = [
+		Vector2(196, 114), # Jendela Rumah Bersama
+		Vector2(472, 110), # Jendela Pondok Tetua Sari
+		Vector2(522, 210), # Jendela Pondok Toko Pak Budi
+	]
+	ambience.campfire_pos = Vector2(612, 334)
+	ambience.bee_anchors = [
+		Vector2(110, 118),
+		Vector2(406, 112),
+		Vector2(546, 94),
+		Vector2(640, 128),
+		Vector2(734, 138),
+	]
+	ambience.butterfly_anchors = [
+		Vector2(298, 210),
+		Vector2(462, 166),
+		Vector2(332, 378),
+		Vector2(548, 168),
+		Vector2(480, 324),
+	]
+	ambience.river_rect = Rect2(472, 396, 276, 102)
+	ambience.boat_node = _rowboat_sprite
+	add_child(ambience)
+
+
 func _setup_interactables() -> void:
-	# Q-003: Zona interaksi langsung dengan indikator [E] mengambang
+	# Zona interaksi langsung [E] di desa utama
 	InteractableZoneScript.create_zone(
 		self,
-		Vector2(176, 124),
+		Vector2(176, 144),
 		22.0,
 		"Masuk Rumah",
 		_on_enter_house,
@@ -289,7 +604,7 @@ func _setup_interactables() -> void:
 	)
 	InteractableZoneScript.create_zone(
 		self,
-		Vector2(315, 148),
+		Vector2(486, 244),
 		24.0,
 		"Toko Pak Budi",
 		_on_open_shop,
@@ -297,7 +612,7 @@ func _setup_interactables() -> void:
 	)
 	InteractableZoneScript.create_zone(
 		self,
-		Vector2(248, 148),
+		Vector2(432, 152),
 		24.0,
 		"Bicara Tetua Sari",
 		_on_talk_tetua_sari,
@@ -305,19 +620,84 @@ func _setup_interactables() -> void:
 	)
 	InteractableZoneScript.create_zone(
 		self,
-		Vector2(285, 142),
-		26.0,
+		Vector2(332, 154),
+		24.0,
 		"Periksa Sumur",
 		_on_inspect_well,
 		Vector2(0, -30)
 	)
+	# V-005: Interaksi detail desa (Air Mancur Pemulih, Bangku, Tikar Piknik, Papan Arah, Kotak Surat, Api Unggun)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(384, 272),
+		32.0,
+		"Segarkan Diri",
+		_on_use_fountain,
+		Vector2(0, -32)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(422, 202),
+		24.0,
+		"Istirahat di Bangku",
+		func(): _on_rest_spot(Vector2(422, 202), "Bangku Utara Alun-alun", "Kamu duduk sejenak di bangku kayu menikmati semilir angin alun-alun."),
+		Vector2(0, -24)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(346, 336),
+		24.0,
+		"Istirahat di Bangku",
+		func(): _on_rest_spot(Vector2(346, 336), "Bangku Selatan Alun-alun", "Gemericik air mancur di dekat bangku membuat lelahmu perlahan hilang."),
+		Vector2(0, -24)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(304, 354),
+		24.0,
+		"Santai di Tikar",
+		func(): _on_rest_spot(Vector2(304, 354), "Tikar Piknik Desa", "Piknik kecil di rumput hijau! Tubuh dan pikiran terasa lebih segar."),
+		Vector2(0, -22)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(312, 246),
+		24.0,
+		"Baca Papan Arah",
+		_on_read_signpost,
+		Vector2(0, -28)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(576, 246),
+		24.0,
+		"Baca Papan Arah",
+		_on_read_signpost,
+		Vector2(0, -28)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(124, 148),
+		22.0,
+		"Cek Kotak Surat",
+		_on_check_mailbox,
+		Vector2(0, -26)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(612, 336),
+		26.0,
+		"Hangatkan Diri",
+		_on_warm_campfire,
+		Vector2(0, -24)
+	)
 
 
 func _setup_portals() -> void:
-	# Q-004: Gerbang alami di tepi desa menuju 3 wilayah sekitar
+	# 3 Gerbang wilayah di ujung jalan utama desa
 	PortalGateScript.create_portal(
 		self,
-		Vector2(612, 192),
+		Vector2(744, 272),
 		Vector2(22, 42),
 		"→ Hutan",
 		"res://scenes/world/WhisperingForest.tscn",
@@ -327,7 +707,7 @@ func _setup_portals() -> void:
 	)
 	PortalGateScript.create_portal(
 		self,
-		Vector2(180, 374),
+		Vector2(384, 488),
 		Vector2(44, 18),
 		"↓ Silverlake",
 		"res://scenes/world/Silverlake.tscn",
@@ -337,7 +717,7 @@ func _setup_portals() -> void:
 	)
 	PortalGateScript.create_portal(
 		self,
-		Vector2(408, 28),
+		Vector2(384, 24),
 		Vector2(44, 18),
 		"↑ Ironpeak",
 		"res://scenes/world/Ironpeak.tscn",
@@ -347,21 +727,151 @@ func _setup_portals() -> void:
 	)
 
 
+func _on_talk_villager(npc: VillageNPC) -> void:
+	_close_any_open_modal()
+	if player != null:
+		npc.face_point(player.global_position)
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("interact")
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue(npc.get_speaker_title(), npc.get_next_dialogue())
+
+
 func _on_talk_tetua_sari() -> void:
 	_close_any_open_modal()
-	var line := TETUA_SARI_LINES[_tetua_line_idx % TETUA_SARI_LINES.size()]
+	var phase := str(GameState.world_clock.get("phase", "day")).to_lower()
+	var line := ""
+	if phase == "night" and (_tetua_line_idx % 2 == 0):
+		line = "Malam di Greenvale begitu damai, ya? Lampu alun-alun dan kunang-kunang selalu menemani warga. Jika lelah, segarkan diri di Air Mancur."
+	elif phase == "evening" and (_tetua_line_idx % 2 == 0):
+		line = "Langit sore mulai keemasan! Jangan lupa cek Kebun Bersama dan simpan barang berharga di Gudang Rumah Bersama."
+	else:
+		line = TETUA_SARI_LINES[_tetua_line_idx % TETUA_SARI_LINES.size()]
 	_tetua_line_idx += 1
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("interact")
 	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
 		_dialogue_box.show_dialogue("Tetua Sari (Penjaga Desa)", line)
 
 
 func _on_inspect_well() -> void:
 	_close_any_open_modal()
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("water")
 	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
 		_dialogue_box.show_dialogue(
 			"Sumur Desa Greenvale",
 			"Air sumurnya jernih dan sejuk! Air dari sumur ini dipakai warga untuk menyiram Kebun Bersama."
 		)
+
+
+func _on_use_fountain() -> void:
+	# V-005: Air Mancur Alun-alun memulihkan HP, MP, & Stamina penuh di desa
+	_close_any_open_modal()
+	var restored: Dictionary = GameState.restore_full_village_vitals()
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("fountain_splash")
+	var fx_pos := player.global_position + Vector2(0, -14) if player != null else Vector2(384, 258)
+	MapVisualHelper.spawn_pixel_burst(ysort_entities, Vector2(384, 264), Color(0.55, 0.90, 1.0), 10)
+	MapVisualHelper.spawn_pixel_burst(ysort_entities, fx_pos, Color(0.72, 0.98, 1.0), 6)
+	MapVisualHelper.spawn_world_floating_text(
+		ysort_entities,
+		fx_pos - Vector2(0, 8),
+		"HP/MP/STA Penuh! ✨",
+		Color(0.66, 0.96, 1.0)
+	)
+	var gained_any := int(restored.get("hp", 0)) > 0 or int(restored.get("mp", 0)) > 0 or int(restored.get("stamina", 0)) > 0
+	if hint_label != null:
+		hint_label.text = (
+			"Segar sekali! HP, MP, & Stamina pulih penuh di Air Mancur Alun-alun."
+			if gained_any
+			else "Air mancur sejuk! HP, MP, & Stamina kamu sudah penuh."
+		)
+
+
+func _on_rest_spot(spot_pos: Vector2, spot_title: String, msg: String) -> void:
+	# V-005: Istirahat santai di bangku kayu atau tikar piknik
+	_close_any_open_modal()
+	GameState.restore_partial_village_vitals(20, 20.0, 40.0)
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("cozy_rest")
+	var fx_pos := player.global_position + Vector2(0, -14) if player != null else spot_pos
+	MapVisualHelper.spawn_pixel_burst(ysort_entities, fx_pos, Color(1.0, 0.92, 0.62), 6)
+	MapVisualHelper.spawn_world_floating_text(ysort_entities, fx_pos - Vector2(0, 8), "Rileks~ ♪", Color(1.0, 0.94, 0.72))
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue(spot_title, msg + "\n(+20 HP, +20 MP, +40 Stamina)")
+
+
+func _on_warm_campfire() -> void:
+	# V-005: Hangatkan diri di api unggun tepi sungai
+	_close_any_open_modal()
+	GameState.restore_partial_village_vitals(15, 28.0, 45.0)
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("cozy_rest")
+	var fx_pos := Vector2(612, 326)
+	MapVisualHelper.spawn_pixel_burst(ysort_entities, fx_pos, Color(1.0, 0.70, 0.30), 8)
+	MapVisualHelper.spawn_world_floating_text(ysort_entities, fx_pos - Vector2(0, 10), "Hangat~ 🔥", Color(1.0, 0.82, 0.48))
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue(
+			"Api Unggun Perkemahan",
+			"Cahaya api unggun di tepi sungai menghangatkan tubuhmu sebelum petualangan berikutnya.\n(+15 HP, +28 MP, +45 Stamina)"
+		)
+
+
+func _on_read_signpost() -> void:
+	# V-005: Papan Penunjuk Arah Desa
+	_close_any_open_modal()
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("cozy_rest")
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue(
+			"Papan Arah Greenvale Village",
+			"↑ Utara: Tambang Ironpeak & Pondok Tetua Sari\n"
+			+ "→ Timur: Kebun Bersama, Toko Pak Budi, & Whispering Forest (menuju Dungeon)\n"
+			+ "↓ Selatan: Danau Silverlake & Tepian Sungai Desa\n"
+			+ "← Barat: Rumah Bersama & Kandang Ternak"
+		)
+
+
+func _on_check_mailbox() -> void:
+	# V-005: Kotak Surat Rumah Bersama — ringkasan status dunia & kebun
+	_close_any_open_modal()
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("cozy_rest")
+	var world_name := str(GameState.active_world.get("name", "Greenvale (Mode Offline)"))
+	var invite_code := str(GameState.active_world.get("invite_code", "-"))
+	var day_num := int(GameState.world_clock.get("day", 1))
+	var phase := str(GameState.world_clock.get("phase", "day"))
+	var weather := str(GameState.world_clock.get("weather", "clear"))
+	var p_gold := int(GameState.self_character.get("personal_gold", GameState.offline_gold))
+	var h_gold := int(GameState.active_world.get("household_gold", 0))
+	var partner_online := bool(GameState.partner_state.get("online", false))
+	var partner_name := str(GameState.partner_state.get("name", "Belum bergabung"))
+	var ready_plots := 0
+	for plot_v in _farm_plots_by_coord.values():
+		var plot: Node = plot_v
+		if is_instance_valid(plot) and plot.has_method("get_prompt_text"):
+			if "Panen" in str(plot.call("get_prompt_text")):
+				ready_plots += 1
+	var summary := (
+		"Dunia: %s | Kode: %s\n"
+		+ "Waktu: Hari %d (%s, cuaca: %s)\n"
+		+ "Gold Pribadi: %dG | Kas Rumah: %dG\n"
+		+ "Kebun Siap Panen: %d/18 petak | Rekan: %s (%s)"
+	) % [
+		world_name,
+		invite_code,
+		day_num,
+		phase,
+		weather,
+		p_gold,
+		h_gold,
+		ready_plots,
+		partner_name,
+		"Online" if partner_online else "Offline",
+	]
+	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
+		_dialogue_box.show_dialogue("Kotak Surat Rumah Bersama", summary)
 
 
 func _setup_mvp_hud() -> void:
@@ -388,7 +898,6 @@ func _setup_mvp_hud() -> void:
 	var toast: Control = JOIN_TOAST_SCENE.instantiate()
 	hud.add_child(toast)
 
-	# Kontrol layar sentuh otomatis tampil di perangkat mobile/tablet (T-022 + Q-003)
 	var touch: Control = TOUCH_CONTROLS_SCENE.instantiate()
 	hud.add_child(touch)
 	if touch.has_signal("direction_changed") and player != null:
@@ -397,7 +906,6 @@ func _setup_mvp_hud() -> void:
 		touch.interact_pressed.connect(_trigger_map_interact)
 	ActionCombatHUDScript.attach(self, hud, player, 6.0, touch)
 
-	# Bilah tombol pintasan bawah yang ramping & pas di resolusi 480x270
 	var bar := HBoxContainer.new()
 	bar.anchor_left = 0.0
 	bar.anchor_right = 1.0
@@ -490,7 +998,7 @@ func _apply_initial_hud() -> void:
 
 	if GameState.active_world.is_empty():
 		title_label.text = "Greenvale Village (Mode Offline)"
-		hint_label.text = "WASD: Jalan | [E]: Aksi | [Spasi/Klik]: Serang | [1-3]: Item"
+		hint_label.text = "WASD: Jalan | [E]: Aksi | [Spasi/Klik]: Serang | [Q/R/F]: Skill"
 		return
 
 	var code := str(GameState.active_world.get("invite_code", "-"))
@@ -506,13 +1014,31 @@ func _on_player_moved_network_tick(pos: Vector2, facing: String, is_moving: bool
 	NetworkManager.send_player_move(pos, facing, is_moving)
 
 
+func _sanitize_village_spawn(pos: Vector2) -> Vector2:
+	# V-006: Cegah spawn lama/server jatuh ke dalam batas peta, sungai tenggara, atau tengah bangunan
+	var p := Vector2(clampf(pos.x, 36.0, float(MAP_WIDTH - 36)), clampf(pos.y, 44.0, float(MAP_HEIGHT - 44)))
+	var unsafe_rects: Array[Rect2] = [
+		Rect2(128, 82, 96, 54),   # Rumah Bersama
+		Rect2(428, 88, 60, 38),   # Pondok Tetua Sari
+		Rect2(476, 188, 64, 38),  # Pondok Toko Pak Budi
+		Rect2(44, 194, 56, 36),   # Gudang Kayu
+		Rect2(138, 316, 76, 44),  # Kandang Ternak
+		Rect2(460, 392, 308, 120),# Sungai Tenggara
+	]
+	for r in unsafe_rects:
+		if r.has_point(p):
+			return Vector2(176.0, 152.0)
+	return p
+
+
 func _on_world_joined(payload: Dictionary) -> void:
 	var self_data: Dictionary = payload.get("self", {})
 	if not self_data.is_empty() and player != null:
-		player.global_position = Vector2(
+		var raw_pos := Vector2(
 			float(self_data.get("x", player.global_position.x)),
 			float(self_data.get("y", player.global_position.y))
 		)
+		player.global_position = _sanitize_village_spawn(raw_pos)
 		player.set_character_identity(
 			str(self_data.get("name", "Player")),
 			Color("#3a8f5c"),
@@ -532,7 +1058,6 @@ func _on_world_joined(payload: Dictionary) -> void:
 	if bool(partner.get("online", false)):
 		_spawn_or_update_remote_player(partner, true)
 
-	# T-021: Jika pemain reconnect di tengah battle aktif, otomatis pulihkan BattleScene
 	if not GameState.active_battle.is_empty():
 		get_tree().change_scene_to_file("res://scenes/battle/BattleScene.tscn")
 
@@ -606,12 +1131,17 @@ func _spawn_or_update_remote_player(data: Dictionary, is_initial: bool) -> void:
 
 
 func _build_ground_tiles() -> void:
-	# Q-005: TileMapLayer nyata memakai tileset Mystic Woods (grass.png & plains.png)
+	# V-002: Jalan desa terstruktur + tanah kebun berpagar + Alun-alun Batu tengah + Sungai Desa tenggara
 	var path_rects: Array = [
-		Rect2(112, 176, 512, 32), # Jalan utama barat-timur menuju Whispering Forest
-		Rect2(160, 112, 32, 80),  # Jalan masuk pintu Rumah Bersama
-		Rect2(160, 208, 32, 176), # Cabang selatan menuju Silverlake
-		Rect2(384, 16, 32, 160),  # Cabang utara menuju Ironpeak
+		Rect2(16, 256, 736, 32),   # Jalan utama barat-timur menuju Whispering Forest
+		Rect2(368, 16, 32, 480),   # Jalan utama utara-selatan (Ironpeak <-> Alun-alun <-> Silverlake)
+		Rect2(320, 208, 128, 128), # Dasar Alun-alun Batu tengah
+		Rect2(160, 144, 32, 128),  # Jalan masuk pintu Rumah Bersama
+		Rect2(384, 144, 80, 32),   # Jalan menuju Pondok Tetua Sari
+		Rect2(448, 224, 64, 48),   # Pelataran Toko Pak Budi
+		Rect2(576, 96, 128, 80),   # Area tanah Kebun Bersama (6x3)
+		Rect2(624, 176, 32, 96),   # Gerbang selatan Kebun menuju jalan utama
+		Rect2(160, 272, 32, 80),   # Jalan menuju pintu Kandang Ternak
 	]
 	MapVisualHelper.build_tilemap_ground(
 		ground_layer,
@@ -623,30 +1153,62 @@ func _build_ground_tiles() -> void:
 		-10
 	)
 
+	# Alun-alun Batu Cobblestone hangat di tengah desa (V-002)
+	var plaza_border := ColorRect.new()
+	plaza_border.position = Vector2(322, 210)
+	plaza_border.size = Vector2(124, 124)
+	plaza_border.color = Color(0.56, 0.39, 0.25, 0.92)
+	plaza_border.z_index = -9
+	ground_layer.add_child(plaza_border)
+
+	var plaza_tex := TextureRect.new()
+	plaza_tex.name = "CobblestonePlaza"
+	plaza_tex.texture = COBBLESTONE_TEX
+	plaza_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	plaza_tex.stretch_mode = TextureRect.STRETCH_TILE
+	plaza_tex.position = Vector2(326, 214)
+	plaza_tex.size = Vector2(116, 116)
+	plaza_tex.z_index = -8
+	ground_layer.add_child(plaza_tex)
+
+	# Sungai Desa organik di sudut tenggara dengan tepian autotile & riak air GPU (1 draw call)
+	var river_rects: Array = [
+		Rect2(592, 384, 176, 128),
+		Rect2(512, 416, 256, 96),
+		Rect2(464, 448, 304, 64),
+	]
+	MapVisualHelper.build_tilemap_water_mask(
+		ground_layer,
+		MAP_WIDTH,
+		MAP_HEIGHT,
+		river_rects,
+		-7
+	)
+
 	var decor_spots: Array = [
-		{"pos": Vector2(88, 134), "frame": 0},
-		{"pos": Vector2(130, 232), "frame": 1},
-		{"pos": Vector2(220, 116), "frame": 2},
-		{"pos": Vector2(268, 224), "frame": 4},
-		{"pos": Vector2(342, 118), "frame": 5},
-		{"pos": Vector2(442, 112), "frame": 1},
-		{"pos": Vector2(476, 250), "frame": 3},
-		{"pos": Vector2(560, 152), "frame": 6},
-		{"pos": Vector2(582, 268), "frame": 0},
-		{"pos": Vector2(96, 356), "frame": 2},
-		{"pos": Vector2(238, 344), "frame": 4},
-		{"pos": Vector2(360, 342), "frame": 5},
-		{"pos": Vector2(438, 354), "frame": 1},
-		{"pos": Vector2(292, 62), "frame": 3},
-		{"pos": Vector2(468, 58), "frame": 2},
+		{"pos": Vector2(88, 174), "frame": 0},
+		{"pos": Vector2(138, 224), "frame": 1},
+		{"pos": Vector2(236, 198), "frame": 2},
+		{"pos": Vector2(288, 134), "frame": 4},
+		{"pos": Vector2(342, 108), "frame": 5},
+		{"pos": Vector2(534, 140), "frame": 1},
+		{"pos": Vector2(524, 298), "frame": 3},
+		{"pos": Vector2(704, 216), "frame": 6},
+		{"pos": Vector2(96, 382), "frame": 0},
+		{"pos": Vector2(286, 424), "frame": 2},
+		{"pos": Vector2(416, 376), "frame": 4},
+		{"pos": Vector2(572, 356), "frame": 5},
+		{"pos": Vector2(214, 92), "frame": 1},
+		{"pos": Vector2(492, 68), "frame": 3},
+		{"pos": Vector2(674, 64), "frame": 2},
 	]
 	MapVisualHelper.scatter_ground_decor(ground_layer, decor_spots, -6)
 
 
 func _build_farm_grid() -> void:
-	# Q-003 + I-003: Gunakan instance FarmPlot.tscn nyata + zona interaksi [E] di setiap petak 6x3
+	# 18 petak FarmPlot (6x3) di dalam area kebun berpagar rapi di timur laut (4b-A)
 	_farm_plots_by_coord.clear()
-	var origin := Vector2(318, 240)
+	var origin := Vector2(590, 112)
 	var tile_size := 20
 
 	for gy in range(3):

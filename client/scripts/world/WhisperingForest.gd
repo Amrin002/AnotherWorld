@@ -176,7 +176,7 @@ func _setup_portals() -> void:
 		"← Greenvale",
 		"res://scenes/world/GreenvaleVillage.tscn",
 		"greenvale_village",
-		Vector2(575, 192),
+		Vector2(706, 272),
 		Color(0.60, 0.90, 0.45)
 	)
 	PortalGateScript.create_portal(
@@ -219,10 +219,10 @@ func _on_partner_disconnected(_data: Dictionary) -> void:
 
 
 func _on_back_to_village() -> void:
-	GameState.set_pending_spawn(Vector2(575.0, 192.0))
+	GameState.set_pending_spawn(Vector2(706.0, 272.0))
 	NetworkManager.send_ws_event(
 		"change_region",
-		{"target_region": "greenvale_village", "spawn_x": 575.0, "spawn_y": 192.0}
+		{"target_region": "greenvale_village", "spawn_x": 706.0, "spawn_y": 272.0}
 	)
 	get_tree().change_scene_to_file("res://scenes/world/GreenvaleVillage.tscn")
 

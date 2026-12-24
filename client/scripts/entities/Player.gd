@@ -108,7 +108,7 @@ func _add_ground_shadow() -> void:
 		var a := float(i) * TAU / 10.0
 		pts.append(Vector2(cos(a) * 6.5, sin(a) * 2.6))
 	shadow.polygon = pts
-	shadow.position = Vector2(0, 3)
+	shadow.position = Vector2(0, 12.5)
 	shadow.z_index = -1
 	add_child(shadow)
 
@@ -133,7 +133,7 @@ func _setup_weapon_visual() -> void:
 	if _weapon_pivot != null and is_instance_valid(_weapon_pivot):
 		return
 	_weapon_code = WeaponVisualHelper.normalize_player_weapon(GameState.get_equipped_weapon_code())
-	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.82)
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.72)
 	_weapon_pivot = rig["pivot"] as Node2D
 	_weapon_sprite = rig["sprite"] as Sprite2D
 
@@ -156,7 +156,8 @@ func _update_weapon_animation(delta: float) -> void:
 	_weapon_pivot.visible = true
 	if _spin_anim_timer > 0.0:
 		var p := 1.0 - (_spin_anim_timer / 0.28)
-		_weapon_pivot.position = Vector2(0.0, -3.5)
+		_weapon_pivot.scale = Vector2(1.0, 1.0)
+		_weapon_pivot.position = Vector2(0.0, 8.5)
 		_weapon_pivot.rotation = p * TAU * 1.35
 		_weapon_pivot.z_index = 4
 	elif _attack_anim_timer > 0.0:
@@ -510,7 +511,7 @@ func _cast_fireball() -> bool:
 		var matk := GameState.get_action_magic_power()
 		var is_crit := randf() < GameState.get_action_crit_chance()
 		var dmg := maxi(12, int(round(float(matk) * 1.60 * randf_range(0.94, 1.12) * (1.55 if is_crit else 1.0))))
-		PlayerProjectile.spawn_fireball(host, position + (f_dir * 12.0) + Vector2(0, -4), f_dir, dmg, is_crit, facing)
+		PlayerProjectile.spawn_fireball(host, position + (f_dir * 12.0) + Vector2(0, 8.0), f_dir, dmg, is_crit, facing)
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("fireball")
 	return true
@@ -559,7 +560,7 @@ func _spawn_whirlwind_vfx() -> void:
 	ring.polygon = pts
 	var base_col := WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.94, 0.65, 0.85))
 	ring.color = Color(base_col.r, base_col.g, base_col.b, 0.48)
-	ring.position = position + Vector2(0, -2)
+	ring.position = position + Vector2(0, 8.0)
 	ring.scale = Vector2(0.42, 0.42)
 	ring.z_index = 4
 	host.add_child(ring)
@@ -568,7 +569,7 @@ func _spawn_whirlwind_vfx() -> void:
 	tw.parallel().tween_property(ring, "rotation", PI * 0.9, 0.24)
 	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
 	tw.tween_callback(ring.queue_free)
-	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -4), base_col, 9)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, 8.0), base_col, 9)
 
 
 func _spawn_healing_light_vfx() -> void:
@@ -582,7 +583,7 @@ func _spawn_healing_light_vfx() -> void:
 		pts.append(Vector2(cos(a) * 44.0, sin(a) * 34.0))
 	ring.polygon = pts
 	ring.color = Color(0.54, 1.0, 0.78, 0.48)
-	ring.position = position + Vector2(0, -2)
+	ring.position = position + Vector2(0, 8.0)
 	ring.scale = Vector2(0.35, 0.35)
 	ring.z_index = 4
 	host.add_child(ring)
@@ -590,7 +591,7 @@ func _spawn_healing_light_vfx() -> void:
 	tw.tween_property(ring, "scale", Vector2(1.12, 1.12), 0.28)
 	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.36)
 	tw.tween_callback(ring.queue_free)
-	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -6), Color(0.62, 1.0, 0.80), 10)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, 6.0), Color(0.62, 1.0, 0.80), 10)
 
 
 func take_damage(raw_damage: int, from_pos: Vector2, mob_id: String = "") -> int:
@@ -712,7 +713,7 @@ func _spawn_slash_arc_vfx(f_dir: Vector2) -> void:
 		Vector2(4, -5),
 	])
 	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.96, 0.72, 0.88))
-	slash.position = position + (f_dir * 13.0) + Vector2(0, -3)
+	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
 	slash.z_index = 4

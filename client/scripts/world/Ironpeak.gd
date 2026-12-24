@@ -195,7 +195,7 @@ func _setup_interactables_and_portals() -> void:
 		"↓ Greenvale",
 		"res://scenes/world/GreenvaleVillage.tscn",
 		"greenvale_village",
-		Vector2(408, 62),
+		Vector2(384, 58),
 		Color(0.60, 0.90, 0.45)
 	)
 
@@ -322,6 +322,6 @@ func _on_mine_pressed(node_key: String, resource_code: String) -> void:
 
 
 func _on_back_pressed() -> void:
-	GameState.set_pending_spawn(Vector2(408.0, 62.0))
-	NetworkManager.send_ws_event("change_region", {"target_region": "greenvale_village", "spawn_x": 408.0, "spawn_y": 62.0})
+	GameState.set_pending_spawn(Vector2(384.0, 58.0))
+	NetworkManager.send_ws_event("change_region", {"target_region": "greenvale_village", "spawn_x": 384.0, "spawn_y": 58.0})
 	get_tree().change_scene_to_file("res://scenes/world/GreenvaleVillage.tscn")

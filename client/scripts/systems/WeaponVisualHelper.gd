@@ -59,7 +59,7 @@ static func get_trail_color(weapon_code: String, fallback: Color = Color(1.0, 0.
 	return fallback
 
 
-static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale: float = 0.82) -> Dictionary:
+static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale: float = 0.72) -> Dictionary:
 	var pivot := Node2D.new()
 	pivot.name = "WeaponPivot"
 	pivot.z_index = 2
@@ -69,8 +69,8 @@ static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale:
 	spr.name = "WeaponSprite"
 	spr.texture = get_weapon_texture(weapon_code)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# Grip senjata ada di pojok kiri-bawah sprite 20x20 -> geser agar poros rotasi tepat di gagang
-	spr.offset = Vector2(5.5, -5.5)
+	# Grip senjata pada sprite 20x20 berada di piksel ~(4, 15) -> geser (6, -5) agar poros rotasi tepat di gagang
+	spr.offset = Vector2(6.0, -5.0)
 	spr.scale = Vector2(weapon_scale, weapon_scale)
 	pivot.add_child(spr)
 
@@ -93,25 +93,31 @@ static func update_player_idle_pose(
 	if pivot == null or spr == null:
 		return
 	var sway := sin(bob_phase) * (0.14 if is_moving else 0.05)
-	var bob_y := absf(sin(bob_phase)) * (-0.9 if is_moving else -0.35)
+	var bob_y := absf(sin(bob_phase)) * (-0.8 if is_moving else -0.3)
 	spr.flip_h = false
 	spr.scale = Vector2(absf(spr.scale.x), absf(spr.scale.y))
+	# Koordinat tangan karakter di player.png (Sprite2D offset (0, -4)) berada di y ≈ +9..+10, x ≈ ±4.5
 	match facing:
 		"right":
-			pivot.position = Vector2(5.5, -3.0 + bob_y)
-			pivot.rotation = 0.52 + sway
+			pivot.position = Vector2(4.5, 9.0 + bob_y)
+			pivot.scale = Vector2(1.0, 1.0)
+			pivot.rotation = 0.30 + sway
 			pivot.z_index = 2
 		"left":
-			pivot.position = Vector2(-5.5, -3.0 + bob_y)
-			pivot.rotation = -2.10 - sway
+			# Cermin horizontal simetris penuh terhadap hadap kanan
+			pivot.position = Vector2(-4.5, 9.0 + bob_y)
+			pivot.scale = Vector2(-1.0, 1.0)
+			pivot.rotation = -(0.30 + sway)
 			pivot.z_index = 2
 		"up":
-			pivot.position = Vector2(5.0, -5.0 + bob_y)
-			pivot.rotation = -0.35 + sway
+			pivot.position = Vector2(4.5, 8.0 + bob_y)
+			pivot.scale = Vector2(1.0, 1.0)
+			pivot.rotation = -0.15 + sway
 			pivot.z_index = -1
 		_:
-			pivot.position = Vector2(5.5, -2.0 + bob_y)
-			pivot.rotation = 1.18 + sway
+			pivot.position = Vector2(4.5, 9.5 + bob_y)
+			pivot.scale = Vector2(1.0, 1.0)
+			pivot.rotation = 1.15 + sway
 			pivot.z_index = 2
 
 
@@ -124,7 +130,7 @@ static func update_player_swing_pose(
 	if pivot == null:
 		return
 	var p := clampf(progress, 0.0, 1.0)
-	var base_angle := dir.angle() + (PI * 0.25)  # Kompensasi orientasi sprite 45° ke kanan-atas
+	var norm_dir := dir.normalized() if dir.length_squared() > 0.001 else Vector2.DOWN
 	var half_sweep := sweep_rad * 0.5
 	var offset_ang: float
 	if p < 0.18:
@@ -141,10 +147,22 @@ static func update_player_swing_pose(
 		var t := (p - 0.72) / 0.28
 		offset_ang = lerpf(half_sweep * 1.12, half_sweep * 0.85, t)
 
-	var reach := 7.0 if p >= 0.18 and p <= 0.78 else 5.5
-	pivot.position = Vector2(0.0, -3.5) + (dir.normalized() * reach)
-	pivot.rotation = base_angle + offset_ang
-	pivot.z_index = -1 if dir.y < -0.5 else 3
+	var reach := 5.5 if p >= 0.18 and p <= 0.78 else 4.2
+	var hand_center := Vector2(0.0, 6.5) if norm_dir.y < -0.5 else Vector2(0.0, 8.5)
+	pivot.position = hand_center + (norm_dir * reach)
+
+	# Cermin simetris penuh saat menebas ke kiri agar arah ayunan atas->bawah identik kiri & kanan
+	if norm_dir.x < -0.5:
+		pivot.scale = Vector2(-1.0, 1.0)
+		var mirrored_dir := Vector2(-norm_dir.x, norm_dir.y)
+		var base_right := mirrored_dir.angle() + (PI * 0.25)
+		pivot.rotation = -(base_right + offset_ang)
+	else:
+		pivot.scale = Vector2(1.0, 1.0)
+		var base_angle := norm_dir.angle() + (PI * 0.25)  # Kompensasi orientasi sprite 45° ke kanan-atas
+		pivot.rotation = base_angle + offset_ang
+
+	pivot.z_index = -1 if norm_dir.y < -0.5 else 3
 
 
 static func update_enemy_weapon_pose(
@@ -153,54 +171,60 @@ static func update_enemy_weapon_pose(
 	facing_left: bool,
 	aim_dir: Vector2,
 	phase: float,
-	body_offset_y: float = -6.0,
-	hand_reach: float = 9.0
+	body_offset_y: float = -4.0,
+	hand_reach: float = 10.0
 ) -> void:
 	if pivot == null:
 		return
 	var side := -1.0 if facing_left else 1.0
 	var dir := aim_dir.normalized() if aim_dir.length_squared() > 0.01 else Vector2(side, 0.0)
-	var base_ang := dir.angle() + (PI * 0.25)
 
 	match mode:
 		"windup_slash":
 			var t := clampf(phase, 0.0, 1.0)
-			var pull := lerpf(-0.9, -1.65, t) * side
-			pivot.position = Vector2(side * (hand_reach * 0.7), body_offset_y - 2.0 - t * 3.0)
-			pivot.rotation = base_ang + pull
+			pivot.scale = Vector2(side, 1.0)
+			var ang := lerpf(-0.65, -1.35, t)
+			pivot.position = Vector2(side * (hand_reach * 0.85), body_offset_y - 2.0 - t * 3.0)
+			pivot.rotation = ang * side
 			pivot.z_index = 3
 		"swing_slash":
 			var t := clampf(phase, 0.0, 1.0)
 			var eased := 1.0 - pow(1.0 - t, 3.0)
-			var ang := lerpf(-1.65, 1.55, eased) * side
+			pivot.scale = Vector2(side, 1.0)
+			var ang := lerpf(-1.35, 1.45, eased)
 			pivot.position = Vector2(0.0, body_offset_y) + dir * (hand_reach * 1.05)
-			pivot.rotation = base_ang + ang
+			pivot.rotation = ang * side
 			pivot.z_index = 4
 		"windup_smash":
 			var t := clampf(phase, 0.0, 1.0)
-			pivot.position = Vector2(side * (hand_reach * 0.45), body_offset_y - 5.0 - t * 6.0)
-			pivot.rotation = lerpf(-0.4, -1.45, t) * side - 0.3
+			pivot.scale = Vector2(side, 1.0)
+			pivot.position = Vector2(side * (hand_reach * 0.75), body_offset_y - 5.0 - t * 6.0)
+			pivot.rotation = lerpf(-0.35, -1.30, t) * side
 			pivot.z_index = 3
 		"strike_smash":
 			var t := clampf(phase, 0.0, 1.0)
 			var eased := 1.0 - pow(1.0 - t, 3.0)
-			pivot.position = Vector2(0.0, body_offset_y + lerpf(-6.0, 4.0, eased)) + dir * (hand_reach * 1.15)
-			pivot.rotation = lerpf(-1.45, 1.35, eased) * side + 0.55
+			pivot.scale = Vector2(side, 1.0)
+			pivot.position = Vector2(0.0, body_offset_y + lerpf(-5.0, 4.0, eased)) + dir * (hand_reach * 1.15)
+			pivot.rotation = lerpf(-1.30, 1.45, eased) * side
 			pivot.z_index = 4
 		"aim_ranged":
 			var t := clampf(phase, 0.0, 1.0)
 			var recoil := -2.5 * t
+			pivot.scale = Vector2(1.0, 1.0)
 			pivot.position = Vector2(0.0, body_offset_y - 1.0) + dir * (hand_reach + recoil)
 			pivot.rotation = dir.angle() + (PI * 0.25)
 			pivot.z_index = 3
 		"fire_ranged":
 			var t := clampf(phase, 0.0, 1.0)
 			var kick := lerpf(-3.5, 1.0, t)
+			pivot.scale = Vector2(1.0, 1.0)
 			pivot.position = Vector2(0.0, body_offset_y - 1.0) + dir * (hand_reach + kick)
 			pivot.rotation = dir.angle() + (PI * 0.25)
 			pivot.z_index = 3
 		_:
-			var sway := sin(phase) * 0.12
+			var sway := sin(phase) * 0.10
+			pivot.scale = Vector2(side, 1.0)
 			pivot.position = Vector2(side * hand_reach, body_offset_y + 1.5 + sin(phase) * 0.8)
-			pivot.rotation = (0.35 if not facing_left else -2.15) + sway
+			pivot.rotation = (0.35 + sway) * side
 			pivot.z_index = 2
