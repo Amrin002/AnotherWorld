@@ -8,6 +8,7 @@ const MAP_HEIGHT: int = 400
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const FarmAnimalScript := preload("res://scripts/world/FarmAnimal.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const FARM_PLOT_SCENE: PackedScene = preload("res://scenes/world/FarmPlot.tscn")
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
 const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
@@ -51,6 +52,7 @@ func _ready() -> void:
 			player.set_camera_limits(0, 0, MAP_WIDTH, MAP_HEIGHT)
 		if player.has_signal("moved_network_tick"):
 			player.moved_network_tick.connect(_on_player_moved_network_tick)
+		player.set("modal_check", _is_any_modal_open)
 
 	# Sambungkan sinyal GameState jika bermain Online (Co-op)
 	GameState.world_joined.connect(_on_world_joined)
@@ -389,6 +391,7 @@ func _setup_mvp_hud() -> void:
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 	if touch.has_signal("interact_pressed"):
 		touch.interact_pressed.connect(_trigger_map_interact)
+	ActionCombatHUDScript.attach(self, hud, player, 6.0, touch)
 
 	# Bilah tombol pintasan bawah yang ramping & pas di resolusi 480x270
 	var bar := HBoxContainer.new()
@@ -483,7 +486,7 @@ func _apply_initial_hud() -> void:
 
 	if GameState.active_world.is_empty():
 		title_label.text = "Greenvale Village (Mode Offline)"
-		hint_label.text = "WASD: Jalan | [E]: Interaksi"
+		hint_label.text = "WASD: Jalan | [E]: Aksi | [Spasi/Klik]: Serang | [1-3]: Item"
 		return
 
 	var code := str(GameState.active_world.get("invite_code", "-"))

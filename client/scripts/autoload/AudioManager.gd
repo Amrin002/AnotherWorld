@@ -87,6 +87,8 @@ func _bake_procedural_sfx() -> void:
 	_named_sfx["water"] = _make_sweep_wav(310.0, 590.0, 0.13, 0.30, "sine")
 	_named_sfx["harvest"] = _make_notes_wav([523.25, 659.25, 783.99, 1046.5], 0.055, 0.30, "triangle")
 	_named_sfx["portal"] = _make_sweep_wav(320.0, 680.0, 0.20, 0.26, "sine")
+	_named_sfx["slash"] = _make_sweep_wav(860.0, 240.0, 0.075, 0.24, "triangle")
+	_named_sfx["hurt"] = _make_sweep_wav(180.0, 56.0, 0.14, 0.36, "square")
 	_named_sfx["hit"] = _make_sweep_wav(220.0, 72.0, 0.11, 0.36, "square")
 	_named_sfx["crit"] = _make_notes_wav([440.0, 180.0, 587.33], 0.055, 0.36, "square")
 	_named_sfx["heal"] = _make_notes_wav([440.0, 554.37, 659.25, 880.0], 0.055, 0.26, "sine")

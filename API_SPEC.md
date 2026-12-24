@@ -346,6 +346,43 @@ Alur pesan pertarungan yang sepenuhnya dihitung di server:
 
 ---
 
+### 3.4b Real-Time Action RPG Combat — Hybrid Authoritative (`v1.5`, Fase 14)
+
+Menggantikan alur *turn-based* pada Fase 14 (`AC-001`–`AC-005`) agar pertarungan terjadi langsung di peta (*Whispering Forest* & *Ancient Depths*) untuk maksimal 2 pemain:
+
+1. **`world_mobs_sync` (`S -> C`):** Snapshot awal & pembaruan status monster/Boss aktif di wilayah/lantai saat pemain masuk atau saat HP/posisi monster disinkronkan.
+   ```json
+   {
+     "type": "world_mobs_sync",
+     "payload": {
+       "region": "whispering_forest",
+       "floor": 0,
+       "mobs": [
+         { "mob_id": "m_1", "code": "forest_slime", "x": 220.0, "y": 140.0, "hp": 70, "max_hp": 70, "alive": true }
+       ]
+     }
+   }
+   ```
+2. **`player_attack` (`C -> S`):** Dikirim saat pemain menekan serang (`Space` / klik / tombol sentuh). Server memvalidasi *attack cooldown*, *Combat Stamina*, dan jarak jangkauan senjata ke `target_mob_ids`.
+   ```json
+   {
+     "type": "player_attack",
+     "payload": {
+       "region": "whispering_forest",
+       "facing": "right",
+       "x": 204.0,
+       "y": 140.0,
+       "target_mob_ids": ["m_1"]
+     }
+   }
+   ```
+3. **`mob_damaged` & `mob_killed` (`S -> C` — broadcast ke kedua pemain):** Server menghitung damage/CRIT & *knockback vector*, lalu saat HP monster mencapai `0` langsung membagikan **Individual Drop & Full EXP (`3A`)** ke semua kontributor, membuka lantai dungeon berikutnya, dan mencatat **Boss Cooldown 60m (`2A`)**.
+4. **`player_damaged` (`C -> S` & `S -> C`):** Klien melaporkan kontak serangan monster (divalidasi jarak & *i-frames* di server). Jika HP menjadi `0`, pemain berstatus **`downed`** sehingga rekan bisa mengirim **`player_revive`** dengan *Revive Herb* (`5A`); jika semua tumbang/solo, server menerapkan penalti **5% Personal Gold** dan memulangkan ke *Greenvale Village*.
+5. **`quick_use_item` (`C -> S` & `S -> C`):** Memakai item dari *Quick-Slot* HUD (Potion HP, makanan *Cooking* pemulih Stamina & *buff* sementara).
+6. **`boss_assist_invite` (`S -> C`) & `boss_assist_teleport` (`C -> S` — Revisi `1C`):** Saat 1 pemain mulai melawan Boss di *Ancient Depths*, rekan di area lain mendapat tombol **"Teleport Bantu"** untuk langsung hadir di ruang Boss.
+
+---
+
 ### 3.5 Event Error WebSocket (`action_error`)
 Jika permintaan aksi ditolak (misal: bibit tidak cukup, bukan giliran pemain, atau petak sudah dipanen rekan):
 ```json

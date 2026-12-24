@@ -4,6 +4,7 @@ extends Node2D
 ## interaksi [E] langsung ke Peti Gudang Bersama, Meja Dapur/Crafting, dan Pintu Keluar ke Desa.
 
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 
 @onready var player: CharacterBody2D = $Player
@@ -31,6 +32,7 @@ func _ready() -> void:
 				Color("#3a8f5c"),
 				Color("#3b2f2f")
 			)
+		player.set("modal_check", func() -> bool: return inventory_modal.visible or crafting_modal.visible)
 
 	_build_interior_visuals()
 	_setup_interactables()
@@ -163,6 +165,7 @@ func _setup_touch_controls() -> void:
 			if player != null and not inventory_modal.visible and not crafting_modal.visible:
 				InteractableZoneScript.trigger_nearest(player.global_position)
 		)
+	ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
 
 
 func _on_storage_pressed() -> void:

@@ -5,6 +5,7 @@ extends Node2D
 
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 const FISH_COOLDOWN_KEY: String = "silverlake:lake_spot_1"
 const OFFLINE_FISH_COOLDOWN_SEC: float = 20.0
@@ -185,6 +186,7 @@ func _setup_touch_controls() -> void:
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 	if touch.has_signal("interact_pressed"):
 		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
+	ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
 
 
 func _refresh_fish_ui() -> void:

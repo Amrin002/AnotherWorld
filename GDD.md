@@ -13,7 +13,7 @@
 Dua orang secara misterius terbangun di dunia fantasi asing tanpa ingatan tentang bagaimana mereka tiba. Mereka menemukan sebuah desa kecil (**Greenvale Village**), mulai membangun kehidupan baru bersama, menjelajahi wilayah sekitar, mengembangkan karakter, serta perlahan mengungkap misteri kedatangan mereka melalui reruntuhan kuno dan dungeon.
 
 ### 1.2 Genre & Suasana
-* **Genre:** Fantasy RPG, Mystery Isekai, Open World, Life Simulation, Classic Turn-Based JRPG, Cooperative Multiplayer (2 Pemain).
+* **Genre:** Fantasy RPG, Mystery Isekai, Open World, Life Simulation, **Real-Time Action RPG (Top-Down)**, Cooperative Multiplayer (2 Pemain). *(Revisi v1.5 dari Turn-Based JRPG atas persetujuan user).*
 * **Gaya Visual:** 2D Pixel Art, kamera *Top-Down*, atmosfer *cozy fantasy*, lingkungan sederhana namun detail, dan sprite karakter yang mudah dibaca di layar HP maupun monitor PC.
 
 ### 1.3 Filosofi Desain Utama
@@ -28,7 +28,7 @@ Dua orang secara misterius terbangun di dunia fantasi asing tanpa ingatan tentan
 ### 2.1 Loop Harian (Mikro)
 1. **Kelola Rumah & Kebun (Greenvale Village):** Panen tanaman yang sudah tumbuh, tanam & siram bibit baru, cek *Shared Storage*, dan siapkan bekal/equipment.
 2. **Eksplorasi & Mengumpul:** Jelajahi wilayah luar (*Whispering Forest*, *Silverlake*, *Ironpeak*) atau masuk ke dungeon (*Ancient Depths*) — sendiri maupun berdua.
-3. **Combat & Progresi:** Kalahkan monster/boss dalam pertarungan *turn-based*, dapatkan EXP, *Personal Gold*, dan material langka.
+3. **Combat & Progresi:** Kalahkan monster/boss langsung di peta dalam pertarungan **Real-Time Action RPG** (serang, *knockback*, manajemen *Combat Stamina*, dan *Quick-Slot Potion*), dapatkan EXP, *Personal Gold*, dan material langka.
 4. **Kembali & Berkembang:** Jual hasil panen (*Household Gold*) untuk meng-upgrade rumah/lahan, olah material menjadi senjata/armor/makanan, alokasikan *Stat Points*, lalu bersiap membuka area atau lantai dungeon berikutnya.
 
 ### 2.2 Loop Jangka Panjang (Makro)
@@ -97,33 +97,32 @@ Semua angka pengali di bawah ini nantinya diletakkan di file konfigurasi server 
 
 ---
 
-## 5. Sistem Combat (Classic Turn-Based JRPG)
+## 5. Sistem Combat (Real-Time Action RPG — Revisi v1.5)
 
-### 5.1 Mekanik Dasar
-* Pertarungan berlangsung di **scene battle terpisah** yang ramah layar sentuh (HP) maupun keyboard/mouse (PC).
-* **4 Perintah Utama:**
-  1. **Attack:** Serangan dasar menggunakan senjata yang dipakai.
-  2. **Defend:** Mengurangi damage yang diterima sebesar 50% sampai giliran berikutnya.
-  3. **Item:** Menggunakan item penyembuh, *buff*, atau item kebangkitan (*Revive*).
-  4. **Escape:** Mencoba kabur dari pertarungan *(tidak berlaku saat melawan Boss)*.
-* **Urutan Giliran:** Ditentukan oleh atribut **AGI** seluruh karakter dan monster di arena battle.
+### 5.1 Mekanik Dasar (Simpel & Nyaman di PC + HP)
+* Pertarungan berlangsung **langsung di peta wilayah & dungeon** tanpa berpindah ke layar battle terpisah (*ala Zelda / Stardew Valley*).
+* **Kontrol Utama:**
+  1. **Serang Langsung (`Space` / Klik Kiri / Tombol `Attack` Layar Sentuh):** Mengayunkan senjata ke arah hadap karakter (*Hitbox `Area2D`*) dengan animasi tebasan, jeda serangan (*attack cooldown*), dan efek dorong (**Knockback**) ke monster.
+  2. **Combat Stamina:** Setiap ayunan senjata memotong **Stamina Combat** (regenerasi otomatis secara bertahap saat jeda/tidak menyerang, dan bisa dipercepat dengan makanan hasil *Cooking*).
+  3. **Quick-Slot Item (`1`/`2`/`3` atau Tap Ikon HUD):** Meminum *Health Potion*, memakan hidangan *Cooking* (pemulih HP/Stamina & *buff* temporer), atau memakai *Revive Herb* langsung tanpa membuka menu.
+  4. **Invulnerability Frames (`i-frames`):** Setelah terkena serangan monster, karakter mendapat jeda kebal singkat (~0,8 detik sambil berkedip) + *knockback* ringan agar tidak langsung tumbang dalam sekejap.
+* **Peran Atribut AGI:** Di mode Action Combat, **AGI** mengurangi *attack cooldown* ringan dan meningkatkan kecepatan pemulihan *Combat Stamina* (selain peluang menghindar/kelincahan).
 
-### 5.2 Kebijakan Sinkronisasi Party Saat Terpisah *(Disetujui: Opsi 1C)*
-* Jika kedua pemain berada di dekat satu sama lain saat memicu monster (atau masuk ruang Boss bersama), keduanya langsung masuk battle sebagai **1 Party (2 Pemain)**.
-* Jika pemain sedang **terpisah di area berbeda**:
-  1. Pemain yang bertemu monster langsung memulai pertarungan secara solo.
-  2. Di layar rekan yang lain muncul notifikasi ringan: **"Rekan sedang bertarung — [Gabung Bantu]"**.
-  3. Jika rekan menekan **Gabung Bantu**, ia langsung masuk ke pertarungan pada giliran berikutnya tanpa mengganggu progres kebun/eksplorasinya. Setelah pertarungan selesai, rekan tersebut otomatis kembali ke posisi semula.
-  4. Jika rekan memilih mengabaikan notifikasi, ia tetap bebas melanjutkan aktivitasnya.
+### 5.2 Kebijakan Sinkronisasi Co-op Saat Terpisah *(Revisi Opsi 1C — Action Co-op)*
+* Jika kedua pemain berada di wilayah atau lantai dungeon yang sama, keduanya bisa **langsung mengeroyok monster & Boss secara real-time di 1 layar**.
+* Jika rekan sedang berada di wilayah lain ketika pemain mulai menghadapi **Boss Dungeon (Lt. 5/10/15)**:
+  1. Di layar rekan muncul notifikasi ringan: **"Rekan melawan Boss — [Teleport Bantu]"**.
+  2. Jika rekan menekan **Teleport Bantu**, ia langsung berpindah ke lantai Boss untuk ikut bertarung bersama, lalu dapat kembali ke posisinya setelah selesai.
+  3. Jika rekan mengabaikan notifikasi, ia tetap bebas melanjutkan aktivitas kebun/eksplorasinya.
 
 ### 5.3 Pembagian EXP & Loot *(Disetujui: Opsi 3A)*
-* **Individual Drop & Full EXP:** Saat bertarung bersama, **kedua pemain** memperoleh EXP penuh dan masing-masing mendapat *roll loot* pribadi (masuk ke *Personal Inventory*).
+* **Individual Drop & Full EXP:** Semua pemain yang ikut memberi damage atau berada di ruang Boss saat musuh kalah memperoleh **EXP penuh** dan masing-masing mendapat *roll loot* pribadi (masuk ke *Personal Inventory*).
 * Tidak ada rebutan barang; jika ingin berbagi material atau equipment, pemain dapat menyimpannya di *Shared Storage*.
 
 ### 5.4 Sistem Kematian & Co-op Revive *(Disetujui: Opsi 5A)*
-* **Co-op Revive di Battle:** Jika satu pemain HP-nya mencapai 0, ia berstatus *KO* namun pertarungan belum berakhir. Rekan yang masih hidup dapat membangkitkannya di tengah battle menggunakan item khusus (misal: *Revive Herb*).
-* **Soft Death Penalty (Kalah Total):** Jika semua peserta battle tumbang:
-  * Kembali ke rumah di **Greenvale Village** dengan HP pulih sebagian/penuh.
+* **Status Downed & Co-op Revive di Peta:** Jika HP satu pemain mencapai `0`, ia masuk status **Downed/KO** di tempat (selama masa tunggu singkat). Rekan yang masih hidup dapat mendekat lalu menekan `[E]` memakai *Revive Herb* untuk membangkitkannya di tempat.
+* **Soft Death Penalty (Kalah Total / Solo):** Jika semua pemain di area tumbang (atau masa tunggu *Downed* habis saat solo):
+  * Kembali ke rumah di **Greenvale Village** dengan HP & Stamina pulih.
   * Kehilangan **5% Personal Gold**.
   * **Aman & Tidak Hilang:** Level, EXP, seluruh equipment, isi inventory, *Household Gold*, dan checkpoint dungeon tetap utuh.
 
@@ -148,9 +147,9 @@ Semua angka pengali di bawah ini nantinya diletakkan di file konfigurasi server 
 
 ## 7. Sistem Life Simulation & Shared Farming
 
-### 7.1 Aturan Stamina *(Disetujui: Opsi 4a-A)*
-* **Tanpa Stamina di v1.0:** Aktivitas bertani, menebang pohon, menambang, dan memancing tidak dibatasi bar stamina agar pengalaman *cozy* tetap santai dan sistem tetap ringkas.
-* Makanan hasil **Cooking** tetap memiliki peran vital sebagai pemulih HP dan pemberi *buff* sementara untuk combat & dungeon.
+### 7.1 Aturan Stamina *(Opsi 4a-A + Revisi Combat Stamina v1.5)*
+* **Life Simulation Bebas Stamina (`4a-A`):** Aktivitas bertani, menebang pohon, menambang, dan memancing tetap santai tanpa bar stamina yang memblokir aktivitas harian.
+* **Combat Stamina (`v1.5`):** Bar stamina khusus dipakai saat **bertarung (Action Combat)** agar serangan tetap strategis (beregenerasi otomatis saat jeda). Makanan hasil **Cooking** berfungsi memulihkan HP/Stamina serta memberi *buff* sementara untuk combat & dungeon.
 
 ### 7.2 Shared Farming *(Disetujui: Opsi 4b-A)*
 * Lahan tani berbasis **grid** dan dimiliki bersama oleh kedua pemain.

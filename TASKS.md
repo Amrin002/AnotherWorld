@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** 🔗 **Fase 12: Integrasi Server ↔ Klien (`v1.3` — 3/7 Selesai: `I-001` s/d `I-003` ✅; tersisa `I-004` s/d `I-007` + `B-001` menunggu aset)** (`T-001`–`T-031`, `Q-001`–`Q-010`, & `B-002`–`B-006` sudah diimplementasikan; 3 sprite hewan ternak hidup sudah terpasang di *Greenvale Village*).
+**Tahap Aktif Saat Ini:** ⚔️ **Fase 14: Migrasi Real-Time Action RPG Combat (`v1.5` — `3/5` Diimplementasikan: `AC-001`–`AC-003` ✅ Menunggu Tes Lokal, tersisa `AC-004`–`AC-005`)** — Fase 11 (`5/6`, sisa `B-001`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -609,12 +609,10 @@
 
 ### 🟢 Prioritas Tambahan — Polish Gameplay Lanjutan
 
-#### `I-006` — Pemilih Item & Makanan Buff di `BattleScene`
-* **Status:** `TODO`
+#### `I-006` — Pemilih Item & Makanan Buff di Combat *(Digabung/Dilanjutkan ke `AC-003` Quick-Slot Action Combat)*
+* **Status:** `IMPLEMENTED (via AC-003 — Menunggu Tes Lokal)`
 * **Prioritas:** `🟢 TAMBAHAN`
-* **Temuan Audit:** Tombol `Item` di `BattleScene.gd` saat ini hanya memilih otomatis *Revive Herb* (jika rekan KO) atau *Health Potion (S)*, belum memberi pilihan memakai makanan hasil *Cooking* (`turnip_soup`, `grilled_silver_fish`) yang memberi *buff* ATK/DEF.
-* **Kriteria Selesai:**
-  * Menekan tombol `Item` di `BattleScene` menampilkan sub-menu ringkas berisi item *consumable* & makanan yang dimiliki pemain di tas Personal beserta efek HP/Revive/Buff-nya.
+* **Temuan Audit:** Sebelumnya merujuk pada sub-menu tombol `Item` di `BattleScene.gd` (*turn-based*). Dengan keputusan beralih ke **Real-Time Action RPG Combat (`v1.5`)**, fungsi penggunaan *Health Potion*, *Turnip Soup* (pulih HP/Stamina + *buff* ATK/DEF), & *Revive Herb* kini sudah aktif langsung melalui **Quick-Slot HUD (`[1]`/`[2]`/`[3]`)** pada tiket **`AC-003`**.
 
 #### `I-007` — Sinkronisasi Kustomisasi Warna ke Sprite & Katalog Dinamis Toko/Crafting
 * **Status:** `TODO`
@@ -623,3 +621,91 @@
 * **Kriteria Selesai:**
   * Tampilan karakter di seluruh peta membaca `GameState.self_character["customization"]` secara konsisten.
   * `ShopModal` dan `CraftingModal` memuat katalog harga & resep langsung dari server (dengan *fallback* aman saat mode offline).
+
+---
+
+## Fase 13 — Peningkatan Grafis & Visual Overhaul (`[v1.4]` — `TODO`, Belum Dikerjakan)
+
+> **Catatan:** Seluruh tiket Fase 13 dicatat sebagai rencana peningkatan grafis jangka menengah dan **sengaja belum dikerjakan** sampai user memberi instruksi / aset visual baru tersedia.
+
+### `G-001` — Upgrade Aset Tileset, Interior Rumah & Prop Lingkungan
+* **Status:** `TODO (Belum Dikerjakan)`
+* **Fokus:** Mengganti seluruh *placeholder* visual yang tersisa (karpet & furnitur interior `SharedHouse`, dermaga *Silverlake*, urat kristal *Ironpeak*, tangga & tembok/lantai *Ancient Depths*, serta pemanfaatan tebing `cliff_tiles.png` dari `TileSet_V2`) memakai aset pixel-art bergaya seragam dan bebas watermark.
+* **Kriteria Selesai:**
+  * Tidak ada lagi *placeholder* `ColorRect` untuk objek utama (dermaga, tangga dungeon) maupun aset ber-watermark.
+  * Seluruh 6 peta memiliki konsistensi palet warna, tepian kontras, dan proporsi yang menyatu.
+
+### `G-002` — Sprite Unik Monster/Boss (Lt. 1–15) & Animasi Karakter/NPC Lebih Halus
+* **Status:** `TODO (Belum Dikerjakan)`
+* **Fokus:** Memberikan sprite unik untuk monster & Boss yang saat ini masih berbagi aset (*Crystal Spider*, *Void Stalker*, *Obsidian Knight*, *Abyssal Overlord*, *Wolf/Cave Golem*) serta memperhalus animasi jalan, idle, dan serangan karakter pemain maupun NPC.
+* **Kriteria Selesai:**
+  * Setiap monster & 3 Boss di `monsters.json` memiliki sprite unik yang langsung dikenali di peta dan `BattleScene`.
+  * Animasi pemain & NPC terasa luwes di seluruh arah gerak dan aksi.
+
+### `G-003` — Pencahayaan Atmosfer, Partikel Lingkungan & Efek Visual Combat
+* **Status:** `TODO (Belum Dikerjakan)`
+* **Fokus:** Menghidupkan suasana dunia dengan cahaya hangat (jendela rumah saat malam, obor/kristal dungeon), partikel alam ringan (kunang-kunang malam di desa, daun gugur/kabut halus di hutan, kilau air), serta efek visual tebasan/sihir di `BattleScene` dengan tetap menjaga performa **60+ FPS**.
+* **Kriteria Selesai:**
+  * Efek pencahayaan & partikel berjalan mulus di Compatibility Renderer tanpa menurunkan FPS.
+  * Serangan, kritikal, heal, dan skill di `BattleScene` memiliki efek visual yang terasa berdampak.
+
+### `G-004` — Redesign Grafis UI/HUD Fantasi & Ikon Item/Equipment
+* **Status:** `TODO (Belum Dikerjakan)`
+* **Fokus:** Mempercantik seluruh tampilan HUD, modal (`Inventory`, `Shop`, `Crafting`, `Status`, `DialogueBox`), dan menu `BattleScene` dengan bingkai panel pixel-art bergaya JRPG fantasi serta menambahkan ikon visual untuk setiap item, bibit, makanan, senjata, dan armor.
+* **Kriteria Selesai:**
+  * Seluruh tombol, bar HP/EXP, dan jendela modal tampil rapi dengan gaya RPG fantasi yang tetap tajam di resolusi `480×270`.
+  * Daftar item di Tas, Toko, dan Crafting menampilkan ikon sprite masing-masing item.
+
+---
+
+## Fase 14 — Migrasi Real-Time Action RPG Combat (`[v1.5]` — `AC-001` s/d `AC-005`)
+
+> **Keputusan Desain User (2026-12-23):** Pertarungan diubah dari *Turn-Based (`BattleScene`)* ke **Real-Time Action RPG Combat** langsung di peta (*gaya simpel & nyaman di PC + HP: Serang + Knockback + Quick-Slot Potion + Combat Stamina*). Dikerjakan **bertahap mulai dari pondasi dasar (`AC-001`)**.
+
+### `AC-001` — Pondasi Aksi Pemain: Serang 4 Arah, Hitbox, Knockback & Stamina Combat *(Dasar — Tahap 1)*
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Prioritas:** `🔴 TINGGI (Mulai Pertama)`
+* **Deskripsi:** Membangun pondasi kontrol & rasa pukul di `Player.gd` + `TouchControls.tscn` + HUD HP & Stamina permanen tanpa perlu masuk `BattleScene`.
+* **Implementasi:**
+  * `client/project.godot`: Memisahkan `interact` (`E`) dari `attack` (`Space` / `J`) serta menambahkan `quick_slot_1`/`2`/`3` (`1`/`2`/`3`).
+  * `client/scripts/entities/Player.gd` & `AudioManager.gd`: Menambahkan serangan pedang 4 arah (`Space`/`J`/Klik Kiri aman lewat `_unhandled_input` + `modal_check`), animasi tebasan `player.png` baris `6/7/8`, efek *slash arc VFX*, `Area2D` `AttackHitbox`, **Combat Stamina** (biaya per ayunan + regenerasi otomatis, Life Sim tetap bebas stamina `4a-A`), *attack cooldown*, *knockback* & *i-frames* 0,8 detik berkedip saat terkena pukul, serta SFX `"slash"` & `"hurt"`.
+  * `client/scenes/ui/TouchControls.tscn` & `TouchControls.gd`: Menambahkan tombol **`Serang`** (`AttackButton`) di sebelah `Aksi` untuk layar sentuh HP.
+  * `client/scripts/ui/ActionCombatHUD.gd`: HUD kompak `480×270` menampilkan HP Bar adaptif, Stamina Bar, dan badge *buff* masakan terpasang di seluruh 6 peta (`GreenvaleVillage`, `WhisperingForest`, `AncientDepthsFloor`, `Silverlake`, `Ironpeak`, `SharedHouse`).
+
+### `AC-002` — Monster & Boss Real-Time di Peta (`ActionEnemy`: AI Kejar, Serang, Knockback & HP Bar) *(Tahap 2)*
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Prioritas:** `🔴 TINGGI`
+* **Dependensi:** `AC-001`.
+* **Deskripsi:** Mengubah monster di *Whispering Forest* dan penjaga/3 Boss di *Ancient Depths* (Lt. 1–15) menjadi musuh hidup yang langsung bisa dipukul di tempat (tidak lagi pindah ke `BattleScene`).
+* **Implementasi:**
+  * `client/scripts/entities/ActionEnemy.gd`: Katalog lengkap 8 monster & 3 Boss (`forest_slime`, `shadow_wolf`, `cave_golem`, `ancient_guardian`, `crystal_spider`, `obsidian_knight`, `void_stalker`, `abyssal_overlord`) dengan state AI **IDLE/PATROL → CHASE → TELEGRAPH (kedip merah + tanda `!`) → ATTACK (lunge) → HURT (hit flash + knockback) → DEAD/RESPAWN**, mini HP Bar di atas mob, floating damage + CRIT, dan hadiah EXP/Gold/drop potion.
+  * `client/scripts/entities/MonsterSpawn.gd` & `WhisperingForest.gd`: Seluruh titik spawn hutan otomatis berubah menjadi `ActionEnemy` hidup dengan respawn 14 detik.
+  * `client/scripts/world/AncientDepthsFloor.gd`: Penjaga tiap lantai (Lt. 1–15) & 3 Boss (Lt. 5, 10, 15) kini bertarung langsung di ruangan dengan **Boss HP Banner** di atas layar; mengalahkan penjaga langsung membuka tangga turun & menyinkronkan `clear_dungeon_floor` saat online.
+
+### `AC-003` — Quick-Slot Potion/Makanan HUD & Sistem Downed / Co-op Revive (`5A`) *(Tahap 3)*
+* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Prioritas:** `🟡 MENENGAH`
+* **Dependensi:** `AC-001`, `AC-002`.
+* **Deskripsi:** Menyediakan pemakaian cepat item penyembuh/makanan *buff* langsung di HUD peta serta mekanik tumbang (*Downed*) & *Revive* rekan secara real-time.
+* **Implementasi:**
+  * `GameState.gd`, `Player.gd`, & `ActionCombatHUD.gd`: **Quick-Slot HUD** (`[1] Pot`, `[2] Sup`, `[3] Herb`) bisa ditekan lewat angka `1`/`2`/`3` di PC atau langsung diklik/tap di HP untuk memulihkan HP, memulihkan Combat Stamina, dan memberi *buff* temporer `+6 ATK / +4 DEF (25d)`.
+  * Saat HP menyentuh `0`, karakter masuk pose **Downed/KO** (baris 9 `player.png`), tidak bisa bergerak/menyerang, dan menampilkan overlay hitung mundur (`5A`: menunggu rekan revive atau bangkit kembali di *Greenvale Village* dengan penalti ringan `-5% Personal Gold`, level/EXP/item/checkpoint aman).
+
+### `AC-004` — Sinkronisasi Server Hybrid Authoritative (`room_manager` & `ws_router`) *(Tahap 4)*
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH`
+* **Dependensi:** `AC-002`, `AC-003`.
+* **Deskripsi:** Menghubungkan Action Combat ke server FastAPI secara *Hybrid Authoritative* agar 2 pemain bisa mengeroyok monster & Boss bareng tanpa cheat/duplikasi.
+* **Kriteria Selesai:**
+  * Event WebSocket `world_mobs_sync`, `player_attack`, `mob_damaged`, `mob_killed`, `player_damaged`, `quick_use_item`, dan `player_revive` aktif di `ws_router.py` & `NetworkManager.gd`.
+  * Server memvalidasi jarak, cooldown/stamina, menghitung damage/CRIT dari `formulas.json`, memegang HP resmi monster/Boss, membagikan **Individual Drop & Full EXP (`3A`)**, dan menegakkan **Boss Cooldown 60 menit (`2A`)**.
+  * Animasi serangan rekan tampil real-time pada `RemotePlayer.gd`.
+
+### `AC-005` — Revisi Notifikasi Co-op `1C` ("Teleport Bantu Boss") & Unit Test Action Combat *(Tahap 5)*
+* **Status:** `TODO`
+* **Prioritas:** `🟢 POLISH & VERIFIKASI`
+* **Dependensi:** `AC-004`.
+* **Deskripsi:** Menyesuaikan `JoinBattleToast` (`1C`) untuk Action Co-op, merapikan/mengarsipkan kode `BattleScene` lama, dan menambah tes otomatis server.
+* **Kriteria Selesai:**
+  * Saat 1 pemain menghadapi Boss di *Ancient Depths*, rekan di wilayah lain menerima pop-up **"Rekan melawan Boss — [Teleport Bantu]"** dan langsung pindah ke lantai Boss.
+  * Unit test `pytest` untuk Action Combat server (`player_attack`, `3A`, `2A`, `5A`) dan audit statis klien lulus 0 error.

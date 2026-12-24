@@ -14,6 +14,10 @@ signal partner_battle_invite(invite_data: Dictionary)
 signal battle_turn_resolved(turn_data: Dictionary)
 signal battle_ended(ended_data: Dictionary)
 signal farm_plot_updated(plot_data: Dictionary)
+signal action_stats_changed
+signal quick_slots_changed
+signal player_downed_changed(is_downed: bool)
+signal action_combat_message(text: String, color: Color)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -34,6 +38,57 @@ var dungeon_progress: Dictionary = {
 var current_dungeon_floor: int = 1
 var is_ws_connected: bool = false
 var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
+
+# Real-Time Action RPG Combat state (AC-001, AC-002, AC-003)
+var action_max_hp: int = 120
+var action_hp: int = 120
+var action_max_stamina: float = 100.0
+var action_stamina: float = 100.0
+var action_downed: bool = false
+var action_atk_buff: int = 0
+var action_def_buff: int = 0
+var action_buff_timer: float = 0.0
+var offline_level: int = 1
+var offline_exp: int = 0
+var offline_personal_gold: int = 150
+var quick_slots: Array = [
+	{
+		"code": "health_potion_s",
+		"short_name": "Pot",
+		"name": "Health Potion",
+		"qty": 4,
+		"hp_restore": 45,
+		"stamina_restore": 0.0,
+		"atk_buff": 0,
+		"def_buff": 0,
+		"buff_sec": 0.0,
+		"revive": false,
+	},
+	{
+		"code": "turnip_soup",
+		"short_name": "Sup",
+		"name": "Turnip Soup",
+		"qty": 3,
+		"hp_restore": 30,
+		"stamina_restore": 65.0,
+		"atk_buff": 6,
+		"def_buff": 4,
+		"buff_sec": 25.0,
+		"revive": false,
+	},
+	{
+		"code": "revive_herb",
+		"short_name": "Herb",
+		"name": "Revive Herb",
+		"qty": 2,
+		"hp_restore": 35,
+		"stamina_restore": 25.0,
+		"atk_buff": 0,
+		"def_buff": 0,
+		"buff_sec": 0.0,
+		"revive": true,
+	},
+]
 
 
 func clear_session() -> void:
@@ -56,6 +111,7 @@ func clear_session() -> void:
 	current_dungeon_floor = 1
 	is_ws_connected = false
 	pending_spawn_position = Vector2(-1.0, -1.0)
+	reset_action_combat_state()
 
 
 func set_pending_spawn(pos: Vector2) -> void:
@@ -141,6 +197,7 @@ func apply_world_joined(payload: Dictionary) -> void:
 	var prog_data: Variant = payload.get("dungeon_progress", null)
 	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
 		dungeon_progress.merge(prog_data, true)
+	sync_action_stats_from_character()
 	world_joined.emit(payload)
 
 
@@ -204,3 +261,265 @@ func apply_farm_plot_updated(payload: Dictionary) -> void:
 		if not updated:
 			farm_plots_snapshot.append(payload.duplicate(true))
 	farm_plot_updated.emit(payload)
+
+
+# ==============================================================================
+# REAL-TIME ACTION RPG COMBAT STATE (AC-001, AC-002, AC-003)
+# ==============================================================================
+
+func reset_action_combat_state() -> void:
+	action_max_hp = 120
+	action_hp = 120
+	action_max_stamina = 100.0
+	action_stamina = 100.0
+	action_downed = false
+	action_atk_buff = 0
+	action_def_buff = 0
+	action_buff_timer = 0.0
+	offline_level = 1
+	offline_exp = 0
+	offline_personal_gold = 150
+	quick_slots = [
+		{
+			"code": "health_potion_s",
+			"short_name": "Pot",
+			"name": "Health Potion",
+			"qty": 4,
+			"hp_restore": 45,
+			"stamina_restore": 0.0,
+			"atk_buff": 0,
+			"def_buff": 0,
+			"buff_sec": 0.0,
+			"revive": false,
+		},
+		{
+			"code": "turnip_soup",
+			"short_name": "Sup",
+			"name": "Turnip Soup",
+			"qty": 3,
+			"hp_restore": 30,
+			"stamina_restore": 65.0,
+			"atk_buff": 6,
+			"def_buff": 4,
+			"buff_sec": 25.0,
+			"revive": false,
+		},
+		{
+			"code": "revive_herb",
+			"short_name": "Herb",
+			"name": "Revive Herb",
+			"qty": 2,
+			"hp_restore": 35,
+			"stamina_restore": 25.0,
+			"atk_buff": 0,
+			"def_buff": 0,
+			"buff_sec": 0.0,
+			"revive": true,
+		},
+	]
+	action_stats_changed.emit()
+	quick_slots_changed.emit()
+	player_downed_changed.emit(false)
+
+
+func sync_action_stats_from_character() -> void:
+	var derived: Dictionary = self_character.get("derived", {})
+	var target_max_hp := int(derived.get("max_hp", 110 + (offline_level * 12)))
+	target_max_hp = maxi(80, target_max_hp)
+	var prev_max := maxi(1, action_max_hp)
+	action_max_hp = target_max_hp
+	if action_hp <= 0 and not action_downed:
+		action_hp = action_max_hp
+	elif prev_max != target_max_hp and not action_downed:
+		var ratio := clampf(float(action_hp) / float(prev_max), 0.1, 1.0)
+		action_hp = clampi(int(round(ratio * float(action_max_hp))), 1, action_max_hp)
+	else:
+		action_hp = clampi(action_hp, 0, action_max_hp)
+	action_stats_changed.emit()
+
+
+func get_action_attack_power() -> int:
+	var derived: Dictionary = self_character.get("derived", {})
+	var base_atk := int(derived.get("attack", 16 + (offline_level * 3)))
+	return maxi(10, base_atk + action_atk_buff)
+
+
+func get_action_defense() -> int:
+	var derived: Dictionary = self_character.get("derived", {})
+	var base_def := int(derived.get("defense", 4 + offline_level))
+	return maxi(1, base_def + action_def_buff)
+
+
+func get_action_crit_chance() -> float:
+	var derived: Dictionary = self_character.get("derived", {})
+	var crit_pct := float(derived.get("crit_chance", 0.14))
+	if crit_pct > 1.0:
+		crit_pct *= 0.01
+	return clampf(crit_pct, 0.08, 0.45)
+
+
+func consume_combat_stamina(cost: float) -> bool:
+	if action_downed:
+		return false
+	if action_stamina < cost:
+		return false
+	action_stamina = maxf(0.0, action_stamina - cost)
+	action_stats_changed.emit()
+	return true
+
+
+func regen_combat_stamina(delta: float, rate: float = 28.0) -> void:
+	if action_downed or action_stamina >= action_max_stamina:
+		return
+	var prev := action_stamina
+	action_stamina = minf(action_max_stamina, action_stamina + (rate * delta))
+	if absf(action_stamina - prev) >= 0.05:
+		action_stats_changed.emit()
+
+
+func tick_action_buffs(delta: float) -> void:
+	if action_buff_timer <= 0.0:
+		return
+	action_buff_timer = maxf(0.0, action_buff_timer - delta)
+	if action_buff_timer <= 0.0:
+		action_atk_buff = 0
+		action_def_buff = 0
+		action_stats_changed.emit()
+
+
+func apply_action_damage(raw_damage: int) -> int:
+	if action_downed:
+		return 0
+	var defense := get_action_defense()
+	var mitigated := maxi(2, raw_damage - int(floor(float(defense) * 0.45)))
+	action_hp = maxi(0, action_hp - mitigated)
+	action_stats_changed.emit()
+	if action_hp <= 0:
+		action_downed = true
+		action_stamina = 0.0
+		player_downed_changed.emit(true)
+		action_stats_changed.emit()
+	return mitigated
+
+
+func heal_action_hp(amount: int) -> int:
+	if amount <= 0 or action_downed:
+		return 0
+	var before := action_hp
+	action_hp = mini(action_max_hp, action_hp + amount)
+	var gained := action_hp - before
+	if gained > 0:
+		action_stats_changed.emit()
+	return gained
+
+
+func use_quick_slot(slot_idx: int) -> Dictionary:
+	if slot_idx < 0 or slot_idx >= quick_slots.size():
+		return {"ok": false, "message": "Slot tidak valid."}
+	var slot: Dictionary = quick_slots[slot_idx]
+	var qty := int(slot.get("qty", 0))
+	if qty <= 0:
+		return {"ok": false, "message": "%s habis!" % str(slot.get("name", "Item"))}
+
+	var is_revive := bool(slot.get("revive", false))
+	if action_downed:
+		return {"ok": false, "message": "Sedang tumbang! Tunggu rekan atau bangkit di desa."}
+
+	var hp_add := int(slot.get("hp_restore", 0))
+	var sta_add := float(slot.get("stamina_restore", 0.0))
+	var atk_b := int(slot.get("atk_buff", 0))
+	var def_b := int(slot.get("def_buff", 0))
+	var buff_sec := float(slot.get("buff_sec", 0.0))
+
+	if hp_add > 0 and sta_add <= 0.0 and buff_sec <= 0.0 and action_hp >= action_max_hp and not is_revive:
+		return {"ok": false, "message": "HP sudah penuh!"}
+
+	slot["qty"] = qty - 1
+	quick_slots[slot_idx] = slot
+
+	var hp_gained := heal_action_hp(hp_add)
+	if sta_add > 0.0:
+		action_stamina = minf(action_max_stamina, action_stamina + sta_add)
+	if buff_sec > 0.0:
+		action_atk_buff = maxi(action_atk_buff, atk_b)
+		action_def_buff = maxi(action_def_buff, def_b)
+		action_buff_timer = maxf(action_buff_timer, buff_sec)
+
+	action_stats_changed.emit()
+	quick_slots_changed.emit()
+
+	var msg_parts: Array[String] = []
+	if hp_gained > 0:
+		msg_parts.append("+%d HP" % hp_gained)
+	if sta_add > 0.0:
+		msg_parts.append("+%d STA" % int(sta_add))
+	if buff_sec > 0.0:
+		msg_parts.append("+%d ATK" % atk_b)
+	var summary := " ".join(msg_parts) if not msg_parts.is_empty() else str(slot.get("name", "Item"))
+	return {
+		"ok": true,
+		"item_name": str(slot.get("name", "Item")),
+		"summary": summary,
+		"hp_gained": hp_gained,
+		"stamina_gained": sta_add,
+		"buff_applied": buff_sec > 0.0,
+		"revive": is_revive,
+	}
+
+
+func revive_player(hp_ratio: float = 0.5) -> void:
+	action_downed = false
+	action_hp = maxi(1, int(round(float(action_max_hp) * clampf(hp_ratio, 0.25, 1.0))))
+	action_stamina = action_max_stamina * 0.65
+	player_downed_changed.emit(false)
+	action_stats_changed.emit()
+
+
+func apply_soft_death_penalty() -> Dictionary:
+	# Keputusan 5A: Soft Death Penalty -5% Personal Gold, respawn penuh di Desa.
+	var current_gold := int(self_character.get("personal_gold", offline_personal_gold))
+	var penalty := int(floor(float(current_gold) * 0.05))
+	var remaining := maxi(0, current_gold - penalty)
+	if self_character.has("personal_gold"):
+		self_character["personal_gold"] = remaining
+	offline_personal_gold = remaining
+	action_downed = false
+	action_hp = action_max_hp
+	action_stamina = action_max_stamina
+	action_atk_buff = 0
+	action_def_buff = 0
+	action_buff_timer = 0.0
+	player_downed_changed.emit(false)
+	action_stats_changed.emit()
+	return {"penalty_gold": penalty, "remaining_gold": remaining}
+
+
+func grant_action_reward(exp_gain: int, gold_gain: int, refill_potion: bool = false) -> Dictionary:
+	offline_exp += exp_gain
+	offline_personal_gold += gold_gain
+	if self_character.has("personal_gold"):
+		self_character["personal_gold"] = int(self_character["personal_gold"]) + gold_gain
+
+	var leveled_up := false
+	var needed := offline_level * 60
+	while offline_exp >= needed:
+		offline_exp -= needed
+		offline_level += 1
+		leveled_up = true
+		action_max_hp += 12
+		action_hp = action_max_hp
+		action_stamina = action_max_stamina
+		needed = offline_level * 60
+
+	if refill_potion and quick_slots.size() > 0:
+		quick_slots[0]["qty"] = mini(9, int(quick_slots[0].get("qty", 0)) + 1)
+		quick_slots_changed.emit()
+
+	action_stats_changed.emit()
+	return {
+		"exp": exp_gain,
+		"gold": gold_gain,
+		"leveled_up": leveled_up,
+		"level": offline_level,
+	}
+

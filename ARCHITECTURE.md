@@ -29,10 +29,10 @@ Sesuai prinsip desain sistem yang bersih, **Project Another World** memisahkan t
 |  | - Token JWT            |  | - Data Master & Config Balancing | |
 |  +------------------------+  +----------------------------------+ |
 |  +--------------------------------------------------------------+ |
-|  | 4. REAL-TIME GAME SERVER (Authoritative Engine)              | |
+|  | 4. REAL-TIME GAME SERVER (Hybrid Authoritative Engine)       | |
 |  | - World Room Manager (Maks. 2 Pemain / Dunia)                | |
-|  | - Sinkronisasi Posisi & Pergerakan                           | |
-|  | - Turn-Based Combat Engine + Notifikasi "Gabung Bantu" (1C)  | |
+|  | - Sinkronisasi Posisi, Pergerakan & Animasi Serangan         | |
+|  | - Real-Time Action Combat (Validasi Hit, HP Mob, Stamina)    | |
 |  | - Shared Farming, Shared Storage, Ekonomi & World Clock      | |
 |  +--------------------------------------------------------------+ |
 +-----------------------------------+-------------------------------+
@@ -66,7 +66,7 @@ Sebelum mengunci arsitektur server, kita mengevaluasi dua pendekatan untuk lapis
 ### Keputusan Arsitektur (Usulan untuk Disetujui)
 Kita memilih **Opsi A: Unified Authoritative FastAPI Server (REST + WebSocket + PostgreSQL)** dengan pemisahan modul internal yang ketat (`auth/`, `api/`, `game_server/`).
 
-> **Alasan Utama:** Karena game ini dirancang untuk **2 pemain per dunia** dengan **combat turn-based**, tidak ada kebutuhan simulasi fisika berat di server. Menyatukan REST API dan Game Server ke dalam satu aplikasi FastAPI modular membuat proyek jauh lebih stabil, hemat biaya, mudah di-debug oleh developer pemula, dan **langsung kompatibel dengan Web Browser, Android, iOS, serta Windows PC**. Jika suatu hari v2.0 membutuhkan *action combat* real-time, modul `game_server/` tetap bisa dipisahkan ke layanan tersendiri.
+> **Alasan Utama & Pola Hybrid Authoritative (`v1.5` Action Combat):** Karena game ini dirancang untuk **maks. 2 pemain per dunia**, satu server FastAPI modular tetap paling ringan, hemat RAM, dan **100% kompatibel dengan Web Browser, Android, iOS, serta Windows PC**. Untuk mendukung **Real-Time Action RPG Combat** secara mulus tanpa server fisika 60Hz, kita menerapkan pola **Hybrid Authoritative**: respons tebasan, *knockback*, dan gerakan monster tampil instan di klien Godot, sementara **server FastAPI memvalidasi jarak, cooldown/stamina serangan, perhitungan damage/CRIT, HP resmi monster & Boss, EXP/loot (`3A`), serta Boss Cooldown (`2A`)**.
 
 ---
 
@@ -81,7 +81,7 @@ Agar mudah dibayangkan:
 * **WebSocket (`WSS`)** seperti **panggilan telepon yang terus tersambung**. Dipakai begitu pemain masuk ke dalam dunia:
   * Mengirim posisi berjalan (contoh: 10–15 kali per detik saat bergerak, dengan *interpolation* halus di klien Godot).
   * Melihat teman berjalan, menanam, atau masuk rumah secara langsung.
-  * Mengirim dan menerima aksi **Turn-Based Combat** serta notifikasi **"Gabung Bantu" (Opsi 1C)**.
+  * Mengirim dan menerima aksi **Real-Time Action Combat** (`player_attack`, `mob_damaged`, `mob_killed`, `player_damaged`, `quick_use_item`) serta notifikasi **"Teleport Bantu Boss" (`1C`)**.
   * Menerima pembaruan instan saat *Shared Storage*, *Household Gold*, atau *World Clock* berubah.
 
 ### Mengapa WebSocket Wajib untuk Cross-Platform?

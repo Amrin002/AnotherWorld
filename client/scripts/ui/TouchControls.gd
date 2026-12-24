@@ -5,12 +5,14 @@ extends Control
 
 signal direction_changed(dir: Vector2)
 signal interact_pressed
+signal attack_pressed
 
 @onready var btn_up: Button = $DPad/UpButton
 @onready var btn_down: Button = $DPad/DownButton
 @onready var btn_left: Button = $DPad/LeftButton
 @onready var btn_right: Button = $DPad/RightButton
 @onready var btn_interact: Button = $InteractButton
+@onready var btn_attack: Button = $AttackButton
 
 var _pressed_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 
@@ -27,6 +29,8 @@ func _ready() -> void:
 	btn_right.button_down.connect(_set_dir.bind("right", true))
 	btn_right.button_up.connect(_set_dir.bind("right", false))
 	btn_interact.pressed.connect(func(): interact_pressed.emit())
+	if btn_attack != null:
+		btn_attack.pressed.connect(func(): attack_pressed.emit())
 
 
 func _set_dir(key: String, active: bool) -> void:

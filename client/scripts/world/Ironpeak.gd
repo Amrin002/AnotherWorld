@@ -5,6 +5,7 @@ extends Node2D
 
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 const OFFLINE_MINE_COOLDOWNS: Dictionary = {
 	"ore_vein_1": 25.0,
@@ -209,6 +210,7 @@ func _setup_touch_controls() -> void:
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 	if touch.has_signal("interact_pressed"):
 		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
+	ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
 
 
 func _cooldown_key(node_key: String) -> String:

@@ -5,6 +5,8 @@ extends Node2D
 
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const ActionEnemyScript := preload("res://scripts/entities/ActionEnemy.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 
 @onready var player: CharacterBody2D = $Player
@@ -12,6 +14,8 @@ const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls
 @onready var dungeon_button: Button = $CanvasLayer/HUD/TopBar/EnterDungeonButton
 @onready var region_label: Label = $CanvasLayer/HUD/TopBar/RegionLabel
 @onready var remote_player: Node2D = $RemotePlayer
+
+var _combat_hud: Control = null
 
 
 func _ready() -> void:
@@ -45,9 +49,17 @@ func _ready() -> void:
 	_sync_remote_visibility()
 	_decorate_forest()
 	_setup_portals()
-	_setup_touch_controls()
+	_setup_touch_and_combat_hud()
+	ActionEnemyScript.spawn_enemy(self, "forest_slime", Vector2(238, 198), 14.0, 85.0)
 	DayNightController.attach_to_region(self, "outdoor", Color(0.92, 0.98, 0.93))
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "whispering_forest", remote_player)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and player != null:
+		if InteractableZoneScript.trigger_nearest(player.global_position):
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _decorate_forest() -> void:
@@ -178,7 +190,7 @@ func _setup_portals() -> void:
 	)
 
 
-func _setup_touch_controls() -> void:
+func _setup_touch_and_combat_hud() -> void:
 	var hud := get_node_or_null("CanvasLayer/HUD")
 	if hud == null or player == null:
 		return
@@ -186,6 +198,9 @@ func _setup_touch_controls() -> void:
 	hud.add_child(touch)
 	if touch.has_signal("direction_changed"):
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
+	if touch.has_signal("interact_pressed"):
+		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
+	_combat_hud = ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
 
 
 func _sync_remote_visibility() -> void:

@@ -20,7 +20,9 @@
 | **Fase 9: Visual Upgrade v1.1 (`T-026`–`T-031`)** | Impor 63 aset sprite (`mystic_woods` + sprite kustom desa, NPC, monster/Boss) di seluruh wilayah | ✅ Selesai |
 | **Fase 10: Quality Polish v1.2 (`Q-001`–`Q-010`)** | Collision & Y-Sort, Visual `BattleScene`, Interaksi `[E]`, Portal, TileMap/Idle/Debu, Skala & UI 480p, Feedback Kebun/Pancing/Tambang, Siang-Malam/Hujan, SFX Prosedural, & Sinkronisasi Co-op Seragam | ✅ **10/10 Selesai Diimplementasikan** |
 | **Fase 11: Bugfix QA Playtest v1.2.1 (`B-001`–`B-006`)** | Fix `BattleScene` stuck & HP bar (`B-002`), collision penuh seluruh peta & dungeon (`B-003`, `B-005`), tileset rumput/jalan & air *Silverlake* `TileSet_V2` GPU shader 60+ FPS (`B-004`), cooldown anti-spam farming/gathering (`B-006`); `B-001` menunggu aset karpet/interior baru | 🚧 **5/6 Diimplementasikan (`B-001` Menunggu Aset)** |
-| **Fase 12: Integrasi Server ↔ Klien v1.3 (`I-001`–`I-007`)** | Tombol Equip/Sell (`I-001` ✅), snapshot kebun & Dungeon Lt.1–15 (`I-002` ✅), `partner_region_changed` (`I-003` ✅), hewan ternak hidup di desa; tersisa `I-004`–`I-007` | 🚧 **3/7 Diimplementasikan (`I-001`–`I-003` ✅)** |
+| **Fase 12: Integrasi Server ↔ Klien v1.3 (`I-001`–`I-007`)** | Tombol Equip/Sell (`I-001` ✅), snapshot kebun & Dungeon Lt.1–15 (`I-002` ✅), `partner_region_changed` (`I-003` ✅), Quick-Slot item (`I-006` via `AC-003` ✅), hewan ternak hidup; tersisa `I-004`, `I-005`, `I-007` | 🚧 **4/7 Diimplementasikan** |
+| **Fase 13: Peningkatan Grafis v1.4 (`G-001`–`G-004`)** | Upgrade aset interior/prop/tileset (`G-001`), sprite unik monster/Boss & animasi (`G-002`), pencahayaan & partikel atmosfer 60+ FPS (`G-003`), serta redesign UI JRPG & ikon item (`G-004`) | 🗓️ **0/4 (Direncanakan — Belum Dikerjakan)** |
+| **Fase 14: Action RPG Combat v1.5 (`AC-001`–`AC-005`)** | Serang 4 arah + Knockback + Combat Stamina + HUD (`AC-001` ✅), AI Monster/Boss hidup di Hutan & Dungeon (`AC-002` ✅), Quick-Slot Potion/Sup & Downed `5A` (`AC-003` ✅); tersisa Server Hybrid Authoritative (`AC-004`) & Boss Teleport `1C` (`AC-005`) | 🚧 **3/5 Diimplementasikan (Menunggu Tes Lokal)** |
 
 ---
 
@@ -45,3 +47,9 @@
 ### Milestone 5 — Stabilitas Playtest & Integrasi Penuh v1.2.1–v1.3 *(Fase 11 `B-001`–`B-006` & Fase 12 `I-001`–`I-007`)* 🔜
 * **Fase 11 (`B-001`–`B-006`):** Menutup seluruh temuan QA playtest lokal (aset bebas watermark, `BattleScene` anti-stuck, collision tuntas, dan cooldown anti-spam resource).
 * **Fase 12 (`I-001`–`I-007`):** Menyambungkan seluruh kemampuan backend v1.0 yang tersisa ke UI Godot secara terurut berdasarkan prioritas (**🔴 Tinggi:** `I-001`–`I-003`, **🟡 Menengah:** `I-004`–`I-005`, **🟢 Tambahan:** `I-006`–`I-007`).
+
+### Milestone 6 — Peningkatan Grafis & Visual Overhaul v1.4 *(Fase 13 `G-001`–`G-004` — Belum Dikerjakan)* 🗓️
+* Meningkatkan kualitas visual secara menyeluruh: prop & interior seragam (`G-001`), sprite unik semua monster/Boss & animasi karakter (`G-002`), pencahayaan/partikel atmosfer ramah performa (`G-003`), serta tema UI JRPG + ikon item (`G-004`).
+
+### Milestone 7 — Real-Time Action RPG Combat v1.5 *(Fase 14 `AC-001`–`AC-005` — Fokus Berikutnya)* ⚔️
+* Mengganti sistem *turn-based* menjadi pertarungan **Real-Time Action RPG** langsung di peta (*Serang 4 arah + Knockback + Combat Stamina + Quick-Slot Potion/Makanan*) yang nyaman di PC maupun HP, dibangun bertahap dari dasar (`AC-001`) hingga sinkronisasi co-op 2 pemain *Hybrid Authoritative* (`AC-004`–`AC-005`).

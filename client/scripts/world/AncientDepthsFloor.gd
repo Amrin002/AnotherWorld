@@ -1,11 +1,13 @@
 extends Node2D
 
-## Scene Dungeon Ancient Depths Lantai 1-15 & 3 Ruang Boss (Lt. 5, Lt. 10, Lt. 15) — Tiket T-017 + I-002.
-## Terhubung alami melalui portal barat (← Whispering Forest) & tangga [E] turun lantai di sisi timur.
+## Scene Dungeon Ancient Depths Lantai 1-15 & 3 Ruang Boss (Lt. 5, Lt. 10, Lt. 15) — AC-002 Real-Time Combat.
+## Penjaga lantai dan 3 Boss bertarung langsung di ruangan; mengalahkan mereka langsung membuka tangga lantai berikutnya!
 
 const MAX_FLOOR: int = 15
 const PortalGateScript := preload("res://scripts/systems/PortalGate.gd")
 const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
+const ActionEnemyScript := preload("res://scripts/entities/ActionEnemy.gd")
+const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
 
 @export var current_floor: int = 1
@@ -18,11 +20,13 @@ const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls
 @onready var fight_btn: Button = $CanvasLayer/HUD/BottomBar/FightButton
 @onready var status_label: Label = $CanvasLayer/HUD/BottomBar/StatusLabel
 
-var _boss_sprite: Sprite2D = null
+var _active_enemy: ActionEnemy = null
+var _combat_hud: ActionCombatHUD = null
 var _stairs_marker: ColorRect = null
 var _checkpoint_btn: Button = null
 var _day_night: DayNightController = null
 var _opened_floors: Dictionary = {}
+var _cleared_floors: Dictionary = {}
 var _highest_floor_unlocked: int = 1
 var _checkpoint_floor: int = 1
 
@@ -54,9 +58,10 @@ func _ready() -> void:
 	_setup_checkpoint_button()
 	_build_dungeon_visuals()
 	_setup_interactables_and_portals()
-	_setup_touch_controls()
+	_setup_touch_and_combat_hud()
 	_day_night = DayNightController.attach_to_region(self, "dungeon", Color.WHITE)
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "ancient_depths")
+	_spawn_floor_enemy()
 	_update_floor_ui()
 
 	if _is_online_mode():
@@ -65,6 +70,13 @@ func _ready() -> void:
 
 func _is_online_mode() -> bool:
 	return not GameState.active_world.is_empty() and not GameState.jwt_token.is_empty()
+
+
+func _get_active_world_id() -> String:
+	var wid := str(GameState.active_world.get("id", ""))
+	if wid.is_empty():
+		wid = str(GameState.active_world.get("world_id", ""))
+	return wid
 
 
 func _sync_from_gamestate_progress() -> void:
@@ -79,7 +91,7 @@ func _on_world_joined(_payload: Dictionary) -> void:
 
 
 func _fetch_dungeon_progress_from_server() -> void:
-	var world_id := str(GameState.active_world.get("id", ""))
+	var world_id := _get_active_world_id()
 	if world_id.is_empty():
 		return
 	var res := await NetworkManager.get_dungeon_progress(world_id)
@@ -91,6 +103,7 @@ func _fetch_dungeon_progress_from_server() -> void:
 		if current_floor > _highest_floor_unlocked:
 			current_floor = _highest_floor_unlocked
 			GameState.current_dungeon_floor = current_floor
+			_spawn_floor_enemy()
 		_update_floor_ui()
 
 
@@ -108,58 +121,16 @@ func _setup_checkpoint_button() -> void:
 
 func _get_floor_encounter(floor_num: int) -> Dictionary:
 	if floor_num == 5:
-		return {
-			"code": "ancient_guardian",
-			"name": "Ancient Guardian",
-			"is_boss": true,
-			"sprite": "res://assets/sprites/custom/mobs/dark_minotaur.png",
-			"scale": 0.205,
-			"tint": Color.WHITE,
-		}
+		return {"code": "ancient_guardian", "name": "Ancient Guardian", "is_boss": true}
 	if floor_num == 10:
-		return {
-			"code": "obsidian_knight",
-			"name": "Obsidian Knight",
-			"is_boss": true,
-			"sprite": "res://assets/sprites/custom/mobs/armored_minotaur.png",
-			"scale": 0.21,
-			"tint": Color(0.64, 0.64, 0.88),
-		}
+		return {"code": "obsidian_knight", "name": "Obsidian Knight", "is_boss": true}
 	if floor_num == 15:
-		return {
-			"code": "abyssal_overlord",
-			"name": "Abyssal Overlord",
-			"is_boss": true,
-			"sprite": "res://assets/sprites/custom/mobs/dark_minotaur.png",
-			"scale": 0.225,
-			"tint": Color(1.0, 0.48, 0.62),
-		}
+		return {"code": "abyssal_overlord", "name": "Abyssal Overlord", "is_boss": true}
 	if floor_num >= 11:
-		return {
-			"code": "void_stalker",
-			"name": "Void Stalker",
-			"is_boss": false,
-			"sprite": "res://assets/sprites/custom/mobs/goblin_shaman.png",
-			"scale": 0.155,
-			"tint": Color(0.78, 0.58, 1.0),
-		}
+		return {"code": "void_stalker", "name": "Void Stalker", "is_boss": false}
 	if floor_num >= 6:
-		return {
-			"code": "crystal_spider",
-			"name": "Crystal Spider",
-			"is_boss": false,
-			"sprite": "res://assets/sprites/custom/mobs/blue_slime.png",
-			"scale": 0.155,
-			"tint": Color(0.76, 0.94, 1.0),
-		}
-	return {
-		"code": "cave_golem",
-		"name": "Cave Golem",
-		"is_boss": false,
-		"sprite": "res://assets/sprites/custom/mobs/armored_minotaur.png",
-		"scale": 0.145,
-		"tint": Color.WHITE,
-	}
+		return {"code": "crystal_spider", "name": "Crystal Spider", "is_boss": false}
+	return {"code": "cave_golem", "name": "Cave Golem", "is_boss": false}
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -194,7 +165,7 @@ func _build_dungeon_visuals() -> void:
 	_stairs_marker.z_index = -3
 	add_child(_stairs_marker)
 
-	# Q-001 + B-005: Peti harta, batu reruntuhan (rock_big.png), dan penjaga dungeon dengan collider penuh
+	# Peti harta & batu reruntuhan dengan collider penuh
 	WorldPropHelper.spawn_solid_prop(
 		self,
 		"res://assets/sprites/mystic_woods/objects/chest_02.png",
@@ -215,35 +186,11 @@ func _build_dungeon_visuals() -> void:
 		Vector2(0, -10),
 		Vector2(0, -7)
 	)
-	var boss_body := WorldPropHelper.spawn_solid_prop(
-		self,
-		"res://assets/sprites/custom/mobs/armored_minotaur.png",
-		Vector2(290, 148),
-		0.18,
-		Vector2(28, 18),
-		Vector2(0, -14),
-		Vector2(0, -6)
-	)
-	_boss_sprite = boss_body.get_node("Sprite2D") as Sprite2D
-	if _boss_sprite != null:
-		MapVisualHelper.attach_idle_bob(_boss_sprite, 1.1, 0.03, 2.4)
 
 	WorldPropHelper.add_map_boundaries(self, Rect2(28, 40, 424, 188))
 
 
 func _setup_interactables_and_portals() -> void:
-	# Interaksi [E] menantang Penjaga/Boss, memeriksa peti harta, dan turun tangga lantai
-	InteractableZoneScript.create_zone(
-		self,
-		Vector2(290, 148),
-		36.0,
-		"Lawan Penjaga",
-		_on_fight_pressed,
-		Vector2(0, -34),
-		func() -> String:
-			var enc := _get_floor_encounter(current_floor)
-			return "Tantang %s!" % str(enc["name"]) if bool(enc["is_boss"]) else "Lawan %s" % str(enc["name"])
-	)
 	InteractableZoneScript.create_zone(
 		self,
 		Vector2(390, 102),
@@ -264,12 +211,12 @@ func _setup_interactables_and_portals() -> void:
 		func() -> String:
 			if current_floor >= MAX_FLOOR:
 				return "Puncak Dungeon (Lt.15)"
-			if _is_online_mode() and (current_floor + 1) > _highest_floor_unlocked:
-				return "Lt.%d Terkunci" % (current_floor + 1)
+			if _is_next_floor_locked():
+				return "Kalahkan Penjaga Dulu"
 			return "Turun ke Lt. %d" % (current_floor + 1)
 	)
 
-	# Q-004: Portal barat keluar menuju Whispering Forest
+	# Portal barat keluar menuju Whispering Forest
 	PortalGateScript.create_portal(
 		self,
 		Vector2(42, 135),
@@ -282,7 +229,7 @@ func _setup_interactables_and_portals() -> void:
 	)
 
 
-func _setup_touch_controls() -> void:
+func _setup_touch_and_combat_hud() -> void:
 	var hud := get_node_or_null("CanvasLayer/HUD")
 	if hud == null or player == null:
 		return
@@ -292,12 +239,96 @@ func _setup_touch_controls() -> void:
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 	if touch.has_signal("interact_pressed"):
 		touch.interact_pressed.connect(func(): InteractableZoneScript.trigger_nearest(player.global_position))
+	_combat_hud = ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
+
+
+func _spawn_floor_enemy() -> void:
+	if _active_enemy != null and is_instance_valid(_active_enemy):
+		_active_enemy.queue_free()
+		_active_enemy = null
+
+	if _combat_hud != null:
+		_combat_hud.hide_boss_bar()
+
+	if _cleared_floors.has(current_floor):
+		status_label.text = "Lantai %d aman! Lanjut turun ke tangga timur." % current_floor
+		return
+
+	var enc := _get_floor_encounter(current_floor)
+	var code := str(enc["code"])
+	var enc_name := str(enc["name"])
+	var is_boss_floor := bool(enc["is_boss"])
+
+	_active_enemy = ActionEnemyScript.spawn_enemy(
+		self,
+		code,
+		Vector2(290.0, 148.0),
+		0.0,
+		150.0
+	)
+	_active_enemy.defeated.connect(_on_floor_enemy_defeated)
+	if is_boss_floor and _combat_hud != null:
+		_combat_hud.show_boss_bar(enc_name, _active_enemy.current_hp, _active_enemy.max_hp)
+		_active_enemy.hp_changed.connect(func(cur: int, mx: int):
+			if _combat_hud != null:
+				_combat_hud.show_boss_bar(enc_name, cur, mx)
+		)
+
+	status_label.text = "BOSS %s menghadang! [Spasi/Klik] Serang!" % enc_name if is_boss_floor else "%s menjaga Lt.%d! [Spasi/Klik] Serang!" % [enc_name, current_floor]
+
+
+func _on_floor_enemy_defeated(enemy: ActionEnemy) -> void:
+	_cleared_floors[current_floor] = true
+	if _combat_hud != null:
+		_combat_hud.hide_boss_bar()
+
+	var next_unlock := mini(MAX_FLOOR, current_floor + 1)
+	if next_unlock > _highest_floor_unlocked:
+		_highest_floor_unlocked = next_unlock
+		GameState.dungeon_progress["highest_floor_unlocked"] = _highest_floor_unlocked
+	if current_floor in [5, 10, 15] and current_floor > _checkpoint_floor:
+		_checkpoint_floor = current_floor
+		GameState.dungeon_progress["checkpoint_floor"] = _checkpoint_floor
+
+	var cleared_name := enemy.display_name if enemy != null else "Penjaga"
+	if current_floor >= MAX_FLOOR:
+		status_label.text = "SELAMAT! %s dikalahkan — Ancient Depths tuntas!" % cleared_name
+		MapVisualHelper.spawn_world_floating_text(self, Vector2(240.0, 96.0), "DUNGEON SELESAI!", Color(1.0, 0.92, 0.35))
+	else:
+		status_label.text = "%s kalah! Tangga ke Lt.%d terbuka!" % [cleared_name, current_floor + 1]
+		MapVisualHelper.spawn_world_floating_text(self, Vector2(412.0, 110.0), "Tangga Terbuka!", Color(0.65, 1.0, 0.58))
+
+	_update_floor_ui()
+
+	if _is_online_mode():
+		_sync_clear_floor_to_server(current_floor)
+
+
+func _sync_clear_floor_to_server(floor_num: int) -> void:
+	var world_id := _get_active_world_id()
+	if world_id.is_empty():
+		return
+	var res := await NetworkManager.clear_dungeon_floor(world_id, floor_num)
+	if not is_inside_tree():
+		return
+	if res["ok"] and typeof(res["data"]) == TYPE_DICTIONARY:
+		GameState.dungeon_progress.merge(res["data"], true)
+		_sync_from_gamestate_progress()
+		_update_floor_ui()
+
+
+func _is_next_floor_locked() -> bool:
+	if current_floor >= MAX_FLOOR:
+		return true
+	var guardian_alive := _active_enemy != null and is_instance_valid(_active_enemy) and _active_enemy.is_alive()
+	if guardian_alive and (current_floor + 1) > _highest_floor_unlocked:
+		return true
+	return false
 
 
 func _update_floor_ui() -> void:
 	var enc := _get_floor_encounter(current_floor)
 	var is_boss_floor := bool(enc["is_boss"])
-	var enc_name := str(enc["name"])
 	var cp_suffix := " | CP:%d" % _checkpoint_floor if _checkpoint_floor > 1 else ""
 	floor_label.text = "Ancient Depths Lt.%d/%d%s%s" % [
 		current_floor,
@@ -305,10 +336,10 @@ func _update_floor_ui() -> void:
 		" (BOSS)" if is_boss_floor else "",
 		cp_suffix,
 	]
-	fight_btn.text = "Boss: %s" % enc_name if is_boss_floor else "Lawan %s" % enc_name
+	fight_btn.text = "Serang! [Spasi]"
 
 	var can_descend := current_floor < MAX_FLOOR
-	var next_locked := _is_online_mode() and (current_floor + 1) > _highest_floor_unlocked
+	var next_locked := _is_next_floor_locked()
 	next_floor_btn.visible = can_descend
 	next_floor_btn.text = "Lt.%d (Terkunci)" % (current_floor + 1) if next_locked else "Turun Lt.%d" % (current_floor + 1)
 	next_floor_btn.disabled = next_locked
@@ -321,13 +352,7 @@ func _update_floor_ui() -> void:
 
 	if _stairs_marker != null:
 		_stairs_marker.visible = can_descend
-		_stairs_marker.color = Color(0.55, 0.35, 0.85, 0.38) if not next_locked else Color(0.45, 0.22, 0.25, 0.32)
-
-	if _boss_sprite != null:
-		_boss_sprite.texture = load(str(enc["sprite"]))
-		_boss_sprite.modulate = enc["tint"]
-		var s := float(enc["scale"])
-		MapVisualHelper.update_idle_bob_scale(_boss_sprite, Vector2(s, s))
+		_stairs_marker.color = Color(0.55, 0.35, 0.85, 0.44) if not next_locked else Color(0.45, 0.22, 0.25, 0.32)
 
 	if _day_night != null:
 		_day_night.set_dungeon_boss_atmosphere(is_boss_floor)
@@ -340,9 +365,9 @@ func _on_jump_checkpoint_pressed() -> void:
 	GameState.current_dungeon_floor = current_floor
 	if player != null:
 		player.global_position = Vector2(76.0, 135.0)
-	status_label.text = "Berpindah ke Checkpoint Lantai %d!" % current_floor
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("ui_click")
+	_spawn_floor_enemy()
 	_update_floor_ui()
 
 
@@ -352,20 +377,18 @@ func _on_open_chest() -> void:
 		MapVisualHelper.spawn_world_floating_text(self, Vector2(390.0, 94.0), "Sudah Dibuka", Color(0.82, 0.85, 0.92))
 		return
 	_opened_floors[current_floor] = true
+	var bonus_gold := 15 + (current_floor * 5)
+	GameState.grant_action_reward(0, bonus_gold, true)
 	MapVisualHelper.spawn_pixel_burst(self, Vector2(390.0, 96.0), Color(1.0, 0.88, 0.38), 8)
-	MapVisualHelper.spawn_world_floating_text(self, Vector2(390.0, 94.0), "Peti Lt.%d!" % current_floor, Color(1.0, 0.90, 0.45))
+	MapVisualHelper.spawn_world_floating_text(self, Vector2(390.0, 94.0), "+%dG +1 Pot!" % bonus_gold, Color(1.0, 0.90, 0.45))
 	if AudioManager.has_method("play_named_sfx"):
-		AudioManager.play_named_sfx("interact")
-	status_label.text = "Peti reruntuhan Lantai %d diperiksa! Kalahkan penjaga untuk hadiah utama." % current_floor
+		AudioManager.play_named_sfx("harvest")
+	status_label.text = "Peti Lt.%d dibuka: +%d Gold & +1 Health Potion!" % [current_floor, bonus_gold]
 
 
 func _on_fight_pressed() -> void:
-	var enc := _get_floor_encounter(current_floor)
-	var monsters := [str(enc["code"])]
-	GameState.current_dungeon_floor = current_floor
-	GameState.set_pending_battle_request(monsters, "ancient_depths", current_floor)
-	NetworkManager.send_battle_start(monsters, "ancient_depths", current_floor)
-	get_tree().change_scene_to_file("res://scenes/battle/BattleScene.tscn")
+	if player != null and player.has_method("try_attack"):
+		player.call("try_attack")
 
 
 func _on_next_floor_pressed() -> void:
@@ -373,16 +396,16 @@ func _on_next_floor_pressed() -> void:
 		status_label.text = "Kamu sudah di Lantai terdalam (Lt. %d)!" % MAX_FLOOR
 		return
 	var target_floor := current_floor + 1
-	if _is_online_mode() and target_floor > _highest_floor_unlocked:
+	if _is_next_floor_locked():
 		status_label.text = "Lantai %d terkunci! Kalahkan penjaga Lt.%d terlebih dulu." % [target_floor, current_floor]
-		MapVisualHelper.spawn_world_floating_text(self, Vector2(420.0, 122.0), "Terkunci!", Color(1.0, 0.55, 0.45))
+		MapVisualHelper.spawn_world_floating_text(self, Vector2(416.0, 122.0), "Kalahkan Penjaga!", Color(1.0, 0.55, 0.45))
 		return
 
 	current_floor = target_floor
 	GameState.current_dungeon_floor = current_floor
 	if player != null:
 		player.global_position = Vector2(76.0, 135.0)
-	status_label.text = "Turun ke Lantai %d/%d..." % [current_floor, MAX_FLOOR]
+	_spawn_floor_enemy()
 	_update_floor_ui()
 
 
