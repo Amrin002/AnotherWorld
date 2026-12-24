@@ -66,10 +66,14 @@ class CreateCharacterRequest(BaseModel):
 
 class DerivedStats(BaseModel):
     max_hp: int
+    max_mp: int = 74
+    mp_regen: float = 6.25
     physical_atk: int
     magic_atk: int
     defense: int
     crit_chance: float
+    magic_min_int: int = 10
+    can_use_magic: bool = False
 
 
 class AllocateStatsRequest(BaseModel):

@@ -1,29 +1,40 @@
 extends Node2D
 
-## Visual karakter rekan co-op (Pemain ke-2) dengan lerp interpolation halus (Tiket T-006).
+## Visual karakter rekan co-op (Pemain ke-2) dengan lerp interpolation halus,
+## animasi serangan pedang real-time (AC-004), serta pose Downed & interaksi [E] Revive Herb (5A).
 
 @export var outfit_color: Color = Color("#3c6ea8")
 @export var hair_color: Color = Color("#4a2d2d")
 
 const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/mystic_woods/characters/player.png")
 const DUST_SHEET: Texture2D = preload("res://assets/sprites/mystic_woods/particles/dust_particles_01.png")
+const InteractableZoneScript := preload("res://scripts/systems/InteractableZone.gd")
 const INTERPOLATION_SPEED: float = 12.0
 const WALK_ANIM_INTERVAL: float = 0.12
 const DUST_SPAWN_INTERVAL: float = 0.24
+const ATTACK_ANIM_SEC: float = 0.24
 
 var target_position: Vector2 = Vector2.ZERO
 var facing: String = "down"
 var is_moving: bool = false
+var is_downed: bool = false
 
 var _anim_timer: float = 0.0
 var _dust_timer: float = 0.0
 var _step_frame: int = 0
+var _attack_anim_timer: float = 0.0
+var _revive_zone: Node2D = null
+var _weapon_pivot: Node2D = null
+var _weapon_sprite: Sprite2D = null
+var _weapon_code: String = "wooden_sword"
+var _weapon_bob_phase: float = 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var name_label: Label = $NameLabel
 
 
 func _ready() -> void:
+	add_to_group("remote_player")
 	target_position = global_position
 	if name_label != null:
 		name_label.add_theme_font_size_override("font_size", 7)
@@ -48,7 +59,11 @@ func _ready() -> void:
 		sprite.vframes = 10
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.modulate = Color(0.85, 0.95, 1.0, 1.0)
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.82)
+	_weapon_pivot = rig["pivot"] as Node2D
+	_weapon_sprite = rig["sprite"] as Sprite2D
 	_refresh_sprite()
+	_update_weapon_animation(0.0)
 
 
 func apply_initial_state(data: Dictionary) -> void:
@@ -60,20 +75,97 @@ func apply_initial_state(data: Dictionary) -> void:
 	target_position = pos
 	facing = str(data.get("facing", "down"))
 	is_moving = bool(data.get("is_moving", false))
+	if data.has("equipped_weapon") and data["equipped_weapon"] != null:
+		set_weapon_code(str(data["equipped_weapon"]))
+	set_downed_state(bool(data.get("is_downed", false)))
 	_refresh_sprite()
+	_update_weapon_animation(0.0)
 
 
 func apply_network_update(data: Dictionary) -> void:
 	target_position = Vector2(float(data.get("x", target_position.x)), float(data.get("y", target_position.y)))
 	var new_facing := str(data.get("facing", facing))
 	is_moving = bool(data.get("is_moving", false))
+	if data.has("is_downed"):
+		set_downed_state(bool(data.get("is_downed", false)))
 	if new_facing != facing:
 		facing = new_facing
 		_refresh_sprite()
 
 
+func set_downed_state(downed: bool) -> void:
+	if is_downed == downed:
+		return
+	is_downed = downed
+	if is_downed:
+		_attack_anim_timer = 0.0
+		if _revive_zone == null or not is_instance_valid(_revive_zone):
+			_revive_zone = InteractableZoneScript.create_zone(
+				self,
+				Vector2.ZERO,
+				26.0,
+				"Revive Rekan (Herb)",
+				func():
+					NetworkManager.send_player_revive()
+					var host := get_parent()
+					if host != null:
+						MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -24), "Revive Herb!", Color(0.55, 1.0, 0.65)),
+				Vector2(0, -26)
+			)
+	else:
+		if _revive_zone != null and is_instance_valid(_revive_zone):
+			_revive_zone.queue_free()
+			_revive_zone = null
+	_refresh_sprite()
+
+
+func set_weapon_code(code: String) -> void:
+	var norm := WeaponVisualHelper.normalize_player_weapon(code)
+	if norm == _weapon_code and _weapon_sprite != null and _weapon_sprite.texture != null:
+		return
+	_weapon_code = norm
+	if _weapon_sprite != null and is_instance_valid(_weapon_sprite):
+		_weapon_sprite.texture = WeaponVisualHelper.get_weapon_texture(_weapon_code)
+
+
+func play_attack_animation(atk_facing: String, weapon_code: String = "") -> void:
+	if is_downed:
+		return
+	if not atk_facing.is_empty():
+		facing = atk_facing
+	if not weapon_code.is_empty():
+		set_weapon_code(weapon_code)
+	_attack_anim_timer = ATTACK_ANIM_SEC
+	_refresh_sprite()
+	_update_weapon_animation(0.0)
+	_spawn_remote_slash_vfx(_facing_to_vec(facing))
+
+
+func _facing_to_vec(f: String) -> Vector2:
+	match f:
+		"up":
+			return Vector2.UP
+		"left":
+			return Vector2.LEFT
+		"right":
+			return Vector2.RIGHT
+		_:
+			return Vector2.DOWN
+
+
 func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(target_position, minf(1.0, delta * INTERPOLATION_SPEED))
+
+	if _attack_anim_timer > 0.0:
+		_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
+		_refresh_sprite()
+		_update_weapon_animation(delta)
+		return
+
+	if is_downed:
+		_refresh_sprite()
+		_update_weapon_animation(delta)
+		return
 
 	var still_gliding := global_position.distance_squared_to(target_position) > 1.5
 	if visible and (is_moving or still_gliding):
@@ -93,6 +185,53 @@ func _physics_process(delta: float) -> void:
 		_refresh_sprite()
 	else:
 		_dust_timer = 0.0
+
+	_update_weapon_animation(delta)
+
+
+func _update_weapon_animation(delta: float) -> void:
+	if _weapon_pivot == null or _weapon_sprite == null:
+		return
+	if is_downed:
+		_weapon_pivot.visible = false
+		return
+	_weapon_pivot.visible = true
+	if _attack_anim_timer > 0.0:
+		var progress := 1.0 - (_attack_anim_timer / ATTACK_ANIM_SEC)
+		WeaponVisualHelper.update_player_swing_pose(_weapon_pivot, _facing_to_vec(facing), progress, 2.55)
+	else:
+		var moving_now := is_moving or (global_position.distance_squared_to(target_position) > 1.5)
+		_weapon_bob_phase += delta * (9.5 if moving_now else 3.2)
+		WeaponVisualHelper.update_player_idle_pose(_weapon_pivot, _weapon_sprite, facing, _weapon_bob_phase, moving_now)
+
+
+func _spawn_remote_slash_vfx(f_dir: Vector2) -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var slash := Polygon2D.new()
+	slash.polygon = PackedVector2Array([
+		Vector2(-3, -12),
+		Vector2(5, -9),
+		Vector2(12, -3),
+		Vector2(13, 3),
+		Vector2(5, 9),
+		Vector2(-3, 12),
+		Vector2(4, 5),
+		Vector2(5, 0),
+		Vector2(4, -5),
+	])
+	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(0.68, 0.92, 1.0, 0.80))
+	slash.position = position + (f_dir * 13.0) + Vector2(0, -3)
+	slash.rotation = f_dir.angle()
+	slash.scale = Vector2(0.75, 0.75)
+	slash.z_index = 4
+	host.add_child(slash)
+
+	var tw := slash.create_tween()
+	tw.tween_property(slash, "scale", Vector2(1.18, 1.12), 0.14)
+	tw.parallel().tween_property(slash, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(slash.queue_free)
 
 
 func _spawn_footstep_dust() -> void:
@@ -121,6 +260,31 @@ func _spawn_footstep_dust() -> void:
 func _refresh_sprite() -> void:
 	if sprite == null:
 		return
+	if is_downed:
+		sprite.flip_h = (facing == "left")
+		sprite.frame_coords = Vector2i(2, 9)
+		return
+
+	if _attack_anim_timer > 0.0:
+		var progress := 1.0 - (_attack_anim_timer / ATTACK_ANIM_SEC)
+		var col := clampi(int(floor(progress * 4.0)), 0, 3)
+		var atk_row := 6
+		match facing:
+			"down":
+				atk_row = 6
+				sprite.flip_h = false
+			"right":
+				atk_row = 7
+				sprite.flip_h = false
+			"left":
+				atk_row = 7
+				sprite.flip_h = true
+			"up":
+				atk_row = 8
+				sprite.flip_h = false
+		sprite.frame_coords = Vector2i(col, atk_row)
+		return
+
 	var moving_now := is_moving or (global_position.distance_squared_to(target_position) > 1.5)
 	var row := 3 if moving_now else 0
 	match facing:

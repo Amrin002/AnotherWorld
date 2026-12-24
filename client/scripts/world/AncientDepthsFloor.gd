@@ -32,11 +32,13 @@ var _checkpoint_floor: int = 1
 
 
 func _ready() -> void:
+	GameState.current_region = "ancient_depths"
 	InteractableZoneScript.clear_all_active()
 	next_floor_btn.pressed.connect(_on_next_floor_pressed)
 	exit_btn.pressed.connect(_on_exit_pressed)
 	fight_btn.pressed.connect(_on_fight_pressed)
 	GameState.world_joined.connect(_on_world_joined)
+	GameState.mob_killed_synced.connect(_on_server_mob_killed)
 
 	_sync_from_gamestate_progress()
 	current_floor = clampi(GameState.current_dungeon_floor, 1, MAX_FLOOR)
@@ -63,6 +65,7 @@ func _ready() -> void:
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "ancient_depths")
 	_spawn_floor_enemy()
 	_update_floor_ui()
+	_notify_server_floor_entered()
 
 	if _is_online_mode():
 		_fetch_dungeon_progress_from_server()
@@ -264,7 +267,8 @@ func _spawn_floor_enemy() -> void:
 		code,
 		Vector2(290.0, 148.0),
 		0.0,
-		150.0
+		150.0,
+		"ad_f%d_guard" % current_floor
 	)
 	_active_enemy.defeated.connect(_on_floor_enemy_defeated)
 	if is_boss_floor and _combat_hud != null:
@@ -275,6 +279,30 @@ func _spawn_floor_enemy() -> void:
 		)
 
 	status_label.text = "BOSS %s menghadang! [Spasi/Klik] Serang!" % enc_name if is_boss_floor else "%s menjaga Lt.%d! [Spasi/Klik] Serang!" % [enc_name, current_floor]
+
+
+func _notify_server_floor_entered() -> void:
+	if not GameState.is_ws_connected:
+		return
+	var px := player.global_position.x if player != null else 76.0
+	var py := player.global_position.y if player != null else 135.0
+	NetworkManager.send_ws_event(
+		"change_region",
+		{
+			"target_region": "ancient_depths",
+			"floor": current_floor,
+			"spawn_x": px,
+			"spawn_y": py,
+		}
+	)
+	NetworkManager.send_request_mobs_sync("ancient_depths", current_floor)
+
+
+func _on_server_mob_killed(payload: Dictionary) -> void:
+	if str(payload.get("region", "")) != "ancient_depths":
+		return
+	_sync_from_gamestate_progress()
+	_update_floor_ui()
 
 
 func _on_floor_enemy_defeated(enemy: ActionEnemy) -> void:
@@ -369,6 +397,7 @@ func _on_jump_checkpoint_pressed() -> void:
 		AudioManager.play_named_sfx("ui_click")
 	_spawn_floor_enemy()
 	_update_floor_ui()
+	_notify_server_floor_entered()
 
 
 func _on_open_chest() -> void:
@@ -407,6 +436,7 @@ func _on_next_floor_pressed() -> void:
 		player.global_position = Vector2(76.0, 135.0)
 	_spawn_floor_enemy()
 	_update_floor_ui()
+	_notify_server_floor_entered()
 
 
 func _on_exit_pressed() -> void:

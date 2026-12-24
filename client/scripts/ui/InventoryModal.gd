@@ -92,6 +92,7 @@ func refresh_from_server() -> void:
 	_personal_items = data.get("personal_inventory", [])
 	_shared_items = data.get("shared_storage", [])
 	_equipment = data.get("equipment", {"weapon": null, "armor": null})
+	GameState.set_equipped_weapon_code(_equipment.get("weapon", null))
 	status_label.text = ""
 	_render_all()
 
@@ -198,12 +199,14 @@ func _on_equip_pressed(slot: String, item_code: Variant) -> void:
 	var data: Dictionary = res["data"]
 	_equipment = data.get("equipment", {"weapon": null, "armor": null})
 	_personal_items = data.get("personal_inventory", [])
+	GameState.set_equipped_weapon_code(_equipment.get("weapon", null))
 	var derived: Dictionary = data.get("derived", {})
 	if not derived.is_empty():
 		GameState.self_character["derived"] = derived
 		GameState.self_character["max_hp"] = int(derived.get("max_hp", GameState.self_character.get("max_hp", 120)))
 		GameState.self_character["physical_atk"] = int(derived.get("physical_atk", GameState.self_character.get("physical_atk", 24)))
 		GameState.self_character["defense"] = int(derived.get("defense", GameState.self_character.get("defense", 8)))
+		GameState.sync_action_stats_from_character()
 	if item_code != null:
 		status_label.text = "%s dipasang! (ATK: %d | DEF: %d)" % [
 			_get_item_display_name(str(item_code)),

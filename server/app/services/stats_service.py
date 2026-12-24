@@ -32,7 +32,7 @@ def compute_derived_stats(
     weapon_atk: int = 0,
     weapon_matk: int = 0,
     armor_def: int = 0,
-) -> dict[str, int | float]:
+) -> dict[str, int | float | bool]:
     """Menghitung statistik turunan 100% di server berdasarkan formulas.json."""
     formulas = load_formulas()
     max_hp = int(
@@ -40,6 +40,18 @@ def compute_derived_stats(
         + (character.level * formulas["hp_per_level"])
         + (character.vit * formulas["hp_per_vit"])
     )
+    max_mp = int(
+        formulas.get("base_mp", 30)
+        + (character.level * formulas.get("mp_per_level", 4))
+        + (character.int_stat * formulas.get("mp_per_int", 8))
+    )
+    mp_regen = round(
+        float(formulas.get("mp_regen_base", 4.0))
+        + (character.int_stat * float(formulas.get("mp_regen_per_int", 0.45))),
+        2,
+    )
+    magic_min_int = int(formulas.get("magic_min_int", 10))
+    can_use_magic = character.int_stat >= magic_min_int
     physical_atk = 10 + int(character.str * formulas["atk_per_str"]) + weapon_atk
     magic_atk = 10 + int(character.int_stat * formulas["matk_per_int"]) + weapon_matk
     defense = 5 + int(character.vit * formulas["def_per_vit"]) + armor_def
@@ -48,6 +60,10 @@ def compute_derived_stats(
 
     return {
         "max_hp": max_hp,
+        "max_mp": max_mp,
+        "mp_regen": mp_regen,
+        "magic_min_int": magic_min_int,
+        "can_use_magic": can_use_magic,
         "physical_atk": physical_atk,
         "magic_atk": magic_atk,
         "defense": defense,

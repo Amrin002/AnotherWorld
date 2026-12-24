@@ -17,7 +17,7 @@ from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
-from app.services import dungeon_service, farm_service, stats_service
+from app.services import dungeon_service, farm_service, inventory_service, stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -102,6 +102,98 @@ async def _persist_character_position(
         await db.commit()
 
 
+async def _persist_action_rewards(
+    rewards_by_character: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Menyimpan hadiah 3A (Individual Drop & Full EXP/Gold) ke PostgreSQL secara aman."""
+    persisted: dict[str, dict[str, Any]] = {}
+    async with AsyncSessionLocal() as db:
+        for cid_str, rdata in rewards_by_character.items():
+            try:
+                cid = uuid.UUID(cid_str)
+            except ValueError:
+                continue
+            res = await db.execute(select(Character).where(Character.id == cid))
+            char = res.scalar_one_or_none()
+            if char is None:
+                continue
+            exp_gain = max(0, int(rdata.get("exp", 0)))
+            gold_gain = max(0, int(rdata.get("gold", 0)))
+            lvl_res = stats_service.apply_exp(char, exp_gain, use_mvp_cap=False)
+            derived_after = stats_service.compute_derived_stats(char)
+            char.personal_gold = max(0, int(char.personal_gold) + gold_gain)
+            char.updated_at = datetime.now(timezone.utc)
+            persisted[cid_str] = {
+                "exp": exp_gain,
+                "gold": gold_gain,
+                "drops": rdata.get("drops", []),
+                "leveled_up": int(lvl_res["levels_gained"]) > 0,
+                "new_level": int(lvl_res["new_level"]),
+                "current_exp": int(char.exp),
+                "exp_to_next_level": int(lvl_res["exp_to_next_level"]),
+                "stat_points": int(char.stat_points),
+                "stat_points_gained": int(lvl_res["stat_points_gained"]),
+                "current_hp": int(char.current_hp),
+                "max_hp": int(derived_after["max_hp"]),
+                "derived": derived_after,
+                "personal_gold": int(char.personal_gold),
+            }
+        await db.commit()
+    return persisted
+
+
+async def _persist_soft_death_respawn(
+    character_id: uuid.UUID,
+    max_hp: int,
+    room: Any,
+) -> dict[str, Any]:
+    """Menerapkan penalti kematian 5A (-5% Personal Gold) & respawn di Greenvale Village."""
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(Character).where(Character.id == character_id))
+        char = res.scalar_one_or_none()
+        if char is None:
+            return {"penalty_gold": 0, "remaining_gold": 0}
+        penalty, remaining = room.action_combat.compute_soft_death_penalty(char.personal_gold)
+        char.personal_gold = remaining
+        char.current_hp = max_hp
+        char.current_region = "greenvale_village"
+        char.pos_x = 176.0
+        char.pos_y = 154.0
+        char.updated_at = datetime.now(timezone.utc)
+        await db.commit()
+        return {"penalty_gold": penalty, "remaining_gold": remaining}
+
+
+async def _notify_partner_boss_assist(
+    room: Any,
+    initiator: PlayerSession,
+    boss_name: str,
+    boss_code: str,
+    floor_num: int,
+) -> None:
+    """Revisi 1C (AC-005): Kirim undangan 'Teleport Bantu Boss' ke rekan yang di luar ruang Boss."""
+    room.active_boss_assist = {
+        "initiator_id": str(initiator.character_id),
+        "initiator_name": initiator.name,
+        "boss_name": boss_name,
+        "boss_code": boss_code,
+        "region": "ancient_depths",
+        "floor": floor_num,
+    }
+    partner = room.get_partner(initiator.account_id)
+    if partner is None:
+        return
+    if partner.region == "ancient_depths" and partner.dungeon_floor == floor_num:
+        return
+    await room.send_to_account(
+        partner.account_id,
+        {
+            "type": "boss_assist_invite",
+            "payload": dict(room.active_boss_assist),
+        },
+    )
+
+
 @router.websocket("/ws/worlds/{world_id}")
 async def world_websocket_endpoint(
     websocket: WebSocket,
@@ -151,6 +243,9 @@ async def world_websocket_endpoint(
 
     # 3. Masukkan pemain ke WorldRoom dan kirim snapshot awal (world_joined)
     room = room_manager.get_or_create_room(world_id)
+    derived_init = stats_service.compute_derived_stats(character)
+    init_max_hp = int(derived_init["max_hp"])
+    init_cur_hp = min(init_max_hp, max(1, int(character.current_hp)))
     session = PlayerSession(
         account_id=account_id,
         character_id=character.id,
@@ -159,6 +254,8 @@ async def world_websocket_endpoint(
         x=character.pos_x,
         y=character.pos_y,
         websocket=websocket,
+        max_hp=init_max_hp,
+        current_hp=init_cur_hp,
     )
     await room.add_session(session)
 
@@ -167,6 +264,19 @@ async def world_websocket_endpoint(
     async with AsyncSessionLocal() as db:
         farm_plots = await farm_service.list_farm_plots(db, world_id, now_utc)
         dungeon_prog = await dungeon_service.get_or_create_progress(db, world_id)
+        equip_map = await inventory_service.get_equipment_map(db, character.id)
+        equip_bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
+        derived_init = stats_service.compute_derived_stats(
+            character,
+            weapon_atk=equip_bonuses["weapon_atk"],
+            weapon_matk=equip_bonuses["weapon_matk"],
+            armor_def=equip_bonuses["armor_def"],
+        )
+
+    world_mobs = room.action_combat.list_zone_mobs_public(
+        session.region,
+        session.dungeon_floor if session.region == "ancient_depths" else 0,
+    )
 
     await websocket.send_json(
         {
@@ -181,10 +291,21 @@ async def world_websocket_endpoint(
                 "self": {
                     **session.to_public_dict(),
                     "level": character.level,
-                    "current_hp": character.current_hp,
-                    "max_hp": character.max_hp,
+                    "exp": character.exp,
+                    "exp_to_next_level": stats_service.exp_required_for_next_level(
+                        character.level, use_mvp_cap=False
+                    ),
+                    "stat_points": character.stat_points,
+                    "str": character.str,
+                    "vit": character.vit,
+                    "agi": character.agi,
+                    "int_stat": character.int_stat,
+                    "luk": character.luk,
+                    "max_hp": init_max_hp,
                     "personal_gold": character.personal_gold,
                     "household_gold": world.household_gold,
+                    "equipped_weapon": equip_map.get("weapon") or "wooden_sword",
+                    "derived": derived_init,
                 },
                 "partner": partner.to_public_dict() if partner else {"online": False},
                 "active_battle": (
@@ -196,6 +317,7 @@ async def world_websocket_endpoint(
                     "highest_floor_unlocked": dungeon_prog.highest_floor_unlocked,
                     "checkpoint_floor": dungeon_prog.checkpoint_floor,
                 },
+                "world_mobs": world_mobs,
             },
         }
     )
@@ -304,10 +426,26 @@ async def world_websocket_endpoint(
                     await _send_error(websocket, "INVALID_PAYLOAD", "Koordinat spawn harus berupa angka valid.", req_id)
                     continue
 
+                target_floor = session.dungeon_floor
+                if target_region == "ancient_depths" and payload.get("floor") is not None:
+                    try:
+                        target_floor = int(payload["floor"])
+                    except (TypeError, ValueError):
+                        await _send_error(websocket, "INVALID_FLOOR", "Nomor lantai dungeon tidak valid.", req_id)
+                        continue
+                    try:
+                        async with AsyncSessionLocal() as db:
+                            await dungeon_service.validate_floor_entry(db, world_id, target_floor)
+                    except AppError as exc:
+                        await _send_error(websocket, exc.code, exc.message, req_id)
+                        continue
+
                 session.region = target_region
                 session.x = spawn_x
                 session.y = spawn_y
                 session.is_moving = False
+                if target_region == "ancient_depths":
+                    session.dungeon_floor = max(1, min(15, target_floor))
 
                 await _persist_character_position(
                     session.character_id,
@@ -322,6 +460,7 @@ async def world_websocket_endpoint(
                     "region": session.region,
                     "x": round(session.x, 2),
                     "y": round(session.y, 2),
+                    "dungeon_floor": session.dungeon_floor,
                     "online": True,
                 }
                 await room.send_to_account(
@@ -332,6 +471,32 @@ async def world_websocket_endpoint(
                     {"type": "partner_region_changed", "payload": region_payload},
                     exclude_account_id=account_id,
                 )
+
+                # AC-004: Kirim snapshot monster wilayah/lantai yang baru dimasuki
+                zone_floor = session.dungeon_floor if session.region == "ancient_depths" else 0
+                mobs_snapshot = room.action_combat.list_zone_mobs_public(session.region, zone_floor)
+                await room.send_to_account(
+                    account_id,
+                    {
+                        "type": "world_mobs_sync",
+                        "payload": {
+                            "region": session.region,
+                            "floor": zone_floor,
+                            "mobs": mobs_snapshot,
+                        },
+                    },
+                )
+                # AC-005 (Revisi 1C): Jika masuk lantai Boss & Boss masih hidup, undang rekan Teleport Bantu!
+                if session.region == "ancient_depths" and mobs_snapshot:
+                    first_mob = mobs_snapshot[0]
+                    if bool(first_mob.get("is_boss")) and bool(first_mob.get("alive")):
+                        await _notify_partner_boss_assist(
+                            room,
+                            session,
+                            str(first_mob["name"]),
+                            str(first_mob["code"]),
+                            zone_floor,
+                        )
 
             elif event_type == "battle_start":
                 if room.active_battle is not None and room.active_battle.status == "active":
@@ -523,6 +688,309 @@ async def world_websocket_endpoint(
                         "req_id": req_id,
                         "payload": plot_data,
                     }
+                )
+
+            elif event_type == "request_mobs_sync":
+                req_region = str(payload.get("region", session.region))
+                if req_region not in VALID_REGIONS:
+                    req_region = session.region
+                req_floor = 0
+                if req_region == "ancient_depths":
+                    try:
+                        req_floor = max(1, min(15, int(payload.get("floor", session.dungeon_floor))))
+                    except (TypeError, ValueError):
+                        req_floor = session.dungeon_floor
+                    session.dungeon_floor = req_floor
+                mobs_snapshot = room.action_combat.list_zone_mobs_public(req_region, req_floor)
+                await room.send_to_account(
+                    account_id,
+                    {
+                        "type": "world_mobs_sync",
+                        "req_id": req_id,
+                        "payload": {
+                            "region": req_region,
+                            "floor": req_floor,
+                            "mobs": mobs_snapshot,
+                        },
+                    },
+                )
+
+            elif event_type == "player_attack":
+                atk_region = str(payload.get("region", session.region))
+                if atk_region not in VALID_REGIONS:
+                    atk_region = session.region
+                atk_floor = 0
+                if atk_region == "ancient_depths":
+                    try:
+                        atk_floor = max(1, min(15, int(payload.get("floor", session.dungeon_floor))))
+                    except (TypeError, ValueError):
+                        atk_floor = session.dungeon_floor
+                    session.dungeon_floor = atk_floor
+
+                facing = str(payload.get("facing", session.facing))
+                if facing not in VALID_FACINGS:
+                    facing = session.facing
+                session.facing = facing
+
+                raw_x = payload.get("x")
+                raw_y = payload.get("y")
+                if raw_x is not None and raw_y is not None:
+                    try:
+                        ax, ay = float(raw_x), float(raw_y)
+                        if math.isfinite(ax) and math.isfinite(ay) and math.hypot(ax - session.x, ay - session.y) <= MAX_STEP_DISTANCE_PX:
+                            session.x = ax
+                            session.y = ay
+                    except (TypeError, ValueError):
+                        pass
+
+                raw_targets = payload.get("target_mob_ids") or []
+                target_mob_ids = [str(m) for m in raw_targets[:6]] if isinstance(raw_targets, list) else []
+
+                raw_mob_pos = payload.get("mob_positions")
+                mob_positions: dict[str, tuple[float, float]] = {}
+                if isinstance(raw_mob_pos, dict):
+                    for mid, pos_val in list(raw_mob_pos.items())[:6]:
+                        if isinstance(pos_val, dict):
+                            try:
+                                mx = float(pos_val.get("x", 0.0))
+                                my = float(pos_val.get("y", 0.0))
+                                if math.isfinite(mx) and math.isfinite(my):
+                                    mob_positions[str(mid)] = (mx, my)
+                            except (TypeError, ValueError):
+                                pass
+
+                # Validasi Boss cooldown 2A jika menyerang Boss dungeon
+                zone_mobs = room.action_combat.get_or_spawn_zone(atk_region, atk_floor)
+                if atk_region == "ancient_depths":
+                    for mid in target_mob_ids:
+                        mob_ref = zone_mobs.get(mid)
+                        if mob_ref is not None and mob_ref.is_boss and mob_ref.alive:
+                            try:
+                                async with AsyncSessionLocal() as db:
+                                    await dungeon_service.check_boss_available(db, world_id, mob_ref.code)
+                            except AppError as exc:
+                                await _send_error(websocket, exc.code, exc.message, req_id)
+                                target_mob_ids = []
+                                break
+
+                async with AsyncSessionLocal() as db:
+                    c_res = await db.execute(select(Character).where(Character.id == session.character_id))
+                    fresh_char = c_res.scalar_one_or_none() or character
+                    atk_equip_map = await inventory_service.get_equipment_map(db, fresh_char.id)
+                    atk_bonuses = await inventory_service.get_equipment_bonuses(db, fresh_char.id)
+                    derived_atk = stats_service.compute_derived_stats(
+                        fresh_char,
+                        weapon_atk=atk_bonuses["weapon_atk"],
+                        weapon_matk=atk_bonuses["weapon_matk"],
+                        armor_def=atk_bonuses["armor_def"],
+                    )
+
+                try:
+                    atk_result = room.action_combat.process_player_attack(
+                        session=session,
+                        derived_stats=derived_atk,
+                        region=atk_region,
+                        floor=atk_floor,
+                        facing=facing,
+                        target_mob_ids=target_mob_ids,
+                        mob_positions=mob_positions,
+                    )
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+
+                # Broadcast animasi tebasan + senjata ke rekan di dunia yang sama
+                await room.broadcast(
+                    {
+                        "type": "partner_attacked",
+                        "payload": {
+                            "character_id": str(session.character_id),
+                            "name": session.name,
+                            "region": atk_region,
+                            "floor": atk_floor,
+                            "x": round(session.x, 1),
+                            "y": round(session.y, 1),
+                            "facing": facing,
+                            "weapon_code": atk_equip_map.get("weapon") or "wooden_sword",
+                        },
+                    },
+                    exclude_account_id=account_id,
+                )
+
+                for hit_ev in atk_result["hits"]:
+                    await room.broadcast({"type": "mob_damaged", "payload": hit_ev})
+
+                boss_engaged = atk_result.get("boss_engaged")
+                if boss_engaged is not None and boss_engaged.alive:
+                    await _notify_partner_boss_assist(
+                        room,
+                        session,
+                        boss_engaged.name,
+                        boss_engaged.code,
+                        atk_floor,
+                    )
+
+                for kill_ev in atk_result["killed"]:
+                    persisted_rewards = await _persist_action_rewards(kill_ev["rewards_by_character"])
+                    for sess in room.sessions.values():
+                        r_mine = persisted_rewards.get(str(sess.character_id))
+                        if r_mine and r_mine.get("leveled_up"):
+                            sess.max_hp = int(r_mine.get("max_hp", sess.max_hp))
+                            sess.current_hp = int(r_mine.get("current_hp", sess.max_hp))
+                    kill_payload: dict[str, Any] = {
+                        **kill_ev,
+                        "rewards_by_character": persisted_rewards,
+                    }
+                    if kill_ev["region"] == "ancient_depths" and int(kill_ev["floor"]) >= 1:
+                        async with AsyncSessionLocal() as db:
+                            kill_payload["dungeon_progress"] = await dungeon_service.unlock_next_floor(
+                                db,
+                                world_id,
+                                int(kill_ev["floor"]),
+                            )
+                            if kill_ev["is_boss"]:
+                                kill_payload["boss_cooldown"] = await dungeon_service.record_boss_defeat(
+                                    db,
+                                    world_id,
+                                    str(kill_ev["code"]),
+                                )
+                                room.active_boss_assist = None
+                    await room.broadcast({"type": "mob_killed", "payload": kill_payload})
+
+            elif event_type == "player_damaged":
+                dmg_region = str(payload.get("region", session.region))
+                if dmg_region not in VALID_REGIONS:
+                    dmg_region = session.region
+                dmg_floor = session.dungeon_floor if dmg_region == "ancient_depths" else 0
+                mob_id = str(payload.get("mob_id", ""))
+                if not mob_id:
+                    continue
+
+                async with AsyncSessionLocal() as db:
+                    c_res = await db.execute(select(Character).where(Character.id == session.character_id))
+                    fresh_char = c_res.scalar_one_or_none() or character
+                    derived_def = stats_service.compute_derived_stats(fresh_char)
+
+                dmg_res = room.action_combat.process_player_damaged(
+                    session=session,
+                    derived_stats=derived_def,
+                    region=dmg_region,
+                    floor=dmg_floor,
+                    mob_id=mob_id,
+                )
+                if not dmg_res.get("applied"):
+                    continue
+
+                await room.broadcast({"type": "player_damaged", "payload": dmg_res})
+
+                # Cek 5A: Jika pemain tumbang & tidak ada rekan hidup di wilayah sama -> soft death penalty
+                if session.is_downed:
+                    partner_s = room.get_partner(account_id)
+                    partner_can_revive = (
+                        partner_s is not None
+                        and not partner_s.is_downed
+                        and partner_s.region == session.region
+                    )
+                    if not partner_can_revive:
+                        pen = await _persist_soft_death_respawn(session.character_id, session.max_hp, room)
+                        session.is_downed = False
+                        session.current_hp = session.max_hp
+                        session.stamina = session.max_stamina
+                        session.region = "greenvale_village"
+                        session.x = 176.0
+                        session.y = 154.0
+                        await room.broadcast(
+                            {
+                                "type": "player_respawned",
+                                "payload": {
+                                    "character_id": str(session.character_id),
+                                    "name": session.name,
+                                    "penalty_gold": pen["penalty_gold"],
+                                    "remaining_gold": pen["remaining_gold"],
+                                    "respawn_region": "greenvale_village",
+                                    "x": 176.0,
+                                    "y": 154.0,
+                                    "hp_after": session.current_hp,
+                                    "max_hp": session.max_hp,
+                                },
+                            }
+                        )
+
+            elif event_type == "quick_use_item":
+                item_code = str(payload.get("item_code", ""))
+                try:
+                    use_res = room.action_combat.process_quick_use_item(session, item_code)
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+                await room.broadcast(
+                    {"type": "quick_item_used", "req_id": req_id, "payload": use_res}
+                )
+
+            elif event_type == "player_revive":
+                partner_s = room.get_partner(account_id)
+                if partner_s is None:
+                    await _send_error(websocket, "PARTNER_OFFLINE", "Tidak ada rekan online untuk dihidupkan.", req_id)
+                    continue
+                try:
+                    rev_res = room.action_combat.process_player_revive(session, partner_s)
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+                await room.broadcast(
+                    {"type": "player_revived", "req_id": req_id, "payload": rev_res}
+                )
+
+            elif event_type == "boss_assist_teleport":
+                # AC-005 (Revisi 1C): Teleport langsung ke ruang Boss tempat rekan bertarung
+                assist = room.active_boss_assist
+                if assist is None:
+                    await _send_error(websocket, "NO_ACTIVE_BOSS", "Tidak ada pertarungan Boss aktif saat ini.", req_id)
+                    continue
+                boss_floor = max(1, min(15, int(assist.get("floor", 5))))
+                session.return_region = session.region
+                session.return_x = session.x
+                session.return_y = session.y
+                session.region = "ancient_depths"
+                session.dungeon_floor = boss_floor
+                session.x = 92.0
+                session.y = 148.0
+                session.is_moving = False
+
+                await _persist_character_position(
+                    session.character_id,
+                    session.region,
+                    session.x,
+                    session.y,
+                )
+                region_payload = {
+                    "character_id": str(session.character_id),
+                    "name": session.name,
+                    "region": "ancient_depths",
+                    "x": session.x,
+                    "y": session.y,
+                    "dungeon_floor": boss_floor,
+                    "online": True,
+                }
+                await room.broadcast(
+                    {"type": "partner_region_changed", "payload": region_payload},
+                    exclude_account_id=account_id,
+                )
+                mobs_snapshot = room.action_combat.list_zone_mobs_public("ancient_depths", boss_floor)
+                await room.send_to_account(
+                    account_id,
+                    {
+                        "type": "boss_assist_teleported",
+                        "req_id": req_id,
+                        "payload": {
+                            "region": "ancient_depths",
+                            "floor": boss_floor,
+                            "spawn_x": session.x,
+                            "spawn_y": session.y,
+                            "boss_name": str(assist.get("boss_name", "Boss")),
+                            "mobs": mobs_snapshot,
+                        },
+                    },
                 )
 
             else:

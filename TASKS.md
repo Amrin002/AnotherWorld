@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** ⚔️ **Fase 14: Migrasi Real-Time Action RPG Combat (`v1.5` — `3/5` Diimplementasikan: `AC-001`–`AC-003` ✅ Menunggu Tes Lokal, tersisa `AC-004`–`AC-005`)** — Fase 11 (`5/6`, sisa `B-001`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
+**Tahap Aktif Saat Ini:** 🚧 **Fase 15: Action Combat v2 — Animasi Senjata, Gaya Serang Monster, Skill & Magic + Mana (`INT >= 10`), & Ekspansi Dungeon (`v1.6` — `3/5` Selesai Diimplementasikan: `AC-006`, `AC-007`, `AC-008` Belum Tes; sisa `AC-009`–`AC-010` `TODO`)** — Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -522,26 +522,26 @@
 
 ---
 
-## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — 5/6 Selesai Diimplementasikan)
+## Fase 11 — Bugfix & Temuan QA Playtest (`[v1.2.1]` — 3 `DONE`, 2 Belum Tes, 2 Mencari Aset Baru)
 
 ### `B-001` — Ganti Aset Interior Rumah (`SharedHouse.tscn`)
 * **Status:** `TODO (Menunggu Aset Pengganti)`
 * **Temuan:** Aset `carpet.png` dari *Mystic Woods Free* memiliki watermark **"Premium Version!"** di tengah ruangan. Ditunda hingga aset interior pengganti yang lebih cocok tersedia sesuai arahan user.
 
 ### `B-002` — Fix `BattleScene` Stuck (Tidak Bisa Aksi & Tidak Bisa Keluar)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Temuan:** Saat masuk ke `BattleScene`, arena kosong, semua 4 tombol aksi (*Attack/Defend/Item/Escape*) nonaktif, dan tidak ada jalan keluar dari battle (terutama saat mode offline / belum menerima payload `battle_started`).
 * **Implementasi:** Menambahkan `pending_battle_request` di `GameState.gd` (diisi oleh `MonsterSpawn.gd` dan `AncientDepthsFloor.gd`), tombol darurat **`Keluar`** (`EmergencyExitButton`) + dukungan `ESC` di `BattleScene.tscn`/`BattleScene.gd`, watchdog timeout 3,5 detik & pemulihan error server saat online, serta **mode latihan pertarungan lokal/offline** lengkap (Attack, Defend -50%, 3× Potion, Escape/Boss No-Escape, AI musuh, animasi lunge/hit-flash/CRIT, dan layar hasil kembali ke wilayah asal).
 
 ### `B-003` — Lengkapi Collision Semua Objek di Seluruh Peta
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Temuan:** Masih ada objek lingkungan (seperti batu besar di *Ironpeak* dan objek dekorasi lain) yang collider-nya terlalu kecil dibanding ukuran sprite sehingga karakter masih bisa masuk ke dalam objek.
 * **Implementasi:** Menetapkan `collision_layer = 1` & `collision_mask = 1` eksplisit di `WorldPropHelper.gd` dan menyesuaikan ukuran serta offset `CollisionShape2D` agar menutupi badan solid seluruh prop (batu besar, urat bijih, pohon, semak, kayu tumbang, sumur, kandang, tunggul, & peti) di `Ironpeak.gd`, `GreenvaleVillage.gd`, `WhisperingForest.gd`, `Silverlake.gd`, dan `SharedHouse.gd`.
 
 ### `B-004` — Ganti Aset Air *Silverlake* & Tileset Rumput (Bebas Watermark)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
-* **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau.
-* **Implementasi:** Memisahkan `TileSet_V2` (131 tile 32×32 individual + 6 atlas bersih di `client/assets/sprites/custom/tilesets/`), menerapkan **47-tile autotile rumput + jalan tanah** (`grass_variants.png` + `grass_dirt_autotile.png`) di `MapVisualHelper.build_tilemap_ground` (*Greenvale Village*, *Whispering Forest*) serta **1-draw-call GPU shader danau + pantai rumput organik** (`build_tilemap_lake`: `water_tile.png` + `water_shore_autotile.png` + `grass_variants.png`, 0 CPU `_process`, 60+ FPS stabil) di `Silverlake.gd`, ditambah optimasi `Sprite2D` repeat & throttle UI tombol cooldown.
+* **Status:** `TODO (Mencari Aset Baru)`
+* **Temuan:** Aset `water1.png` dari *Mystic Woods Free* menampilkan watermark **"Premium Version!"** berulang di seluruh danau. Implementasi sementara memakai `TileSet_V2` masih akan diganti dengan aset rumput & air baru yang lebih cocok sesuai arahan user.
+* **Progres Sementara:** Memisahkan `TileSet_V2` (131 tile 32×32 individual + 6 atlas di `client/assets/sprites/custom/tilesets/`), menerapkan 47-tile autotile rumput + jalan tanah di `MapVisualHelper.build_tilemap_ground` (*Greenvale Village*, *Whispering Forest*) serta GPU shader danau `build_tilemap_lake` di `Silverlake.gd`; status dibuka kembali untuk mencari aset visual pengganti yang lebih baik.
 
 ### `B-005` — Tambah Collision Batu di Dungeon *Ancient Depths*
 * **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
@@ -549,12 +549,20 @@
 * **Implementasi:** Memperbesar dan menyelaraskan collider `rock_big.png` menjadi `Vector2(36, 26)` offset `Vector2(0, -7)` (menutupi penuh badan batu `41×39px`) serta merapikan collider `chest_02.png` dan penjaga/Boss di `AncientDepthsFloor.gd`.
 
 ### `B-006` — Fix Spam Farming / Gathering Tanpa Cooldown (Infinite Resource)
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Temuan:** Fitur farming / gathering (memancing, menambang, panen) masih bisa di-spam terus-menerus hanya dengan menekan `E` tanpa cooldown atau reset spawn sehingga menghasilkan resource tak terbatas (terutama di mode offline).
 * **Implementasi:** Menambahkan pelacakan cooldown persisten `GameState.resource_cooldowns` (sinkron ISO `respawn_at` UTC server maupun cooldown offline & tahan pindah peta) + `GameState.offline_farm_plots`:
   * `FarmPlot.gd`: timer tumbuh nyata (`15d` offline / `ready_at` server online), *debounce* 0,45 detik, kunci permintaan online hingga konfirmasi `farm_plot_updated` (lepas instan jika `action_error`), dan penghitung waktu pada prompt `[E]`.
   * `Silverlake.gd` & `Ironpeak.gd`: kunci in-flight & cooldown memancing (`20d` offline / 5m server) serta menambang besi/kristal (`25d`/`35d` offline / 12m–20m server), tombol otomatis nonaktif dengan hitung mundur, dan sprite urat tambang meredup saat regenerasi.
   * `AncientDepthsFloor.gd`: peti per lantai hanya bisa dibuka 1 kali per kunjungan lantai.
+
+### `B-007` — Fix EXP Tidak Masuk ke Panel Status & Gagal Alokasi Stat (Offline & Online)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Temuan:** Saat mengalahkan musuh, teks `+EXP` muncul di atas monster tetapi ketika membuka Panel Status (`CharacterStatusModal`), EXP tetap `0 / 100`, `Sisa Stat Points` tetap `0`, dan tombol `Terapkan Alokasi Stat` tidak menaikkan atribut (terutama di mode offline maupun karena payload online belum mengirim `current_exp`/`stat_points`/`derived`). Selain itu `GameState.get_action_attack_power()` sebelumnya membaca kunci `"attack"` alih-alih `"physical_atk"`.
+* **Implementasi:**
+  * `server/app/game_server/ws_router.py`: Melengkapi `world_joined["self"]` (`exp`, `exp_to_next_level`, `stat_points`, `str/vit/agi/int_stat/luk`, `max_hp`) dan `_persist_action_rewards` (`current_exp`, `exp_to_next_level`, `stat_points`, `stat_points_gained`, `current_hp`, `max_hp`, `derived`) serta menyinkronkan HP sesi saat naik level.
+  * `client/scripts/autoload/GameState.gd`: Menambahkan `ensure_self_character_defaults()`, `recompute_local_derived_stats()` (selaras 100% dengan `formulas.json`), dan `allocate_offline_stats()`; memperbaiki `grant_action_reward()` & `apply_mob_killed()` agar langsung memperbarui `self_character["exp"]`, `level`, `exp_to_next_level`, `stat_points` (`+5` per naik level), dan `derived`; serta memperbaiki `get_action_attack_power()` agar membaca `physical_atk` sehingga kenaikan STR langsung menambah damage pedang.
+  * `client/scripts/ui/CharacterStatusModal.gd` & `ActionCombatHUD.gd`: Menyambungkan `action_stats_changed` + refresh otomatis dari server saat modal dibuka di mode online, menambahkan tombol `-1` & dukungan penuh alokasi stat + kustomisasi di mode offline maupun online, serta menambahkan bar **`Lv. / EXP`** (berubah emas `(+5 Stat!)` saat ada poin belum dipakai) di `ActionCombatHUD.gd`.
 
 ---
 
@@ -658,12 +666,12 @@
 
 ---
 
-## Fase 14 — Migrasi Real-Time Action RPG Combat (`[v1.5]` — `AC-001` s/d `AC-005`)
+## Fase 14 — Migrasi Real-Time Action RPG Combat (`[v1.5]` — 3 `DONE`, 2 Belum Tes)
 
-> **Keputusan Desain User (2026-12-23):** Pertarungan diubah dari *Turn-Based (`BattleScene`)* ke **Real-Time Action RPG Combat** langsung di peta (*gaya simpel & nyaman di PC + HP: Serang + Knockback + Quick-Slot Potion + Combat Stamina*). Dikerjakan **bertahap mulai dari pondasi dasar (`AC-001`)**.
+> **Keputusan Desain User (2026-12-23):** Pertarungan diubah dari *Turn-Based (`BattleScene`)* ke **Real-Time Action RPG Combat** langsung di peta (*gaya simpel & nyaman di PC + HP: Serang + Knockback + Quick-Slot Potion + Combat Stamina*).
 
 ### `AC-001` — Pondasi Aksi Pemain: Serang 4 Arah, Hitbox, Knockback & Stamina Combat *(Dasar — Tahap 1)*
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Prioritas:** `🔴 TINGGI (Mulai Pertama)`
 * **Deskripsi:** Membangun pondasi kontrol & rasa pukul di `Player.gd` + `TouchControls.tscn` + HUD HP & Stamina permanen tanpa perlu masuk `BattleScene`.
 * **Implementasi:**
@@ -673,17 +681,17 @@
   * `client/scripts/ui/ActionCombatHUD.gd`: HUD kompak `480×270` menampilkan HP Bar adaptif, Stamina Bar, dan badge *buff* masakan terpasang di seluruh 6 peta (`GreenvaleVillage`, `WhisperingForest`, `AncientDepthsFloor`, `Silverlake`, `Ironpeak`, `SharedHouse`).
 
 ### `AC-002` — Monster & Boss Real-Time di Peta (`ActionEnemy`: AI Kejar, Serang, Knockback & HP Bar) *(Tahap 2)*
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `DONE`
 * **Prioritas:** `🔴 TINGGI`
 * **Dependensi:** `AC-001`.
 * **Deskripsi:** Mengubah monster di *Whispering Forest* dan penjaga/3 Boss di *Ancient Depths* (Lt. 1–15) menjadi musuh hidup yang langsung bisa dipukul di tempat (tidak lagi pindah ke `BattleScene`).
 * **Implementasi:**
-  * `client/scripts/entities/ActionEnemy.gd`: Katalog lengkap 8 monster & 3 Boss (`forest_slime`, `shadow_wolf`, `cave_golem`, `ancient_guardian`, `crystal_spider`, `obsidian_knight`, `void_stalker`, `abyssal_overlord`) dengan state AI **IDLE/PATROL → CHASE → TELEGRAPH (kedip merah + tanda `!`) → ATTACK (lunge) → HURT (hit flash + knockback) → DEAD/RESPAWN**, mini HP Bar di atas mob, floating damage + CRIT, dan hadiah EXP/Gold/drop potion.
+  * `client/scripts/entities/ActionEnemy.gd`: Katalog lengkap 8 monster & 3 Boss (`forest_slime`, `shadow_wolf`, `cave_golem`, `ancient_guardian`, `crystal_spider`, `obsidian_knight`, `void_stalker`, `abyssal_overlord`) dengan state AI **IDLE/PATROL → CHASE → TELEGRAPH (kedip merah + tanda `!`) → ATTACK → HURT (hit flash + knockback) → DEAD/RESPAWN**, mini HP Bar di atas mob, floating damage + CRIT, dan hadiah EXP/Gold/drop potion.
   * `client/scripts/entities/MonsterSpawn.gd` & `WhisperingForest.gd`: Seluruh titik spawn hutan otomatis berubah menjadi `ActionEnemy` hidup dengan respawn 14 detik.
   * `client/scripts/world/AncientDepthsFloor.gd`: Penjaga tiap lantai (Lt. 1–15) & 3 Boss (Lt. 5, 10, 15) kini bertarung langsung di ruangan dengan **Boss HP Banner** di atas layar; mengalahkan penjaga langsung membuka tangga turun & menyinkronkan `clear_dungeon_floor` saat online.
 
 ### `AC-003` — Quick-Slot Potion/Makanan HUD & Sistem Downed / Co-op Revive (`5A`) *(Tahap 3)*
-* **Status:** `IMPLEMENTED (Menunggu Tes Lokal)`
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟡 MENENGAH`
 * **Dependensi:** `AC-001`, `AC-002`.
 * **Deskripsi:** Menyediakan pemakaian cepat item penyembuh/makanan *buff* langsung di HUD peta serta mekanik tumbang (*Downed*) & *Revive* rekan secara real-time.
@@ -692,20 +700,78 @@
   * Saat HP menyentuh `0`, karakter masuk pose **Downed/KO** (baris 9 `player.png`), tidak bisa bergerak/menyerang, dan menampilkan overlay hitung mundur (`5A`: menunggu rekan revive atau bangkit kembali di *Greenvale Village* dengan penalti ringan `-5% Personal Gold`, level/EXP/item/checkpoint aman).
 
 ### `AC-004` — Sinkronisasi Server Hybrid Authoritative (`room_manager` & `ws_router`) *(Tahap 4)*
-* **Status:** `TODO`
+* **Status:** `DONE`
 * **Prioritas:** `🟡 MENENGAH`
 * **Dependensi:** `AC-002`, `AC-003`.
 * **Deskripsi:** Menghubungkan Action Combat ke server FastAPI secara *Hybrid Authoritative* agar 2 pemain bisa mengeroyok monster & Boss bareng tanpa cheat/duplikasi.
-* **Kriteria Selesai:**
-  * Event WebSocket `world_mobs_sync`, `player_attack`, `mob_damaged`, `mob_killed`, `player_damaged`, `quick_use_item`, dan `player_revive` aktif di `ws_router.py` & `NetworkManager.gd`.
-  * Server memvalidasi jarak, cooldown/stamina, menghitung damage/CRIT dari `formulas.json`, memegang HP resmi monster/Boss, membagikan **Individual Drop & Full EXP (`3A`)**, dan menegakkan **Boss Cooldown 60 menit (`2A`)**.
-  * Animasi serangan rekan tampil real-time pada `RemotePlayer.gd`.
+* **Implementasi:**
+  * `server/app/game_server/action_combat_engine.py`, `room_manager.py`, & `ws_router.py`: Membangun `ActionCombatManager` & `WorldMob` per `WorldRoom` dengan spawn deterministik (`wf_slime_1`, `wf_wolf_1`, `wf_slime_2`, `ad_f{1..15}_guard`), auto-respawn hutan 14 detik, validasi cooldown serangan (`0,26d`), Combat Stamina + regen, jarak serang (`<=105px`), perhitungan damage/CRIT otoritatif dari `formulas.json`, **Individual Drop & Full EXP (`3A`)** ke seluruh kontributor, **Boss Cooldown 60 menit (`2A`)**, unlock lantai & checkpoint dungeon otomatis, serta **Downed/Co-op Revive Herb & Soft Death Penalty `-5% Personal Gold` (`5A`)**.
+  * Event WebSocket aktif: `world_mobs_sync`, `request_mobs_sync`, `player_attack` → `partner_attacked` / `mob_damaged` / `mob_killed`, `player_damaged` / `player_respawned`, `quick_use_item` → `quick_item_used`, dan `player_revive` → `player_revived`.
+  * `client/scripts/autoload/NetworkManager.gd`, `GameState.gd`, `Player.gd`, `RemotePlayer.gd`, `ActionEnemy.gd`, `CoopMapSync.gd`, `MonsterSpawn.gd`, `WhisperingForest.gd`, `AncientDepthsFloor.gd`, & `GreenvaleVillage.gd`: Sinkronisasi penuh tebasan pedang & slash VFX rekan real-time, pose Downed rekan dengan interaksi `[E] Revive Rekan (Herb)` / Quick-Slot `3`, serta rekonsiliasi HP & kematian monster/Boss otoritatif dari server (mode offline tetap berjalan mandiri).
 
 ### `AC-005` — Revisi Notifikasi Co-op `1C` ("Teleport Bantu Boss") & Unit Test Action Combat *(Tahap 5)*
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟢 POLISH & VERIFIKASI`
 * **Dependensi:** `AC-004`.
-* **Deskripsi:** Menyesuaikan `JoinBattleToast` (`1C`) untuk Action Co-op, merapikan/mengarsipkan kode `BattleScene` lama, dan menambah tes otomatis server.
+* **Deskripsi:** Menyesuaikan `JoinBattleToast` (`1C`) untuk Action Co-op, menjaga `BattleScene` lama sebagai arsip fallback tanpa merusak kompatibilitas, dan menambah tes otomatis server.
+* **Implementasi:**
+  * `server/app/game_server/ws_router.py` & `room_manager.py`: Saat 1 pemain memasuki lantai Boss (`5/10/15`) atau mulai menyerang Boss di *Ancient Depths*, server mencatat `active_boss_assist` dan mengirim `boss_assist_invite` ke rekan di wilayah/lantai lain; event `boss_assist_teleport` langsung memindahkan rekan ke lantai Boss (`boss_assist_teleported`) lengkap dengan snapshot mob terkini.
+  * `client/scripts/ui/JoinBattleToast.gd`: Menampilkan pop-up **"`<Rekan>` melawan `<Boss>` (Lt.`<N>`) — [Teleport Bantu]"** dan langsung berpindah ke `AncientDepthsFloor.tscn` pada lantai Boss saat diklik (sambil tetap mempertahankan dukungan fallback `BattleScene.tscn` legacy).
+  * `server/tests/test_action_combat.py`: Menambahkan 7 unit test `pytest` mencakup spawn/mapping Boss Lt.5/10/15, cooldown/stamina/regen/jarak serang, pembagian `3A` 2 kontributor + respawn hutan 14d, deteksi Boss engage, quick-slot allowlist & buff kedaluwarsa, i-frames/Downed/Revive Herb/penalti `5A` `-5% Gold`, serta isolasi `WorldRoom`.
+
+---
+
+## Fase 15 — Action Combat v2: Senjata, Animasi Serangan Musuh, Skill & Magic, & Ekspansi Dungeon (`[v1.6]` — 3/5 Selesai Diimplementasikan)
+
+> **Permintaan Desain User (2026-12-24):** Meningkatkan rasa tempur Action RPG menjadi jauh lebih hidup — menambahkan **aset & animasi senjata pemain dan musuh**, mengganti serangan tabrak generik musuh dengan **animasi & gaya serangan spesifik** (tabrak kenyal Slime, cakar 3 goresan, tebasan senjata, hantaman AoE, & proyektil), menambahkan **Skill Fisik & Magic Pemain lengkap dengan stat Mana (MP) & syarat minimum `INT >= 10` untuk Magic**, serta memperbanyak variasi monster & **scaling kesulitan progresif** makin dalam di *Ancient Depths*.
+
+### `AC-006` — Aset Sprite Senjata Pixel-Art (Pemain & Musuh) & Animasi Ayunan Senjata Pemain
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🔴 TINGGI (Tahap 1)`
+* **Deskripsi:** Membuat paket aset sprite senjata pixel-art 20×20 transparan untuk pemain dan musuh, lalu menampilkan senjata terpasang di tangan `Player` & `RemotePlayer` lengkap dengan animasi ayunan 3 fase (*wind-up → sweep → follow-through*) dan warna jejak tebasan sesuai senjata.
+* **Implementasi:**
+  * Membuat 10 sprite senjata pixel-art 20×20 di `client/assets/sprites/custom/weapons/` (`wooden_sword.png`, `iron_blade.png`, `forest_staff.png`, `ancient_relic_blade.png`, `goblin_dagger.png`, `goblin_bow.png`, `shaman_staff.png`, `stone_club.png`, `obsidian_greatsword.png`, `abyssal_scythe.png`).
+  * `client/scripts/systems/WeaponVisualHelper.gd`: Mengelola cache tekstur senjata, palet warna jejak tebasan per senjata, pose genggam idle/jalan 4 arah, animasi ayunan 3 fase pemain, serta pose senjata musuh (*windup/swing/smash/ranged*).
+  * `Player.gd`, `RemotePlayer.gd`, `GameState.gd`, `InventoryModal.gd`, `CoopMapSync.gd`, `GreenvaleVillage.gd`, & `ws_router.py`: Memasang `WeaponPivot` + `WeaponSprite` otomatis sesuai equipment aktif (langsung berubah saat `Equip/Unequip`), ikut tersinkron ke rekan via `partner_attacked` (`weapon_code`), sekaligus menerapkan bonus ATK/DEF equipment di `ws_router.py`.
+
+### `AC-007` — Animasi & Gaya Serangan Unik Monster/Boss (Tabrak Slime, Cakar, Tebasan Senjata, Hantaman & Proyektil)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🔴 TINGGI (Tahap 2)`
+* **Dependensi:** `AC-006`.
+* **Deskripsi:** Mengganti pola serangan lama musuh (*maju → `!` → nabrak*) menjadi 5 gaya serangan spesifik lengkap dengan **zona bahaya tanah (*ground telegraph*)**, animasi senjata terpegang di tangan musuh, efek tebasan/cakar/shockwave/splash, dan proyektil yang bisa dihindari.
+* **Implementasi:**
+  * `client/scripts/entities/EnemyProjectile.gd`: Proyektil panah (`arrow`) & bola sihir (`magic_orb`) dengan jejak partikel yang dapat dihindari pemain.
+  * `client/scripts/entities/ActionEnemy.gd`: Menerapkan 5 `attack_style` unik (`slime_ram` squash-stretch melompat + percikan slime untuk *Forest Slime*; `claw_swipe` pounce + 3 goresan cakar untuk *Shadow Wolf* & *Crystal Spider*; `weapon_slash` ayunan pedang/sabit lebar untuk *Obsidian Knight* & *Abyssal Overlord*; `heavy_smash` angkat gada batu + lingkaran bahaya AoE + shockwave untuk *Cave Golem* & *Ancient Guardian*; `ranged_shot` garis bidik + tembakan proyektil untuk *Void Stalker* & *Goblin Archer*), gerakan berjalan miring ritmis, dan animasi senjata musuh penuh.
+  * `client/scripts/autoload/AudioManager.gd`: Menambahkan 4 SFX prosedural baru (`claw`, `slime_bounce`, `heavy_slam`, `magic_cast`).
+
+### `AC-008` — Stat Mana (MP), Syarat Minimum `INT >= 10` untuk Magic, & Sistem Skill/Magic Pemain (`[Q]`, `[R]`, `[F]`)
+* **Status:** `IMPLEMENTED (Belum Tes)`
+* **Prioritas:** `🔴 TINGGI (Tahap 3)`
+* **Dependensi:** `AC-006`, `AC-007`.
+* **Deskripsi:** Menambahkan stat **Mana (MP)** + regenerasi MP/detik yang berskala `INT`, aturan **minimum `INT >= 10`** agar karakter bisa memakai sihir (*Magic*), serta 3 aksi Skill & Magic di PC (`[Q]`, `[R]`, `[F]`) dan layar sentuh HP.
+* **Implementasi:**
+  * **Server (`server/config/formulas.json`, `stats_service.py`, `worlds_schemas.py`):** Menambahkan rumus `max_mp = 30 + (level * 4) + (INT * 8)`, `mp_regen = 4.0 + (INT * 0.45)`, dan `magic_min_int = 10` (`can_use_magic: int_stat >= 10`) pada `compute_derived_stats()` & schema `DerivedStats`.
+  * **Client State & Input (`project.godot`, `GameState.gd`, `AudioManager.gd`):** Menambahkan aksi input `skill_1` (`Q`), `skill_2` (`R`), `skill_3` (`F`), 3 SFX prosedural baru (`whirlwind`, `fireball`, `magic_locked`), serta state & regenerasi MP, cooldown skill, dan validasi `MAGIC_MIN_INT = 10` (`can_use_magic()`, `get_action_magic_power()`, sinkron otomatis saat naik level/alokasi stat).
+  * **Skill & Magic (`Player.gd`, `PlayerProjectile.gd`):**
+    1. **`Whirlwind Slash` (`[Q]`):** Skill fisik berputar 360° area luas + animasi putar senjata & cincin tebasan (28 Stamina, cooldown 4d, tersedia sejak Level 1 tanpa syarat INT).
+    2. **`Fireball` (`[R]`):** Meluncurkan bola api `PlayerProjectile.gd` dengan jejak bara & ledakan AoE `34px` + knockback (22 MP, cooldown 2,5d, **wajib `INT >= 10`**).
+    3. **`Healing Light` (`[F]`):** Cahaya penyembuh HP + mendorong mundur musuh sekitar (28 MP, cooldown 8d, **wajib `INT >= 10`**). Jika `INT < 10`, muncul peringatan `"Butuh INT >= 10! (INT: X/10)"` + SFX `magic_locked`.
+  * **UI Status & HUD (`CharacterStatusModal.gd`, `ActionCombatHUD.gd`):** Panel Status kini menampilkan **`MP` (termasuk pratinjau `+8 MP` per `+1 INT`)**, **`MP/d` regen**, indikator **`Magic: TERKUNCI (Butuh INT minimal 10)` / `AKAN TERBUKA` / `TERBUKA`**, dan label `[Min.10 Magic]` di baris INT. `ActionCombatHUD` menampilkan **Bar MP biru** + **Skill & Magic Bar** (`[Q]Spin`, `[R]Api`/`[R]INT10`, `[F]Heal`/`[F]INT10`) dengan hitung mundur cooldown dan tombol sentuh nyaman untuk PC & HP.
+
+### `AC-009` — Ekspansi Variasi Monster & Scaling Kesulitan Progresif Dungeon (Lantai 1–15, Multi-Mob & Boss Phase 2)
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH (Tahap 4)`
+* **Dependensi:** `AC-007`.
+* **Deskripsi:** Memperkaya ekosistem monster di *Whispering Forest* & *Ancient Depths* (menambahkan *Goblin Archer*, *Fire/Blue Slime*, *Goblin Shaman*, serta varian *Elite* beraura) dan menerapkan **Progressive Depth Scaling**: semakin dalam lantai dungeon, jumlah musuh per ruangan meningkat (`1–2` → `2–3` → `3–4` kombinasi melee + ranged), HP/ATK/kecepatan naik progresif per lantai, hadiah EXP/Gold & peluang drop lebih tinggi, serta 3 Boss (Lt. 5, 10, 15) memasuki **Phase 2 Enrage** di bawah 50% HP.
 * **Kriteria Selesai:**
-  * Saat 1 pemain menghadapi Boss di *Ancient Depths*, rekan di wilayah lain menerima pop-up **"Rekan melawan Boss — [Teleport Bantu]"** dan langsung pindah ke lantai Boss.
-  * Unit test `pytest` untuk Action Combat server (`player_attack`, `3A`, `2A`, `5A`) dan audit statis klien lulus 0 error.
+  * *Whispering Forest* memiliki titik spawn monster lebih variatif (*Forest Slime*, *Shadow Wolf*, *Goblin Archer*).
+  * Lantai *Ancient Depths* terasa makin menantang dari Lt. 1 hingga Lt. 15 dengan kelompok multi-mob dan Boss Phase 2 yang jelas tanda visualnya.
+
+### `AC-010` — Sinkronisasi Server Co-op Combat v2 (Skill/Magic, MP, Multi-Mob Dungeon & Unit Test)
+* **Status:** `TODO`
+* **Prioritas:** `🟢 POLISH & VERIFIKASI (Tahap 5)`
+* **Dependensi:** `AC-008`, `AC-009`.
+* **Deskripsi:** Menghubungkan seluruh mekanik Combat v2 ke server FastAPI *Hybrid Authoritative* (`action_combat_engine.py` & `ws_router.py`) sehingga 2 pemain saling melihat VFX Skill/Magic rekan, `Healing Light` sungguhan menyembuhkan HP rekan di server, validasi MP & cooldown skill aman dari cheat, multi-mob & depth scaling dungeon tersinkron deterministik antar 2 pemain, serta dilengkapi unit test otomatis di `server/tests/test_action_combat_v2.py`.
+* **Kriteria Selesai:**
+  * Event WS `player_skill` → `partner_skill_used` / `mob_damaged` / `player_healed` bekerja otoritatif & mulus.
+  * Seluruh unit test Combat v1 & v2 lulus 100%.

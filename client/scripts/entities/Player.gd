@@ -28,7 +28,17 @@ const ATTACK_RADIUS: float = 22.0
 const ATTACK_KNOCKBACK_FORCE: float = 155.0
 const STAMINA_REGEN_DELAY_SEC: float = 0.55
 const STAMINA_REGEN_RATE: float = 30.0
+const MP_REGEN_DELAY_SEC: float = 0.85
 const IFRAME_DURATION_SEC: float = 0.80
+
+# Konstanta Skill & Magic (AC-008)
+const WHIRLWIND_STAMINA_COST: float = 28.0
+const WHIRLWIND_COOLDOWN_SEC: float = 4.0
+const WHIRLWIND_RADIUS: float = 42.0
+const FIREBALL_MP_COST: float = 22.0
+const FIREBALL_COOLDOWN_SEC: float = 2.5
+const HEAL_LIGHT_MP_COST: float = 28.0
+const HEAL_LIGHT_COOLDOWN_SEC: float = 8.0
 
 var facing: String = "down"
 var is_moving: bool = false
@@ -46,11 +56,18 @@ var _last_sent_pos: Vector2 = Vector2.ZERO
 # State tempur real-time
 var _attack_cooldown: float = 0.0
 var _attack_anim_timer: float = 0.0
+var _spin_anim_timer: float = 0.0
 var _stamina_regen_delay: float = 0.0
+var _mp_regen_delay: float = 0.0
 var _iframe_timer: float = 0.0
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _attack_hitbox: Area2D = null
 var _attack_hit_shape: CollisionShape2D = null
+var _weapon_pivot: Node2D = null
+var _weapon_sprite: Sprite2D = null
+var _weapon_code: String = "wooden_sword"
+var _weapon_bob_phase: float = 0.0
+var _attack_swing_dir: Vector2 = Vector2.DOWN
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var name_label: Label = $NameLabel
@@ -68,13 +85,16 @@ func _ready() -> void:
 	_last_sent_pos = global_position
 	_add_ground_shadow()
 	_setup_attack_hitbox()
+	_setup_weapon_visual()
 	if sprite != null:
 		sprite.texture = PLAYER_SHEET
 		sprite.hframes = 6
 		sprite.vframes = 10
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	GameState.player_downed_changed.connect(_on_player_downed_changed)
+	GameState.action_stats_changed.connect(_refresh_equipped_weapon)
 	_refresh_sprite()
+	_update_weapon_animation(0.0)
 
 
 func _add_ground_shadow() -> void:
@@ -107,6 +127,44 @@ func _setup_attack_hitbox() -> void:
 	_attack_hit_shape.shape = circle
 	_attack_hitbox.add_child(_attack_hit_shape)
 	add_child(_attack_hitbox)
+
+
+func _setup_weapon_visual() -> void:
+	if _weapon_pivot != null and is_instance_valid(_weapon_pivot):
+		return
+	_weapon_code = WeaponVisualHelper.normalize_player_weapon(GameState.get_equipped_weapon_code())
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.82)
+	_weapon_pivot = rig["pivot"] as Node2D
+	_weapon_sprite = rig["sprite"] as Sprite2D
+
+
+func _refresh_equipped_weapon() -> void:
+	var next_code := WeaponVisualHelper.normalize_player_weapon(GameState.get_equipped_weapon_code())
+	if next_code == _weapon_code and _weapon_sprite != null and _weapon_sprite.texture != null:
+		return
+	_weapon_code = next_code
+	if _weapon_sprite != null and is_instance_valid(_weapon_sprite):
+		_weapon_sprite.texture = WeaponVisualHelper.get_weapon_texture(_weapon_code)
+
+
+func _update_weapon_animation(delta: float) -> void:
+	if _weapon_pivot == null or _weapon_sprite == null:
+		return
+	if GameState.action_downed:
+		_weapon_pivot.visible = false
+		return
+	_weapon_pivot.visible = true
+	if _spin_anim_timer > 0.0:
+		var p := 1.0 - (_spin_anim_timer / 0.28)
+		_weapon_pivot.position = Vector2(0.0, -3.5)
+		_weapon_pivot.rotation = p * TAU * 1.35
+		_weapon_pivot.z_index = 4
+	elif _attack_anim_timer > 0.0:
+		var progress := 1.0 - (_attack_anim_timer / ATTACK_ANIM_SEC)
+		WeaponVisualHelper.update_player_swing_pose(_weapon_pivot, _attack_swing_dir, progress, 2.55)
+	else:
+		_weapon_bob_phase += delta * (9.5 if is_moving else 3.2)
+		WeaponVisualHelper.update_player_idle_pose(_weapon_pivot, _weapon_sprite, facing, _weapon_bob_phase, is_moving)
 
 
 func set_character_identity(char_name: String, new_outfit: Color, new_hair: Color) -> void:
@@ -154,6 +212,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_combat_blocked():
 		return
 
+	if event.is_action_pressed("skill_1"):
+		try_use_skill("whirlwind")
+		_mark_handled()
+		return
+	if event.is_action_pressed("skill_2"):
+		try_use_skill("fireball")
+		_mark_handled()
+		return
+	if event.is_action_pressed("skill_3"):
+		try_use_skill("healing_light")
+		_mark_handled()
+		return
+
 	if event.is_action_pressed("attack"):
 		try_attack()
 		_mark_handled()
@@ -173,14 +244,21 @@ func _mark_handled() -> void:
 
 func _physics_process(delta: float) -> void:
 	GameState.tick_action_buffs(delta)
+	GameState.tick_skill_cooldowns(delta)
 
 	# Update timer combat & i-frames
 	if _attack_cooldown > 0.0:
 		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _spin_anim_timer > 0.0:
+		_spin_anim_timer = maxf(0.0, _spin_anim_timer - delta)
 	if _stamina_regen_delay > 0.0:
 		_stamina_regen_delay = maxf(0.0, _stamina_regen_delay - delta)
 	else:
 		GameState.regen_combat_stamina(delta, STAMINA_REGEN_RATE)
+	if _mp_regen_delay > 0.0:
+		_mp_regen_delay = maxf(0.0, _mp_regen_delay - delta)
+	else:
+		GameState.regen_action_mp(delta)
 
 	if _iframe_timer > 0.0:
 		_iframe_timer = maxf(0.0, _iframe_timer - delta)
@@ -202,6 +280,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		is_moving = false
 		_refresh_sprite()
+		_update_weapon_animation(delta)
 		_emit_network_sync(delta)
 		return
 
@@ -233,6 +312,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_dust_timer = 0.0
 
+	_update_weapon_animation(delta)
 	_emit_network_sync(delta)
 
 
@@ -258,9 +338,12 @@ func try_attack() -> bool:
 	_attack_cooldown = ATTACK_COOLDOWN_SEC
 	_attack_anim_timer = ATTACK_ANIM_SEC
 	_stamina_regen_delay = STAMINA_REGEN_DELAY_SEC
-	_refresh_sprite()
-
 	var f_dir := get_facing_vector()
+	_attack_swing_dir = f_dir
+	_refresh_equipped_weapon()
+	_refresh_sprite()
+	_update_weapon_animation(0.0)
+
 	var hit_center := global_position + (f_dir * ATTACK_REACH)
 	if _attack_hitbox != null:
 		_attack_hitbox.position = f_dir * ATTACK_REACH
@@ -275,6 +358,8 @@ func try_attack() -> bool:
 	var hit_any := false
 	var last_dmg := base_atk
 	var last_crit := false
+	var hit_mob_ids: Array = []
+	var mob_positions: Dictionary = {}
 
 	for node in get_tree().get_nodes_in_group("action_enemies"):
 		if not is_instance_valid(node) or not (node is Node2D):
@@ -292,11 +377,29 @@ func try_attack() -> bool:
 			var variance := randf_range(0.90, 1.12)
 			var dmg := maxi(4, int(round(float(base_atk) * variance * (1.6 if is_crit else 1.0))))
 			var kb_dir := to_enemy.normalized() if to_enemy.length_squared() > 0.01 else f_dir
+			var net_id := str(enemy_node.get("mob_id")) if enemy_node.get("mob_id") != null else ""
+			if not net_id.is_empty():
+				hit_mob_ids.append(net_id)
+				mob_positions[net_id] = {
+					"x": snappedf(enemy_node.global_position.x, 0.1),
+					"y": snappedf(enemy_node.global_position.y, 0.1),
+				}
 			if enemy_node.has_method("receive_hit"):
 				enemy_node.call("receive_hit", dmg, is_crit, kb_dir, ATTACK_KNOCKBACK_FORCE)
 			hit_any = true
 			last_dmg = dmg
 			last_crit = is_crit
+
+	if GameState.is_ws_connected:
+		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
+		NetworkManager.send_player_attack(
+			GameState.current_region,
+			floor_num,
+			facing,
+			global_position,
+			hit_mob_ids,
+			mob_positions
+		)
 
 	if hit_any and AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("crit" if last_crit else "hit")
@@ -305,7 +408,192 @@ func try_attack() -> bool:
 	return true
 
 
-func take_damage(raw_damage: int, from_pos: Vector2) -> int:
+func try_use_skill(skill_code: String) -> bool:
+	if _is_combat_blocked():
+		return false
+
+	var cd_left := GameState.get_skill_cooldown(skill_code)
+	if cd_left > 0.05:
+		_spawn_floating_notice("Cooldown %.1fd" % cd_left, Color(0.82, 0.88, 1.0))
+		return false
+
+	match skill_code:
+		"whirlwind":
+			return _cast_whirlwind_slash()
+		"fireball":
+			return _cast_fireball()
+		"healing_light":
+			return _cast_healing_light()
+	return false
+
+
+func _check_magic_int_requirement() -> bool:
+	if GameState.can_use_magic():
+		return true
+	var cur_int := GameState.get_character_int()
+	_spawn_floating_notice("Butuh INT >= %d! (INT: %d/%d)" % [GameState.MAGIC_MIN_INT, cur_int, GameState.MAGIC_MIN_INT], Color(1.0, 0.54, 0.36))
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("magic_locked")
+	return false
+
+
+func _cast_whirlwind_slash() -> bool:
+	if not GameState.consume_combat_stamina(WHIRLWIND_STAMINA_COST):
+		_spawn_floating_notice("Stamina Habis!", Color(1.0, 0.78, 0.38))
+		return false
+	GameState.set_skill_cooldown("whirlwind", WHIRLWIND_COOLDOWN_SEC)
+	_stamina_regen_delay = STAMINA_REGEN_DELAY_SEC
+	_spin_anim_timer = 0.28
+	_attack_anim_timer = ATTACK_ANIM_SEC
+	_attack_swing_dir = get_facing_vector()
+	_refresh_equipped_weapon()
+	_refresh_sprite()
+
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("whirlwind")
+	_spawn_whirlwind_vfx()
+
+	var base_atk := GameState.get_action_attack_power()
+	var crit_chance := GameState.get_action_crit_chance()
+	var hit_mob_ids: Array = []
+	var mob_positions: Dictionary = {}
+	var hit_any := false
+	var any_crit := false
+
+	for node in get_tree().get_nodes_in_group("action_enemies"):
+		if not is_instance_valid(node) or not (node is Node2D):
+			continue
+		if node.has_method("is_alive") and not bool(node.call("is_alive")):
+			continue
+		var enemy := node as Node2D
+		var enemy_rad := float(enemy.get("hit_radius")) if enemy.get("hit_radius") != null else 12.0
+		var to_e := enemy.global_position - global_position
+		if to_e.length() <= (WHIRLWIND_RADIUS + enemy_rad):
+			var is_crit := randf() < crit_chance
+			var dmg := maxi(8, int(round(float(base_atk) * 1.45 * randf_range(0.92, 1.12) * (1.55 if is_crit else 1.0))))
+			var kb_dir := to_e.normalized() if to_e.length_squared() > 0.01 else get_facing_vector()
+			var net_id := str(enemy.get("mob_id")) if enemy.get("mob_id") != null else ""
+			if not net_id.is_empty():
+				hit_mob_ids.append(net_id)
+				mob_positions[net_id] = {
+					"x": snappedf(enemy.global_position.x, 0.1),
+					"y": snappedf(enemy.global_position.y, 0.1),
+				}
+			if enemy.has_method("receive_hit"):
+				enemy.call("receive_hit", dmg, is_crit, kb_dir, ATTACK_KNOCKBACK_FORCE * 1.35)
+			hit_any = true
+			any_crit = any_crit or is_crit
+
+	if GameState.is_ws_connected and not hit_mob_ids.is_empty():
+		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
+		NetworkManager.send_player_attack(GameState.current_region, floor_num, facing, global_position, hit_mob_ids, mob_positions)
+	if hit_any and AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("crit" if any_crit else "hit")
+	return true
+
+
+func _cast_fireball() -> bool:
+	if not _check_magic_int_requirement():
+		return false
+	if not GameState.consume_action_mp(FIREBALL_MP_COST):
+		_spawn_floating_notice("Mana (MP) Habis!", Color(0.45, 0.76, 1.0))
+		return false
+	GameState.set_skill_cooldown("fireball", FIREBALL_COOLDOWN_SEC)
+	_mp_regen_delay = MP_REGEN_DELAY_SEC
+	_attack_anim_timer = 0.20
+	var f_dir := get_facing_vector()
+	_attack_swing_dir = f_dir
+	_refresh_sprite()
+
+	var host := get_parent()
+	if host != null:
+		var matk := GameState.get_action_magic_power()
+		var is_crit := randf() < GameState.get_action_crit_chance()
+		var dmg := maxi(12, int(round(float(matk) * 1.60 * randf_range(0.94, 1.12) * (1.55 if is_crit else 1.0))))
+		PlayerProjectile.spawn_fireball(host, position + (f_dir * 12.0) + Vector2(0, -4), f_dir, dmg, is_crit, facing)
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("fireball")
+	return true
+
+
+func _cast_healing_light() -> bool:
+	if not _check_magic_int_requirement():
+		return false
+	if not GameState.consume_action_mp(HEAL_LIGHT_MP_COST):
+		_spawn_floating_notice("Mana (MP) Habis!", Color(0.45, 0.76, 1.0))
+		return false
+	GameState.set_skill_cooldown("healing_light", HEAL_LIGHT_COOLDOWN_SEC)
+	_mp_regen_delay = MP_REGEN_DELAY_SEC
+
+	var matk := GameState.get_action_magic_power()
+	var heal_amt := 28 + int(round(float(matk) * 1.15))
+	var healed := GameState.heal_action_hp(heal_amt)
+	_spawn_floating_notice("+%d HP (Light!)" % maxi(healed, heal_amt) if healed > 0 else "Sanctuary!", Color(0.55, 1.0, 0.74))
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("heal")
+	_spawn_healing_light_vfx()
+
+	# Gelombang cahaya juga mendorong mundur musuh yang terlalu dekat
+	for node in get_tree().get_nodes_in_group("action_enemies"):
+		if not is_instance_valid(node) or not (node is Node2D):
+			continue
+		if node.has_method("is_alive") and not bool(node.call("is_alive")):
+			continue
+		var enemy := node as Node2D
+		var to_e := enemy.global_position - global_position
+		if to_e.length() <= 48.0 and enemy.has_method("receive_hit"):
+			var push_dir := to_e.normalized() if to_e.length_squared() > 0.01 else Vector2.UP
+			enemy.call("receive_hit", maxi(6, int(round(float(matk) * 0.45))), false, push_dir, 175.0)
+	return true
+
+
+func _spawn_whirlwind_vfx() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(18):
+		var a := float(i) * TAU / 18.0
+		pts.append(Vector2(cos(a) * WHIRLWIND_RADIUS, sin(a) * WHIRLWIND_RADIUS * 0.78))
+	ring.polygon = pts
+	var base_col := WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.94, 0.65, 0.85))
+	ring.color = Color(base_col.r, base_col.g, base_col.b, 0.48)
+	ring.position = position + Vector2(0, -2)
+	ring.scale = Vector2(0.42, 0.42)
+	ring.z_index = 4
+	host.add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2(1.08, 1.08), 0.16)
+	tw.parallel().tween_property(ring, "rotation", PI * 0.9, 0.24)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
+	tw.tween_callback(ring.queue_free)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -4), base_col, 9)
+
+
+func _spawn_healing_light_vfx() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var a := float(i) * TAU / 16.0
+		pts.append(Vector2(cos(a) * 44.0, sin(a) * 34.0))
+	ring.polygon = pts
+	ring.color = Color(0.54, 1.0, 0.78, 0.48)
+	ring.position = position + Vector2(0, -2)
+	ring.scale = Vector2(0.35, 0.35)
+	ring.z_index = 4
+	host.add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2(1.12, 1.12), 0.28)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.36)
+	tw.tween_callback(ring.queue_free)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -6), Color(0.62, 1.0, 0.80), 10)
+
+
+func take_damage(raw_damage: int, from_pos: Vector2, mob_id: String = "") -> int:
 	if _iframe_timer > 0.0 or GameState.action_downed:
 		return 0
 	var dmg := GameState.apply_action_damage(raw_damage)
@@ -316,6 +604,9 @@ func take_damage(raw_damage: int, from_pos: Vector2) -> int:
 	var push := global_position - from_pos
 	var kb_dir := push.normalized() if push.length_squared() > 0.01 else -get_facing_vector()
 	_knockback_velocity = kb_dir * 145.0
+
+	if GameState.is_ws_connected and not mob_id.is_empty():
+		NetworkManager.send_player_damaged(GameState.current_region, mob_id)
 
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("hurt")
@@ -331,8 +622,20 @@ func take_damage(raw_damage: int, from_pos: Vector2) -> int:
 
 
 func use_quick_slot(slot_idx: int) -> Dictionary:
+	var item_code := ""
+	if slot_idx >= 0 and slot_idx < GameState.quick_slots.size():
+		item_code = str(GameState.quick_slots[slot_idx].get("code", ""))
+
+	# Aturan 5A: Jika menggunakan Revive Herb di dekat rekan yang tumbang, bangkitkan rekan via server
+	if item_code == "revive_herb" and GameState.is_ws_connected and _try_revive_nearby_partner(slot_idx):
+		var rev_res := {"ok": true, "summary": "Revive Rekan!", "revive": true}
+		quick_slot_used.emit(slot_idx, rev_res)
+		return rev_res
+
 	var result := GameState.use_quick_slot(slot_idx)
 	if bool(result.get("ok", false)):
+		if GameState.is_ws_connected and not item_code.is_empty():
+			NetworkManager.send_quick_use_item(item_code)
 		if AudioManager.has_method("play_named_sfx"):
 			AudioManager.play_named_sfx("heal")
 		var color := Color(0.45, 1.0, 0.58)
@@ -346,6 +649,31 @@ func use_quick_slot(slot_idx: int) -> Dictionary:
 		_spawn_floating_notice(str(result.get("message", "")), Color(1.0, 0.68, 0.45))
 	quick_slot_used.emit(slot_idx, result)
 	return result
+
+
+func _try_revive_nearby_partner(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= GameState.quick_slots.size():
+		return false
+	var slot: Dictionary = GameState.quick_slots[slot_idx]
+	var qty := int(slot.get("qty", 0))
+	if qty <= 0:
+		return false
+	for node in get_tree().get_nodes_in_group("remote_player"):
+		if not is_instance_valid(node) or not (node is Node2D):
+			continue
+		var remote := node as Node2D
+		if not remote.visible:
+			continue
+		if bool(remote.get("is_downed")) and global_position.distance_to(remote.global_position) <= 95.0:
+			slot["qty"] = qty - 1
+			GameState.quick_slots[slot_idx] = slot
+			GameState.quick_slots_changed.emit()
+			NetworkManager.send_player_revive()
+			if AudioManager.has_method("play_named_sfx"):
+				AudioManager.play_named_sfx("heal")
+			_spawn_floating_notice("Revive Rekan!", Color(0.55, 1.0, 0.68))
+			return true
+	return false
 
 
 func _on_player_downed_changed(is_downed: bool) -> void:
@@ -383,7 +711,7 @@ func _spawn_slash_arc_vfx(f_dir: Vector2) -> void:
 		Vector2(6, 0),
 		Vector2(4, -5),
 	])
-	slash.color = Color(1.0, 0.96, 0.72, 0.88)
+	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.96, 0.72, 0.88))
 	slash.position = position + (f_dir * 13.0) + Vector2(0, -3)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)

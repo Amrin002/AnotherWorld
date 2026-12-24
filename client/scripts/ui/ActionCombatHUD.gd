@@ -8,10 +8,15 @@ class_name ActionCombatHUD
 var _player: Node = null
 var _hp_fill: ColorRect = null
 var _hp_label: Label = null
+var _mp_fill: ColorRect = null
+var _mp_label: Label = null
 var _sta_fill: ColorRect = null
 var _sta_label: Label = null
+var _exp_fill: ColorRect = null
+var _exp_label: Label = null
 var _buff_label: Label = null
 var _quick_buttons: Array[Button] = []
+var _skill_buttons: Dictionary = {}
 
 var _boss_panel: PanelContainer = null
 var _boss_name_label: Label = null
@@ -64,6 +69,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_refresh_skill_buttons()
+
 	if GameState.action_buff_timer > 0.0 and _buff_label != null:
 		_buff_label.visible = true
 		_buff_label.text = "+%d ATK +%d DEF (%ds)" % [
@@ -96,7 +103,7 @@ func _build_ui(top_offset: float) -> void:
 	vitals_box.offset_left = -114.0
 	vitals_box.offset_right = -6.0
 	vitals_box.offset_top = top_offset
-	vitals_box.offset_bottom = top_offset + 34.0
+	vitals_box.offset_bottom = top_offset + 59.0
 	vitals_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var panel_style := StyleBoxFlat.new()
@@ -112,19 +119,29 @@ func _build_ui(top_offset: float) -> void:
 	add_child(vitals_box)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 3)
+	vbox.add_theme_constant_override("separation", 2)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vitals_box.add_child(vbox)
 
-	var hp_holder := _make_bar_row(Color(0.22, 0.78, 0.36))
+	var hp_holder := _make_bar_row(Color(0.22, 0.78, 0.36), 98.0, 10.0)
 	_hp_fill = hp_holder["fill"]
 	_hp_label = hp_holder["label"]
 	vbox.add_child(hp_holder["root"])
 
-	var sta_holder := _make_bar_row(Color(0.95, 0.72, 0.22))
+	var mp_holder := _make_bar_row(Color(0.24, 0.56, 0.96), 98.0, 10.0)
+	_mp_fill = mp_holder["fill"]
+	_mp_label = mp_holder["label"]
+	vbox.add_child(mp_holder["root"])
+
+	var sta_holder := _make_bar_row(Color(0.95, 0.72, 0.22), 98.0, 10.0)
 	_sta_fill = sta_holder["fill"]
 	_sta_label = sta_holder["label"]
 	vbox.add_child(sta_holder["root"])
+
+	var exp_holder := _make_bar_row(Color(0.56, 0.44, 0.92), 98.0, 10.0)
+	_exp_fill = exp_holder["fill"]
+	_exp_label = exp_holder["label"]
+	vbox.add_child(exp_holder["root"])
 
 	_buff_label = Label.new()
 	_buff_label.anchor_left = 1.0
@@ -133,8 +150,8 @@ func _build_ui(top_offset: float) -> void:
 	_buff_label.anchor_bottom = 0.0
 	_buff_label.offset_left = -132.0
 	_buff_label.offset_right = -6.0
-	_buff_label.offset_top = top_offset + 36.0
-	_buff_label.offset_bottom = top_offset + 48.0
+	_buff_label.offset_top = top_offset + 61.0
+	_buff_label.offset_bottom = top_offset + 73.0
 	_buff_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_buff_label.add_theme_font_size_override("font_size", 7)
 	_buff_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
@@ -144,7 +161,45 @@ func _build_ui(top_offset: float) -> void:
 	_buff_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_buff_label)
 
-	# 2. Quick-Slot Bar [1] [2] [3] di bawah-tengah (di atas BottomBar)
+	# 2A. Skill & Magic Bar [Q] Spin, [R] Api (INT 10+), [F] Heal (INT 10+) di atas QuickSlotBar
+	var skill_bar := HBoxContainer.new()
+	skill_bar.name = "SkillMagicBar"
+	skill_bar.anchor_left = 0.5
+	skill_bar.anchor_right = 0.5
+	skill_bar.anchor_top = 1.0
+	skill_bar.anchor_bottom = 1.0
+	skill_bar.offset_left = -90.0
+	skill_bar.offset_right = 90.0
+	skill_bar.offset_top = -65.0
+	skill_bar.offset_bottom = -49.0
+	skill_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	skill_bar.add_theme_constant_override("separation", 4)
+	add_child(skill_bar)
+
+	_skill_buttons.clear()
+	var skill_defs := [
+		{"code": "whirlwind", "label": "[Q]Spin", "is_magic": false},
+		{"code": "fireball", "label": "[R]Api", "is_magic": true},
+		{"code": "healing_light", "label": "[F]Heal", "is_magic": true},
+	]
+	for sd in skill_defs:
+		var sbtn := Button.new()
+		sbtn.focus_mode = Control.FOCUS_NONE
+		sbtn.custom_minimum_size = Vector2(56, 15)
+		sbtn.add_theme_font_size_override("font_size", 7)
+		var scode := str(sd["code"])
+		sbtn.pressed.connect(func():
+			if is_instance_valid(_player) and _player.has_method("try_use_skill"):
+				_player.call("try_use_skill", scode)
+		)
+		skill_bar.add_child(sbtn)
+		_skill_buttons[scode] = {
+			"button": sbtn,
+			"base_label": str(sd["label"]),
+			"is_magic": bool(sd["is_magic"]),
+		}
+
+	# 2B. Quick-Slot Bar [1] [2] [3] di bawah-tengah (di atas BottomBar)
 	var qs_bar := HBoxContainer.new()
 	qs_bar.name = "QuickSlotBar"
 	qs_bar.anchor_left = 0.5
@@ -312,11 +367,60 @@ func _refresh_vitals() -> void:
 			_hp_fill.color = Color(0.92, 0.26, 0.26)
 		_hp_label.text = "HP %d/%d" % [GameState.action_hp, GameState.action_max_hp]
 
+	if _mp_fill != null and _mp_label != null:
+		var mp_ratio := clampf(GameState.action_mp / maxf(1.0, GameState.action_max_mp), 0.0, 1.0)
+		_mp_fill.size.x = 96.0 * mp_ratio
+		if GameState.can_use_magic():
+			_mp_fill.color = Color(0.24, 0.56, 0.96) if mp_ratio >= 0.25 else Color(0.22, 0.34, 0.64)
+			_mp_label.text = "MP %d/%d" % [int(round(GameState.action_mp)), int(round(GameState.action_max_mp))]
+		else:
+			_mp_fill.color = Color(0.32, 0.36, 0.46)
+			_mp_label.text = "MP %d/%d (INT10)" % [int(round(GameState.action_mp)), int(round(GameState.action_max_mp))]
+
 	if _sta_fill != null and _sta_label != null:
 		var sta_ratio := clampf(GameState.action_stamina / maxf(1.0, GameState.action_max_stamina), 0.0, 1.0)
 		_sta_fill.size.x = 96.0 * sta_ratio
 		_sta_fill.color = Color(0.95, 0.72, 0.22) if sta_ratio >= 0.20 else Color(0.75, 0.42, 0.20)
 		_sta_label.text = "STA %d/%d" % [int(round(GameState.action_stamina)), int(round(GameState.action_max_stamina))]
+
+	if _exp_fill != null and _exp_label != null:
+		GameState.ensure_self_character_defaults()
+		var c: Dictionary = GameState.self_character
+		var lvl := maxi(1, int(c.get("level", GameState.offline_level)))
+		var cur_exp := maxi(0, int(c.get("exp", GameState.offline_exp)))
+		var next_exp := int(c.get("exp_to_next_level", GameState.exp_required_for_level(lvl)))
+		var pts := maxi(0, int(c.get("stat_points", 0)))
+		var exp_ratio := 1.0 if next_exp <= 0 else clampf(float(cur_exp) / float(maxi(1, next_exp)), 0.0, 1.0)
+		_exp_fill.size.x = 96.0 * exp_ratio
+		if pts > 0:
+			_exp_fill.color = Color(0.92, 0.76, 0.22)
+			_exp_label.text = "Lv.%d (+%d Stat!)" % [lvl, pts]
+		else:
+			_exp_fill.color = Color(0.56, 0.44, 0.92)
+			_exp_label.text = "Lv.%d EXP %d/%d" % [lvl, cur_exp, next_exp] if next_exp > 0 else "Lv.%d MAX" % lvl
+
+	_refresh_skill_buttons()
+
+
+func _refresh_skill_buttons() -> void:
+	var magic_unlocked := GameState.can_use_magic()
+	for scode in _skill_buttons.keys():
+		var info: Dictionary = _skill_buttons[scode]
+		var sbtn: Button = info["button"] as Button
+		if sbtn == null or not is_instance_valid(sbtn):
+			continue
+		var base_lbl := str(info["base_label"])
+		var is_magic := bool(info["is_magic"])
+		var cd := GameState.get_skill_cooldown(scode)
+		if is_magic and not magic_unlocked:
+			sbtn.text = "%sINT10" % base_lbl.substr(0, 3)
+			sbtn.modulate = Color(0.72, 0.72, 0.78, 0.85)
+		elif cd > 0.05:
+			sbtn.text = "%s %.0fd" % [base_lbl.substr(0, 3), ceil(cd)]
+			sbtn.modulate = Color(0.68, 0.76, 0.92, 0.88)
+		else:
+			sbtn.text = base_lbl
+			sbtn.modulate = Color(0.76, 0.94, 1.0, 1.0) if is_magic else Color(1.0, 0.92, 0.72, 1.0)
 
 
 func _refresh_quick_slots() -> void:

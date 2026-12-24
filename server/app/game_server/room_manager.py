@@ -1,10 +1,12 @@
-"""Manajer Room Real-Time untuk sinkronisasi 2 pemain dalam 1 dunia bersama."""
+"""Manajer Room Real-Time untuk sinkronisasi 2 pemain dalam 1 dunia bersama (T-004 + AC-004/AC-005)."""
 
 from dataclasses import dataclass, field
 import time
 from typing import Any
 import uuid
 from fastapi import WebSocket
+
+from app.game_server.action_combat_engine import ActionCombatManager
 
 
 @dataclass
@@ -21,6 +23,22 @@ class PlayerSession:
     facing: str = "down"
     is_moving: bool = False
     last_move_ts: float = field(default_factory=time.monotonic)
+    # State Real-Time Action Combat (AC-004 & AC-005)
+    max_hp: int = 120
+    current_hp: int = 120
+    max_stamina: float = 100.0
+    stamina: float = 100.0
+    is_downed: bool = False
+    atk_buff: int = 0
+    def_buff: int = 0
+    buff_until_mono: float = 0.0
+    last_attack_ts: float = 0.0
+    last_hurt_ts: float = 0.0
+    last_stamina_ts: float = field(default_factory=time.monotonic)
+    dungeon_floor: int = 1
+    return_region: str | None = None
+    return_x: float | None = None
+    return_y: float | None = None
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
@@ -32,16 +50,23 @@ class PlayerSession:
             "y": round(self.y, 2),
             "facing": self.facing,
             "is_moving": self.is_moving,
+            "current_hp": self.current_hp,
+            "max_hp": self.max_hp,
+            "stamina": round(self.stamina, 1),
+            "is_downed": self.is_downed,
+            "dungeon_floor": self.dungeon_floor,
         }
 
 
 class WorldRoom:
-    """Menampung sesi WebSocket aktif untuk 1 dunia (maks. 2 pemain)."""
+    """Menampung sesi WebSocket aktif & state Action Combat untuk 1 dunia (maks. 2 pemain)."""
 
     def __init__(self, world_id: uuid.UUID) -> None:
         self.world_id = world_id
         self.sessions: dict[uuid.UUID, PlayerSession] = {}
         self.active_battle: Any = None
+        self.action_combat: ActionCombatManager = ActionCombatManager()
+        self.active_boss_assist: dict[str, Any] | None = None
 
     async def add_session(self, session: PlayerSession) -> None:
         """Menambahkan sesi pemain; jika akun sama login ulang, tutup koneksi lama."""

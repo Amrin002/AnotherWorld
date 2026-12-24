@@ -308,6 +308,57 @@ func send_farm_harvest(grid_x: int, grid_y: int) -> void:
 	send_ws_event("farm_harvest", {"grid_x": grid_x, "grid_y": grid_y})
 
 
+func send_request_mobs_sync(region: String, floor_num: int = 0) -> void:
+	if not GameState.is_ws_connected:
+		return
+	send_ws_event("request_mobs_sync", {"region": region, "floor": floor_num})
+
+
+func send_player_attack(
+	region: String,
+	floor_num: int,
+	facing: String,
+	pos: Vector2,
+	target_mob_ids: Array,
+	mob_positions: Dictionary = {}
+) -> void:
+	if not GameState.is_ws_connected:
+		return
+	send_ws_event("player_attack", {
+		"region": region,
+		"floor": floor_num,
+		"facing": facing,
+		"x": snappedf(pos.x, 0.1),
+		"y": snappedf(pos.y, 0.1),
+		"target_mob_ids": target_mob_ids,
+		"mob_positions": mob_positions,
+	})
+
+
+func send_player_damaged(region: String, mob_id: String) -> void:
+	if not GameState.is_ws_connected or mob_id.is_empty():
+		return
+	send_ws_event("player_damaged", {"region": region, "mob_id": mob_id})
+
+
+func send_quick_use_item(item_code: String) -> void:
+	if not GameState.is_ws_connected or item_code.is_empty():
+		return
+	send_ws_event("quick_use_item", {"item_code": item_code})
+
+
+func send_player_revive() -> void:
+	if not GameState.is_ws_connected:
+		return
+	send_ws_event("player_revive", {})
+
+
+func send_boss_assist_teleport() -> void:
+	if not GameState.is_ws_connected:
+		return
+	send_ws_event("boss_assist_teleport", {})
+
+
 func _open_socket() -> void:
 	_ws = WebSocketPeer.new()
 	_auth_sent = false
@@ -399,6 +450,26 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_battle_ended(payload)
 		"farm_plot_updated":
 			GameState.apply_farm_plot_updated(payload)
+		"world_mobs_sync":
+			GameState.apply_world_mobs_sync(payload)
+		"partner_attacked":
+			GameState.apply_partner_attacked(payload)
+		"mob_damaged":
+			GameState.apply_mob_damaged(payload)
+		"mob_killed":
+			GameState.apply_mob_killed(payload)
+		"player_damaged":
+			GameState.apply_player_damaged_sync(payload)
+		"player_respawned":
+			GameState.apply_player_respawned_sync(payload)
+		"quick_item_used":
+			GameState.apply_quick_item_used_sync(payload)
+		"player_revived":
+			GameState.apply_player_revived_sync(payload)
+		"boss_assist_invite":
+			GameState.apply_boss_assist_invite(payload)
+		"boss_assist_teleported":
+			GameState.apply_boss_assist_teleported(payload)
 		"pong":
 			pass
 		"action_error":

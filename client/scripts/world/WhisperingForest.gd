@@ -38,6 +38,7 @@ func _ready() -> void:
 				Color("#3b2f2f")
 			)
 
+	GameState.current_region = "whispering_forest"
 	NetworkManager.send_ws_event(
 		"change_region",
 		{
@@ -50,7 +51,7 @@ func _ready() -> void:
 	_decorate_forest()
 	_setup_portals()
 	_setup_touch_and_combat_hud()
-	ActionEnemyScript.spawn_enemy(self, "forest_slime", Vector2(238, 198), 14.0, 85.0)
+	ActionEnemyScript.spawn_enemy(self, "forest_slime", Vector2(238, 198), 14.0, 85.0, "wf_slime_2")
 	DayNightController.attach_to_region(self, "outdoor", Color(0.92, 0.98, 0.93))
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "whispering_forest", remote_player)
 

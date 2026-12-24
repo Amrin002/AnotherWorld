@@ -22,5 +22,10 @@ func _ready() -> void:
 func _replace_with_action_enemy() -> void:
 	var host := get_parent()
 	if host != null:
-		ActionEnemyScript.spawn_enemy(host, monster_code, position, respawn_seconds, leash_radius)
+		var net_id := "wf_%s" % monster_code
+		if name == "SlimeSpawn":
+			net_id = "wf_slime_1"
+		elif name == "WolfSpawn":
+			net_id = "wf_wolf_1"
+		ActionEnemyScript.spawn_enemy(host, monster_code, position, respawn_seconds, leash_radius, net_id)
 	queue_free()

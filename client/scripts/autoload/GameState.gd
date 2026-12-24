@@ -18,6 +18,14 @@ signal action_stats_changed
 signal quick_slots_changed
 signal player_downed_changed(is_downed: bool)
 signal action_combat_message(text: String, color: Color)
+signal world_mobs_synced(payload: Dictionary)
+signal partner_attacked(payload: Dictionary)
+signal mob_damaged_synced(payload: Dictionary)
+signal mob_killed_synced(payload: Dictionary)
+signal player_damaged_synced(payload: Dictionary)
+signal player_revived_synced(payload: Dictionary)
+signal boss_assist_invite_received(payload: Dictionary)
+signal boss_assist_teleported(payload: Dictionary)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -36,18 +44,29 @@ var dungeon_progress: Dictionary = {
 	"checkpoint_floor": 1,
 }
 var current_dungeon_floor: int = 1
+var current_region: String = "greenvale_village"
 var is_ws_connected: bool = false
 var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
+var last_world_mobs_snapshot: Dictionary = {}
 
-# Real-Time Action RPG Combat state (AC-001, AC-002, AC-003)
+# Real-Time Action RPG Combat state (AC-001, AC-002, AC-003, AC-008)
+const MAGIC_MIN_INT: int = 10
 var action_max_hp: int = 120
 var action_hp: int = 120
+var action_max_mp: float = 74.0
+var action_mp: float = 74.0
+var action_mp_regen_rate: float = 6.25
 var action_max_stamina: float = 100.0
 var action_stamina: float = 100.0
 var action_downed: bool = false
 var action_atk_buff: int = 0
 var action_def_buff: int = 0
 var action_buff_timer: float = 0.0
+var skill_cooldowns: Dictionary = {
+	"whirlwind": 0.0,
+	"fireball": 0.0,
+	"healing_light": 0.0,
+}
 var offline_level: int = 1
 var offline_exp: int = 0
 var offline_personal_gold: int = 150
@@ -197,6 +216,11 @@ func apply_world_joined(payload: Dictionary) -> void:
 	var prog_data: Variant = payload.get("dungeon_progress", null)
 	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
 		dungeon_progress.merge(prog_data, true)
+	var mobs_data: Variant = payload.get("world_mobs", null)
+	if typeof(mobs_data) == TYPE_ARRAY:
+		var reg := str(self_data.get("region", current_region))
+		var fl := int(self_data.get("dungeon_floor", current_dungeon_floor)) if reg == "ancient_depths" else 0
+		last_world_mobs_snapshot = {"region": reg, "floor": fl, "mobs": mobs_data.duplicate(true)}
 	sync_action_stats_from_character()
 	world_joined.emit(payload)
 
@@ -270,12 +294,20 @@ func apply_farm_plot_updated(payload: Dictionary) -> void:
 func reset_action_combat_state() -> void:
 	action_max_hp = 120
 	action_hp = 120
+	action_max_mp = 74.0
+	action_mp = 74.0
+	action_mp_regen_rate = 6.25
 	action_max_stamina = 100.0
 	action_stamina = 100.0
 	action_downed = false
 	action_atk_buff = 0
 	action_def_buff = 0
 	action_buff_timer = 0.0
+	skill_cooldowns = {
+		"whirlwind": 0.0,
+		"fireball": 0.0,
+		"healing_light": 0.0,
+	}
 	offline_level = 1
 	offline_exp = 0
 	offline_personal_gold = 150
@@ -322,9 +354,133 @@ func reset_action_combat_state() -> void:
 	player_downed_changed.emit(false)
 
 
+func exp_required_for_level(level: int) -> int:
+	if level >= 50:
+		return 0
+	return 50 * level * (level + 1)
+
+
+func ensure_self_character_defaults() -> void:
+	if not self_character.has("name"):
+		self_character["name"] = "Petualang"
+	if not self_character.has("level"):
+		self_character["level"] = maxi(1, offline_level)
+	if not self_character.has("exp"):
+		self_character["exp"] = maxi(0, offline_exp)
+	var lvl := maxi(1, int(self_character.get("level", 1)))
+	if not self_character.has("exp_to_next_level") or int(self_character.get("exp_to_next_level", 0)) <= 0:
+		self_character["exp_to_next_level"] = exp_required_for_level(lvl)
+	if not self_character.has("stat_points"):
+		self_character["stat_points"] = 0
+	for k in ["str", "vit", "agi", "int_stat", "luk"]:
+		if not self_character.has(k):
+			self_character[k] = 5
+	if not self_character.has("personal_gold"):
+		self_character["personal_gold"] = offline_personal_gold
+	if not self_character.has("equipped_weapon") or self_character["equipped_weapon"] == null or str(self_character["equipped_weapon"]).is_empty():
+		self_character["equipped_weapon"] = "wooden_sword"
+	if not self_character.has("derived") or typeof(self_character.get("derived")) != TYPE_DICTIONARY or (self_character["derived"] as Dictionary).is_empty():
+		recompute_local_derived_stats()
+
+
+func get_equipped_weapon_code() -> String:
+	ensure_self_character_defaults()
+	var w := str(self_character.get("equipped_weapon", "wooden_sword"))
+	return w if not w.is_empty() else "wooden_sword"
+
+
+func set_equipped_weapon_code(weapon_code: Variant) -> void:
+	ensure_self_character_defaults()
+	var next_code := "wooden_sword"
+	if weapon_code != null and not str(weapon_code).strip_edges().is_empty():
+		next_code = str(weapon_code).strip_edges()
+	self_character["equipped_weapon"] = next_code
+	action_stats_changed.emit()
+
+
+func recompute_local_derived_stats() -> Dictionary:
+	var lvl := maxi(1, int(self_character.get("level", offline_level)))
+	var s_str := int(self_character.get("str", 5))
+	var s_vit := int(self_character.get("vit", 5))
+	var s_int := int(self_character.get("int_stat", 5))
+	var s_luk := int(self_character.get("luk", 5))
+	var max_hp_val := 100 + (lvl * 10) + (s_vit * 12)
+	var max_mp_val := 30 + (lvl * 4) + (s_int * 8)
+	var mp_regen_val := snappedf(4.0 + (float(s_int) * 0.45), 0.01)
+	var phys_atk := 10 + int(floor(float(s_str) * 2.5))
+	var mag_atk := 10 + int(floor(float(s_int) * 2.5))
+	var def_val := 5 + int(floor(float(s_vit) * 1.5))
+	var crit_val := minf(0.5, 0.05 + (float(s_luk) * 0.005))
+	var derived := {
+		"max_hp": max_hp_val,
+		"max_mp": max_mp_val,
+		"mp_regen": mp_regen_val,
+		"magic_min_int": MAGIC_MIN_INT,
+		"can_use_magic": s_int >= MAGIC_MIN_INT,
+		"physical_atk": phys_atk,
+		"magic_atk": mag_atk,
+		"defense": def_val,
+		"crit_chance": crit_val,
+	}
+	self_character["derived"] = derived
+	self_character["max_hp"] = max_hp_val
+	self_character["max_mp"] = max_mp_val
+	if not self_character.has("current_hp"):
+		self_character["current_hp"] = max_hp_val
+	else:
+		self_character["current_hp"] = clampi(int(self_character["current_hp"]), 0, max_hp_val)
+	return derived
+
+
+func allocate_offline_stats(allocation: Dictionary) -> Dictionary:
+	ensure_self_character_defaults()
+	var total := 0
+	var keys := ["str", "vit", "agi", "int_stat", "luk"]
+	for k in keys:
+		var v := int(allocation.get(k, 0))
+		if v < 0:
+			return {"ok": false, "message": "Nilai alokasi stat tidak boleh negatif."}
+		total += v
+	if total <= 0:
+		return {"ok": false, "message": "Pilih minimal +1 stat terlebih dahulu."}
+	var available := int(self_character.get("stat_points", 0))
+	if total > available:
+		return {"ok": false, "message": "Stat points tidak mencukupi."}
+
+	self_character["stat_points"] = available - total
+	for k in keys:
+		self_character[k] = int(self_character.get(k, 5)) + int(allocation.get(k, 0))
+
+	var vit_add := int(allocation.get("vit", 0))
+	var int_add := int(allocation.get("int_stat", 0))
+	var derived := recompute_local_derived_stats()
+	var new_max := int(derived["max_hp"])
+	var new_max_mp := float(derived["max_mp"])
+	action_max_hp = new_max
+	action_max_mp = new_max_mp
+	action_mp_regen_rate = float(derived.get("mp_regen", 6.25))
+	if vit_add > 0 and not action_downed:
+		action_hp = mini(new_max, action_hp + (vit_add * 12))
+	else:
+		action_hp = clampi(action_hp, 0, new_max)
+	if int_add > 0 and not action_downed:
+		action_mp = minf(new_max_mp, action_mp + float(int_add * 8))
+	else:
+		action_mp = clampf(action_mp, 0.0, new_max_mp)
+	self_character["current_hp"] = action_hp
+	action_stats_changed.emit()
+	return {"ok": true, "stat_points_remaining": int(self_character["stat_points"]), "derived": derived}
+
+
 func sync_action_stats_from_character() -> void:
+	ensure_self_character_defaults()
+	offline_level = maxi(1, int(self_character.get("level", offline_level)))
+	offline_exp = maxi(0, int(self_character.get("exp", offline_exp)))
+	if self_character.has("personal_gold"):
+		offline_personal_gold = int(self_character["personal_gold"])
 	var derived: Dictionary = self_character.get("derived", {})
-	var target_max_hp := int(derived.get("max_hp", 110 + (offline_level * 12)))
+	var s_int := get_character_int()
+	var target_max_hp := int(derived.get("max_hp", 110 + (offline_level * 10)))
 	target_max_hp = maxi(80, target_max_hp)
 	var prev_max := maxi(1, action_max_hp)
 	action_max_hp = target_max_hp
@@ -335,27 +491,97 @@ func sync_action_stats_from_character() -> void:
 		action_hp = clampi(int(round(ratio * float(action_max_hp))), 1, action_max_hp)
 	else:
 		action_hp = clampi(action_hp, 0, action_max_hp)
+
+	var target_max_mp := float(derived.get("max_mp", 30 + (offline_level * 4) + (s_int * 8)))
+	target_max_mp = maxf(30.0, target_max_mp)
+	var prev_max_mp := maxf(1.0, action_max_mp)
+	action_max_mp = target_max_mp
+	action_mp_regen_rate = float(derived.get("mp_regen", 4.0 + (float(s_int) * 0.45)))
+	if action_mp <= 0.0 and not action_downed:
+		action_mp = action_max_mp
+	elif absf(prev_max_mp - target_max_mp) > 0.5 and not action_downed:
+		var mp_ratio := clampf(action_mp / prev_max_mp, 0.1, 1.0)
+		action_mp = clampf(mp_ratio * action_max_mp, 0.0, action_max_mp)
+	else:
+		action_mp = clampf(action_mp, 0.0, action_max_mp)
+
+	self_character["max_hp"] = action_max_hp
+	self_character["max_mp"] = int(round(action_max_mp))
+	self_character["current_hp"] = action_hp
 	action_stats_changed.emit()
 
 
-func get_action_attack_power() -> int:
+func get_character_int() -> int:
+	ensure_self_character_defaults()
+	return maxi(1, int(self_character.get("int_stat", 5)))
+
+
+func can_use_magic() -> bool:
+	return get_character_int() >= MAGIC_MIN_INT
+
+
+func get_action_magic_power() -> int:
+	ensure_self_character_defaults()
 	var derived: Dictionary = self_character.get("derived", {})
-	var base_atk := int(derived.get("attack", 16 + (offline_level * 3)))
+	var base_matk := int(derived.get("magic_atk", 10 + int(floor(float(get_character_int()) * 2.5))))
+	return maxi(10, base_matk + action_atk_buff)
+
+
+func consume_action_mp(cost: float) -> bool:
+	if action_downed:
+		return false
+	if action_mp < cost:
+		return false
+	action_mp = maxf(0.0, action_mp - cost)
+	action_stats_changed.emit()
+	return true
+
+
+func regen_action_mp(delta: float) -> void:
+	if action_downed or action_mp >= action_max_mp:
+		return
+	var prev := action_mp
+	action_mp = minf(action_max_mp, action_mp + (action_mp_regen_rate * delta))
+	if absf(action_mp - prev) >= 0.05:
+		action_stats_changed.emit()
+
+
+func tick_skill_cooldowns(delta: float) -> void:
+	for k in skill_cooldowns.keys():
+		var cur := float(skill_cooldowns[k])
+		if cur > 0.0:
+			skill_cooldowns[k] = maxf(0.0, cur - delta)
+
+
+func set_skill_cooldown(skill_code: String, seconds: float) -> void:
+	skill_cooldowns[skill_code] = maxf(0.0, seconds)
+
+
+func get_skill_cooldown(skill_code: String) -> float:
+	return maxf(0.0, float(skill_cooldowns.get(skill_code, 0.0)))
+
+
+func get_action_attack_power() -> int:
+	ensure_self_character_defaults()
+	var derived: Dictionary = self_character.get("derived", {})
+	var base_atk := int(derived.get("physical_atk", derived.get("attack", 16 + (offline_level * 3))))
 	return maxi(10, base_atk + action_atk_buff)
 
 
 func get_action_defense() -> int:
+	ensure_self_character_defaults()
 	var derived: Dictionary = self_character.get("derived", {})
-	var base_def := int(derived.get("defense", 4 + offline_level))
+	var base_def := int(derived.get("defense", 5 + offline_level))
 	return maxi(1, base_def + action_def_buff)
 
 
 func get_action_crit_chance() -> float:
+	ensure_self_character_defaults()
 	var derived: Dictionary = self_character.get("derived", {})
-	var crit_pct := float(derived.get("crit_chance", 0.14))
+	var crit_pct := float(derived.get("crit_chance", 0.075))
 	if crit_pct > 1.0:
 		crit_pct *= 0.01
-	return clampf(crit_pct, 0.08, 0.45)
+	return clampf(crit_pct, 0.05, 0.50)
 
 
 func consume_combat_stamina(cost: float) -> bool:
@@ -470,6 +696,7 @@ func use_quick_slot(slot_idx: int) -> Dictionary:
 func revive_player(hp_ratio: float = 0.5) -> void:
 	action_downed = false
 	action_hp = maxi(1, int(round(float(action_max_hp) * clampf(hp_ratio, 0.25, 1.0))))
+	action_mp = maxf(action_mp, action_max_mp * 0.65)
 	action_stamina = action_max_stamina * 0.65
 	player_downed_changed.emit(false)
 	action_stats_changed.emit()
@@ -485,6 +712,7 @@ func apply_soft_death_penalty() -> Dictionary:
 	offline_personal_gold = remaining
 	action_downed = false
 	action_hp = action_max_hp
+	action_mp = action_max_mp
 	action_stamina = action_max_stamina
 	action_atk_buff = 0
 	action_def_buff = 0
@@ -495,21 +723,49 @@ func apply_soft_death_penalty() -> Dictionary:
 
 
 func grant_action_reward(exp_gain: int, gold_gain: int, refill_potion: bool = false) -> Dictionary:
-	offline_exp += exp_gain
-	offline_personal_gold += gold_gain
-	if self_character.has("personal_gold"):
-		self_character["personal_gold"] = int(self_character["personal_gold"]) + gold_gain
+	ensure_self_character_defaults()
+
+	var cur_level := maxi(1, int(self_character.get("level", offline_level)))
+	var cur_exp := maxi(0, int(self_character.get("exp", offline_exp))) + maxi(0, exp_gain)
+	var cur_pts := maxi(0, int(self_character.get("stat_points", 0)))
+	var cur_gold := maxi(0, int(self_character.get("personal_gold", offline_personal_gold))) + maxi(0, gold_gain)
 
 	var leveled_up := false
-	var needed := offline_level * 60
-	while offline_exp >= needed:
-		offline_exp -= needed
-		offline_level += 1
+	var levels_gained := 0
+	var needed := exp_required_for_level(cur_level)
+	while cur_level < 50 and needed > 0 and cur_exp >= needed:
+		cur_exp -= needed
+		cur_level += 1
+		cur_pts += 5
+		levels_gained += 1
 		leveled_up = true
-		action_max_hp += 12
+		needed = exp_required_for_level(cur_level)
+
+	if cur_level >= 50:
+		cur_exp = 0
+		needed = 0
+
+	offline_level = cur_level
+	offline_exp = cur_exp
+	offline_personal_gold = cur_gold
+
+	self_character["level"] = cur_level
+	self_character["exp"] = cur_exp
+	self_character["exp_to_next_level"] = needed
+	self_character["stat_points"] = cur_pts
+	self_character["personal_gold"] = cur_gold
+
+	var derived := recompute_local_derived_stats()
+	action_max_hp = int(derived["max_hp"])
+	action_max_mp = float(derived.get("max_mp", action_max_mp))
+	action_mp_regen_rate = float(derived.get("mp_regen", action_mp_regen_rate))
+	if leveled_up:
 		action_hp = action_max_hp
+		action_mp = action_max_mp
 		action_stamina = action_max_stamina
-		needed = offline_level * 60
+	self_character["max_hp"] = action_max_hp
+	self_character["max_mp"] = int(round(action_max_mp))
+	self_character["current_hp"] = action_hp
 
 	if refill_potion and quick_slots.size() > 0:
 		quick_slots[0]["qty"] = mini(9, int(quick_slots[0].get("qty", 0)) + 1)
@@ -520,6 +776,130 @@ func grant_action_reward(exp_gain: int, gold_gain: int, refill_potion: bool = fa
 		"exp": exp_gain,
 		"gold": gold_gain,
 		"leveled_up": leveled_up,
-		"level": offline_level,
+		"levels_gained": levels_gained,
+		"level": cur_level,
+		"stat_points": cur_pts,
 	}
+
+
+func get_self_character_id() -> String:
+	return str(self_character.get("character_id", self_character.get("id", "")))
+
+
+func apply_world_mobs_sync(payload: Dictionary) -> void:
+	last_world_mobs_snapshot = payload.duplicate(true)
+	world_mobs_synced.emit(payload)
+
+
+func apply_partner_attacked(payload: Dictionary) -> void:
+	partner_attacked.emit(payload)
+
+
+func apply_mob_damaged(payload: Dictionary) -> void:
+	mob_damaged_synced.emit(payload)
+
+
+func apply_mob_killed(payload: Dictionary) -> void:
+	var prog_data: Variant = payload.get("dungeon_progress", null)
+	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
+		dungeon_progress.merge(prog_data, true)
+	var rewards: Variant = payload.get("rewards_by_character", null)
+	var self_cid := get_self_character_id()
+	if typeof(rewards) == TYPE_DICTIONARY and not self_cid.is_empty() and rewards.has(self_cid):
+		var mine: Dictionary = rewards[self_cid]
+		if mine.has("personal_gold"):
+			self_character["personal_gold"] = int(mine["personal_gold"])
+			offline_personal_gold = int(mine["personal_gold"])
+		if mine.has("new_level"):
+			self_character["level"] = int(mine["new_level"])
+			offline_level = int(mine["new_level"])
+		if mine.has("current_exp"):
+			self_character["exp"] = int(mine["current_exp"])
+			offline_exp = int(mine["current_exp"])
+		if mine.has("exp_to_next_level"):
+			self_character["exp_to_next_level"] = int(mine["exp_to_next_level"])
+		if mine.has("stat_points"):
+			self_character["stat_points"] = int(mine["stat_points"])
+		if mine.has("derived") and typeof(mine["derived"]) == TYPE_DICTIONARY:
+			self_character["derived"] = (mine["derived"] as Dictionary).duplicate(true)
+		if mine.has("max_hp"):
+			self_character["max_hp"] = int(mine["max_hp"])
+			action_max_hp = maxi(80, int(mine["max_hp"]))
+		if bool(mine.get("leveled_up", false)):
+			action_hp = action_max_hp
+			action_stamina = action_max_stamina
+			self_character["current_hp"] = action_hp
+		sync_action_stats_from_character()
+	mob_killed_synced.emit(payload)
+
+
+func apply_player_damaged_sync(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and cid == self_cid:
+		action_hp = clampi(int(payload.get("hp_after", action_hp)), 0, action_max_hp)
+		var now_downed := bool(payload.get("is_downed", action_hp <= 0))
+		if now_downed != action_downed:
+			action_downed = now_downed
+			player_downed_changed.emit(action_downed)
+		action_stats_changed.emit()
+	elif not cid.is_empty():
+		partner_state["current_hp"] = int(payload.get("hp_after", 0))
+		partner_state["is_downed"] = bool(payload.get("is_downed", false))
+	player_damaged_synced.emit(payload)
+
+
+func apply_player_respawned_sync(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and cid == self_cid:
+		if payload.has("remaining_gold"):
+			self_character["personal_gold"] = int(payload["remaining_gold"])
+			offline_personal_gold = int(payload["remaining_gold"])
+		action_downed = false
+		action_hp = int(payload.get("hp_after", action_max_hp))
+		action_stamina = action_max_stamina
+		player_downed_changed.emit(false)
+		action_stats_changed.emit()
+
+
+func apply_quick_item_used_sync(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and cid == self_cid:
+		action_hp = clampi(int(payload.get("hp_after", action_hp)), 0, action_max_hp)
+		action_stamina = clampf(float(payload.get("stamina_after", action_stamina)), 0.0, action_max_stamina)
+		action_stats_changed.emit()
+
+
+func apply_player_revived_sync(payload: Dictionary) -> void:
+	var target_id := str(payload.get("target_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and target_id == self_cid:
+		action_downed = false
+		action_hp = clampi(int(payload.get("hp_after", int(action_max_hp * 0.5))), 1, action_max_hp)
+		action_stamina = clampf(float(payload.get("stamina_after", action_max_stamina * 0.65)), 0.0, action_max_stamina)
+		player_downed_changed.emit(false)
+		action_stats_changed.emit()
+	else:
+		partner_state["is_downed"] = false
+		partner_state["current_hp"] = int(payload.get("hp_after", 60))
+	player_revived_synced.emit(payload)
+
+
+func apply_boss_assist_invite(payload: Dictionary) -> void:
+	boss_assist_invite_received.emit(payload)
+
+
+func apply_boss_assist_teleported(payload: Dictionary) -> void:
+	var fl := clampi(int(payload.get("floor", 5)), 1, 15)
+	current_dungeon_floor = fl
+	set_pending_spawn(Vector2(float(payload.get("spawn_x", 92.0)), float(payload.get("spawn_y", 148.0))))
+	if payload.has("mobs"):
+		last_world_mobs_snapshot = {
+			"region": "ancient_depths",
+			"floor": fl,
+			"mobs": payload["mobs"],
+		}
+	boss_assist_teleported.emit(payload)
 

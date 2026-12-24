@@ -42,6 +42,7 @@ var _farm_plots_by_coord: Dictionary = {}
 
 
 func _ready() -> void:
+	GameState.current_region = "greenvale_village"
 	InteractableZoneScript.clear_all_active()
 	_build_ground_tiles()
 	_build_farm_grid()
@@ -61,6 +62,9 @@ func _ready() -> void:
 	GameState.partner_moved.connect(_on_partner_moved)
 	GameState.partner_region_changed.connect(_on_partner_region_changed)
 	GameState.ws_status_changed.connect(_on_ws_status_changed)
+	GameState.partner_attacked.connect(_on_partner_attacked)
+	GameState.player_damaged_synced.connect(_on_partner_damage_or_revive)
+	GameState.player_revived_synced.connect(_on_partner_revived)
 
 	_apply_initial_hud()
 	_setup_mvp_hud()
@@ -554,6 +558,30 @@ func _on_partner_region_changed(region_data: Dictionary) -> void:
 func _on_ws_status_changed(connected: bool, status_text: String) -> void:
 	if not connected:
 		hint_label.text = status_text
+
+
+func _on_partner_attacked(payload: Dictionary) -> void:
+	if str(payload.get("region", "")) != "greenvale_village":
+		return
+	if _remote_player != null and is_instance_valid(_remote_player) and _remote_player.visible:
+		if _remote_player.has_method("play_attack_animation"):
+			_remote_player.call("play_attack_animation", str(payload.get("facing", "down")), str(payload.get("weapon_code", "")))
+
+
+func _on_partner_damage_or_revive(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	if cid.is_empty() or cid == GameState.get_self_character_id():
+		return
+	if _remote_player != null and is_instance_valid(_remote_player) and _remote_player.has_method("set_downed_state"):
+		_remote_player.call("set_downed_state", bool(payload.get("is_downed", false)))
+
+
+func _on_partner_revived(payload: Dictionary) -> void:
+	var target_id := str(payload.get("target_id", ""))
+	if target_id.is_empty() or target_id == GameState.get_self_character_id():
+		return
+	if _remote_player != null and is_instance_valid(_remote_player) and _remote_player.has_method("set_downed_state"):
+		_remote_player.call("set_downed_state", false)
 
 
 func _spawn_or_update_remote_player(data: Dictionary, is_initial: bool) -> void:
