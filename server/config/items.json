@@ -46,6 +46,49 @@
       "sell_price": 35,
       "is_shared_farm_product": true
     },
+    "animal_feed": {
+      "code": "animal_feed",
+      "name": "Pakan Ternak",
+      "category": "feed",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 10,
+      "sell_price": 4
+    },
+    "egg": {
+      "code": "egg",
+      "name": "Telur Segar",
+      "category": "animal_product",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 25,
+      "is_shared_farm_product": true
+    },
+    "milk": {
+      "code": "milk",
+      "name": "Susu Sapi",
+      "category": "animal_product",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 45,
+      "is_shared_farm_product": true
+    },
+    "wool": {
+      "code": "wool",
+      "name": "Wol Domba",
+      "category": "animal_product",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 40,
+      "is_shared_farm_product": true
+    },
     "wooden_sword": {
       "code": "wooden_sword",
       "name": "Wooden Sword",
@@ -121,6 +164,80 @@
       "sell_price": 500,
       "bonus_atk": 42,
       "bonus_matk": 15
+    },
+    "oak_wood": {
+      "code": "oak_wood",
+      "name": "Kayu Ek",
+      "category": "material",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 12
+    },
+    "wild_herb_leaf": {
+      "code": "wild_herb_leaf",
+      "name": "Daun Herbal Liar",
+      "category": "material",
+      "rarity": "common",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 14
+    },
+    "silver_fish": {
+      "code": "silver_fish",
+      "name": "Ikan Perak",
+      "category": "material",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 32
+    },
+    "iron_ore": {
+      "code": "iron_ore",
+      "name": "Bijih Besi",
+      "category": "material",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 24
+    },
+    "raw_gem": {
+      "code": "raw_gem",
+      "name": "Kristal Mentah",
+      "category": "material",
+      "rarity": "rare",
+      "stackable": true,
+      "max_stack": 99,
+      "buy_price": 0,
+      "sell_price": 70
+    },
+    "turnip_soup": {
+      "code": "turnip_soup",
+      "name": "Sup Lobak Hangat",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 20,
+      "buy_price": 0,
+      "sell_price": 45,
+      "heal_hp": 100,
+      "buff_atk": 5
+    },
+    "grilled_silver_fish": {
+      "code": "grilled_silver_fish",
+      "name": "Ikan Perak Bakar",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "stackable": true,
+      "max_stack": 20,
+      "buy_price": 0,
+      "sell_price": 55,
+      "heal_hp": 120,
+      "buff_def": 5
     }
   }
 }

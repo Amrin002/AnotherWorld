@@ -35,6 +35,64 @@ def get_recipe_definition(recipe_code: str) -> dict[str, Any]:
     return recipe
 
 
+async def list_recipes_with_availability(
+    db: AsyncSession,
+    world_id: uuid.UUID,
+    character: Character,
+) -> dict[str, Any]:
+    """Mengembalikan katalog resep dari server lengkap dengan ketersediaan bahan Personal + Shared Storage."""
+    raw_catalog = load_recipes_catalog()
+    raw_recipes: dict[str, Any] = raw_catalog.get("recipes", {})
+    items_meta: dict[str, Any] = inventory_service.load_items_catalog().get("items", {})
+
+    personal_inv = await inventory_service.list_personal_inventory(db, character.id)
+    shared_inv = await inventory_service.list_shared_storage(db, world_id)
+    p_map = {str(r["item_code"]): int(r["quantity"]) for r in personal_inv}
+    s_map = {str(r["item_code"]): int(r["quantity"]) for r in shared_inv}
+
+    enriched_recipes: dict[str, Any] = {}
+    for code, rec in raw_recipes.items():
+        if not isinstance(rec, dict):
+            continue
+        out_code = str(rec.get("output_item_code", code))
+        out_meta = items_meta.get(out_code, {})
+        ing_rows: list[dict[str, Any]] = []
+        can_craft = True
+        for ing in rec.get("ingredients", []):
+            ic = str(ing["item_code"])
+            needed = int(ing["quantity"])
+            avail_p = p_map.get(ic, 0)
+            avail_s = s_map.get(ic, 0)
+            avail_total = avail_p + avail_s
+            if avail_total < needed:
+                can_craft = False
+            imeta = items_meta.get(ic, {})
+            ing_rows.append(
+                {
+                    "item_code": ic,
+                    "item_name": str(imeta.get("name", ic.replace("_", " ").title())),
+                    "quantity": needed,
+                    "available_personal": avail_p,
+                    "available_shared": avail_s,
+                    "available_total": avail_total,
+                }
+            )
+        enriched_recipes[code] = {
+            **rec,
+            "code": str(rec.get("code", code)),
+            "output_item_name": str(out_meta.get("name", rec.get("name", out_code))),
+            "ingredients": ing_rows,
+            "can_craft": can_craft,
+        }
+
+    return {
+        "recipes": enriched_recipes,
+        "personal_inventory": personal_inv,
+        "shared_storage": shared_inv,
+        "items_meta": items_meta,
+    }
+
+
 async def craft_recipe(
     db: AsyncSession,
     world_id: uuid.UUID,

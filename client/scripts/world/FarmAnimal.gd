@@ -50,11 +50,15 @@ const SPECIES_CONFIG: Dictionary = {
 
 var species: String = "chicken"
 var display_name: String = "Ayam"
+var custom_name: String = ""
+var animal_id: String = ""
+var has_ready_product: bool = false
 var wander_rect: Rect2 = Rect2(500, 236, 100, 100)
 
 var _cfg: Dictionary = {}
 var _sprite: Sprite2D = null
 var _shadow: Polygon2D = null
+var _ready_badge: Label = null
 var _base_scale: Vector2 = Vector2.ONE
 var _base_sprite_y: float = -8.0
 
@@ -85,7 +89,7 @@ static func spawn_animal(
 
 func _ready() -> void:
 	_cfg = SPECIES_CONFIG.get(species, SPECIES_CONFIG["chicken"])
-	display_name = str(_cfg["name"])
+	display_name = custom_name if not custom_name.is_empty() else str(_cfg["name"])
 	var sc := float(_cfg["scale"])
 	_base_scale = Vector2(sc, sc)
 	_base_sprite_y = float(_cfg["sprite_y_offset"])
@@ -118,6 +122,25 @@ func _build_visuals() -> void:
 	_sprite.position = Vector2(0, _base_sprite_y)
 	_sprite.flip_h = _facing_right
 	add_child(_sprite)
+
+	# Indikator kilau emas saat produk ternak (telur/susu/wol) siap dipanen
+	_ready_badge = Label.new()
+	_ready_badge.text = "★"
+	_ready_badge.position = Vector2(-6.0, _base_sprite_y - 17.0)
+	_ready_badge.size = Vector2(12.0, 12.0)
+	_ready_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ready_badge.add_theme_font_size_override("font_size", 8)
+	_ready_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.25))
+	_ready_badge.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
+	_ready_badge.add_theme_constant_override("outline_size", 2)
+	_ready_badge.visible = has_ready_product
+	add_child(_ready_badge)
+
+
+func set_ready_product(is_ready: bool) -> void:
+	has_ready_product = is_ready
+	if _ready_badge != null:
+		_ready_badge.visible = is_ready
 
 
 func pet_animal(player_pos: Vector2) -> void:
@@ -155,6 +178,8 @@ func get_pet_prompt() -> String:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
+	if _ready_badge != null and _ready_badge.visible:
+		_ready_badge.position.y = (_base_sprite_y - 17.0) + sin(_anim_time * 5.0) * 1.6
 	if _pet_cooldown > 0.0:
 		_pet_cooldown = maxf(0.0, _pet_cooldown - delta)
 

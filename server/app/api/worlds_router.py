@@ -17,6 +17,7 @@ from app.api.worlds_schemas import (
 )
 from app.auth.dependencies import get_current_account
 from app.db.session import get_db
+from app.game_server.room_manager import room_manager
 from app.models.account import Account
 from app.models.character import Character
 from app.services import stats_service, world_service
@@ -161,9 +162,28 @@ async def update_customization_endpoint(
     current_account: Account = Depends(get_current_account),
     db: AsyncSession = Depends(get_db),
 ) -> CharacterPublic:
-    """Memperbarui tampilan kustomisasi karakter (rambut, pakaian, kulit, gender)."""
+    """Memperbarui tampilan kustomisasi karakter dan menyiarkannya real-time ke rekan co-op."""
     character = await world_service.get_character(db, world_id, current_account)
-    character.customization = body.model_dump()
+    custom_payload = body.model_dump()
+    character.customization = custom_payload
     await db.commit()
     await db.refresh(character)
+
+    room = room_manager.rooms.get(world_id)
+    if room is not None:
+        session = room.sessions.get(current_account.id)
+        if session is not None:
+            session.customization = dict(custom_payload)
+        await room.broadcast(
+            {
+                "type": "partner_appearance_updated",
+                "payload": {
+                    "character_id": str(character.id),
+                    "name": character.name,
+                    "customization": dict(custom_payload),
+                },
+            },
+            exclude_account_id=current_account.id,
+        )
+
     return _serialize_character(character)

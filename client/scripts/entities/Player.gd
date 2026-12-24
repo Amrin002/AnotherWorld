@@ -93,6 +93,8 @@ func _ready() -> void:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	GameState.player_downed_changed.connect(_on_player_downed_changed)
 	GameState.action_stats_changed.connect(_refresh_equipped_weapon)
+	GameState.self_appearance_changed.connect(_on_self_appearance_changed)
+	apply_appearance_from_gamestate()
 	_refresh_sprite()
 	_update_weapon_animation(0.0)
 
@@ -174,7 +176,43 @@ func set_character_identity(char_name: String, new_outfit: Color, new_hair: Colo
 	hair_color = new_hair
 	if is_node_ready():
 		name_label.text = display_name
+		_apply_tinted_appearance()
 		_refresh_sprite()
+
+
+func apply_customization(custom: Dictionary) -> void:
+	hair_color = CharacterAppearanceHelper.resolve_hair_color(custom)
+	outfit_color = CharacterAppearanceHelper.resolve_outfit_color(custom)
+	if is_node_ready():
+		_apply_tinted_appearance()
+		_refresh_sprite()
+
+
+func apply_appearance_from_gamestate() -> void:
+	GameState.ensure_self_character_defaults()
+	var char_name := str(GameState.self_character.get("name", display_name))
+	if not char_name.is_empty():
+		display_name = char_name
+	var custom := GameState.get_self_customization()
+	hair_color = CharacterAppearanceHelper.resolve_hair_color(custom)
+	outfit_color = CharacterAppearanceHelper.resolve_outfit_color(custom)
+	if is_node_ready():
+		name_label.text = display_name
+		_apply_tinted_appearance()
+		_refresh_sprite()
+
+
+func _on_self_appearance_changed(custom: Dictionary) -> void:
+	apply_customization(custom)
+
+
+func _apply_tinted_appearance() -> void:
+	if sprite == null:
+		return
+	sprite.texture = CharacterAppearanceHelper.get_tinted_player_sheet(outfit_color, hair_color)
+	sprite.hframes = 6
+	sprite.vframes = 10
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func set_camera_limits(left: int, top: int, right: int, bottom: int) -> void:

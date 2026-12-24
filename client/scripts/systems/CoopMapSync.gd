@@ -50,6 +50,7 @@ func _ready() -> void:
 	GameState.partner_disconnected.connect(_on_partner_disconnected)
 	GameState.partner_moved.connect(_on_partner_moved)
 	GameState.partner_region_changed.connect(_on_partner_region_changed)
+	GameState.partner_appearance_changed.connect(_on_partner_appearance_changed)
 	GameState.partner_attacked.connect(_on_partner_attacked)
 	GameState.world_mobs_synced.connect(_on_world_mobs_synced)
 	GameState.mob_damaged_synced.connect(_on_mob_damaged_synced)
@@ -82,6 +83,15 @@ func _on_partner_moved(_move_data: Dictionary) -> void:
 
 func _on_partner_region_changed(_region_data: Dictionary) -> void:
 	_sync_partner_state(true)
+
+
+func _on_partner_appearance_changed(partner_data: Dictionary) -> void:
+	if _remote_player != null and is_instance_valid(_remote_player):
+		var custom: Variant = partner_data.get("customization", null)
+		if typeof(custom) == TYPE_DICTIONARY and _remote_player.has_method("apply_customization"):
+			_remote_player.call("apply_customization", custom as Dictionary)
+		if partner_data.has("equipped_weapon") and partner_data["equipped_weapon"] != null and _remote_player.has_method("set_weapon_code"):
+			_remote_player.call("set_weapon_code", str(partner_data["equipped_weapon"]))
 
 
 func _on_partner_attacked(payload: Dictionary) -> void:

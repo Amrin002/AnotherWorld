@@ -36,18 +36,31 @@ func _ready() -> void:
 	close_button.pressed.connect(_on_close_pressed)
 	unequip_weapon_btn.pressed.connect(_on_equip_pressed.bind("weapon", null))
 	unequip_armor_btn.pressed.connect(_on_equip_pressed.bind("armor", null))
+	GameState.shared_storage_updated.connect(_on_shared_storage_synced)
+
+
+func _on_shared_storage_synced(payload: Dictionary) -> void:
+	var shared: Variant = payload.get("shared_storage", null)
+	if typeof(shared) == TYPE_ARRAY:
+		_shared_items = (shared as Array).duplicate(true)
+		if visible:
+			_render_all()
 
 
 func _ensure_item_catalog() -> void:
 	if not _item_catalog.is_empty():
 		return
+	if not GameState.master_items_catalog.is_empty():
+		_item_catalog = GameState.master_items_catalog.duplicate(true)
+		return
 	var cfg_res := await NetworkManager.get_master_config()
 	if not is_inside_tree():
 		return
-	if cfg_res["ok"] and typeof(cfg_res["data"]) == TYPE_DICTIONARY:
-		var items_dict: Variant = cfg_res["data"].get("items", {})
-		if typeof(items_dict) == TYPE_DICTIONARY:
-			_item_catalog = items_dict
+	if cfg_res["ok"]:
+		var extracted := GameState.extract_items_catalog(cfg_res["data"])
+		if not extracted.is_empty():
+			_item_catalog = extracted
+			GameState.master_items_catalog = extracted.duplicate(true)
 
 
 func _get_item_slot(item_code: String) -> String:
@@ -75,7 +88,14 @@ func _get_item_display_name(item_code: String) -> String:
 func refresh_from_server() -> void:
 	var world_id: String = str(GameState.active_world.get("world_id", ""))
 	if world_id.is_empty():
-		status_label.text = "Mode offline: login ke dunia online untuk kelola tas & equipment."
+		_personal_items = []
+		for code_k in GameState.offline_ranch_bag.keys():
+			var q := int(GameState.offline_ranch_bag[code_k])
+			if q > 0:
+				_personal_items.append({"item_code": str(code_k), "quantity": q})
+		_shared_items = []
+		_equipment = {"weapon": GameState.get_equipped_weapon_code(), "armor": null}
+		status_label.text = "Mode offline: menampilkan tas lokal. Login online untuk Gudang Bersama."
 		_render_all()
 		return
 
@@ -92,6 +112,8 @@ func refresh_from_server() -> void:
 	_personal_items = data.get("personal_inventory", [])
 	_shared_items = data.get("shared_storage", [])
 	_equipment = data.get("equipment", {"weapon": null, "armor": null})
+	GameState.personal_inventory_snapshot = _personal_items.duplicate(true)
+	GameState.shared_storage_snapshot = _shared_items.duplicate(true)
 	GameState.set_equipped_weapon_code(_equipment.get("weapon", null))
 	status_label.text = ""
 	_render_all()

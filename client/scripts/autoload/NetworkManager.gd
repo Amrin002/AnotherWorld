@@ -173,6 +173,15 @@ func equip_item(world_id: String, slot: String, item_code: Variant) -> Dictionar
 	)
 
 
+func get_shop_catalog(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/shop/catalog" % world_id,
+		{},
+		true
+	)
+
+
 func shop_buy(world_id: String, item_code: String, quantity: int = 1, use_household_gold: bool = false) -> Dictionary:
 	return await request_json(
 		HTTPClient.METHOD_POST,
@@ -209,6 +218,15 @@ func harvest_resource(world_id: String, region: String, node_key: String, resour
 	)
 
 
+func get_recipes(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/recipes" % world_id,
+		{},
+		true
+	)
+
+
 func craft_recipe(world_id: String, recipe_code: String) -> Dictionary:
 	return await request_json(
 		HTTPClient.METHOD_POST,
@@ -232,6 +250,60 @@ func clear_dungeon_floor(world_id: String, cleared_floor: int) -> Dictionary:
 		HTTPClient.METHOD_POST,
 		"/worlds/%s/dungeon/clear-floor" % world_id,
 		{"cleared_floor": cleared_floor},
+		true
+	)
+
+
+func get_animals(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/animals" % world_id,
+		{},
+		true
+	)
+
+
+func buy_animal(world_id: String, species: String, animal_name: String = "") -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/animals/buy" % world_id,
+		{"species": species, "name": animal_name},
+		true
+	)
+
+
+func feed_animal(world_id: String, animal_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/animals/%s/feed" % [world_id, animal_id],
+		{},
+		true
+	)
+
+
+func collect_animal(world_id: String, animal_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/animals/%s/collect" % [world_id, animal_id],
+		{},
+		true
+	)
+
+
+func get_housing_status(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/housing/status" % world_id,
+		{},
+		true
+	)
+
+
+func upgrade_housing(world_id: String, target: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/housing/upgrade" % world_id,
+		{"target": target},
 		true
 	)
 
@@ -470,6 +542,16 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_boss_assist_invite(payload)
 		"boss_assist_teleported":
 			GameState.apply_boss_assist_teleported(payload)
+		"animals_updated":
+			GameState.apply_animals_updated(payload)
+		"housing_updated":
+			GameState.apply_housing_updated(payload)
+		"partner_appearance_updated":
+			GameState.apply_partner_appearance_updated(payload)
+		"economy_updated":
+			GameState.apply_economy_updated(payload)
+		"shared_storage_updated":
+			GameState.apply_shared_storage_updated(payload)
 		"pong":
 			pass
 		"action_error":

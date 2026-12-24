@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** ✅ **Fase 16: Greenvale Village Overhaul — Desa Utama Lebih Hidup (`v1.7` — `6/6` Selesai Diimplementasikan, Belum Tes: `V-001`–`V-006`)** — Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 12 (`4/7`, sisa `I-004`, `I-005`, `I-007`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
+**Tahap Aktif Saat Ini:** ✅ **Fase 12 `I-007` (`I-007A`–`I-007D`): Sinkronisasi Tampilan Karakter, Katalog Dinamis Toko/Crafting, & Integration Testing (`IMPLEMENTED — Belum Tes`, Fase 12 kini `6/7`, sisa `I-004`)** — Fase 16 (`6/6` Belum Tes: `V-001`–`V-006`), Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -566,7 +566,7 @@
 
 ---
 
-## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 4/7 Selesai Diimplementasikan)
+## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 6/7 Selesai Diimplementasikan)
 
 ### 🔴 Prioritas Tinggi — Alur Main Inti (✅ 3/3 Selesai Diimplementasikan)
 
@@ -605,13 +605,20 @@
 * **Kriteria Selesai:**
   * Pemain dapat melihat daftar quest aktif/selesai di `QuestLogModal`, menerima quest dari *Pak Budi* / *Tetua Sari*, dan mengklaim hadiah EXP, Gold, serta catatan *lore* dari server.
 
-#### `I-005` — UI Kandang Ternak (`house_barn.png`) & Upgrade Rumah/Kebun (`housing_router.py`)
-* **Status:** `TODO`
+#### `I-005` — Sistem Peternakan Co-op, Offline Progression, & Housing/Farm Upgrades (`BarnModal` + `HousingUpgradeModal`)
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟡 MENENGAH`
-* **Temuan Audit:** Endpoint beli ternak (`POST /animals/buy`), kumpul produk (`POST /animals/{id}/collect`), dan upgrade rumah/kebun (`POST /housing/upgrade`) sudah ada di server, namun belum ada endpoint `GET /animals` maupun UI interaksi di kandang desa & dalam `SharedHouse`.
-* **Kriteria Selesai:**
-  * Menambahkan `GET /api/v1/worlds/{world_id}/animals` di server.
-  * Menambahkan interaksi `[E]` pada `house_barn.png` (beli ayam/sapi/domba & kumpul telur/susu/wol) serta panel upgrade level rumah & kebun memakai `Household Gold`.
+* **Implementasi:**
+  * **Backend (`server/`):**
+    * `config/items.json`: Menambahkan `egg` (25G), `milk` (45G), `wool` (40G) dengan `is_shared_farm_product: true` (hasil jual masuk `Household Gold`) serta `animal_feed` (10G).
+    * `models/housing.py` & `alembic/versions/0010_animal_care_fields.py`: Menambahkan kolom `happiness` (0–100) dan `last_fed_at` pada `world_animals`.
+    * `services/housing_service.py` & `api/housing_router.py`: Menambahkan `GET /animals`, `POST /animals/{id}/feed`, `GET /housing/status`, validasi kapasitas kandang (`4/6/8/10/12` sesuai level rumah), kunci `SELECT ... FOR UPDATE` pada `World` & `WorldAnimal` (anti-duplikasi klaim & anti-double-spend co-op), akumulasi produksi offline UTC (hingga 3–4× termasuk bonus ternak kenyang & bahagia), upgrade Rumah & Kebun Lv.1–5 memakai `Household Gold`, serta broadcast WebSocket real-time `animals_updated` & `housing_updated`.
+    * `services/farm_service.py` & `game_server/ws_router.py`: Menyertakan snapshot `animals` & `housing` pada `world_joined`, serta mendukung ekspansi kebun baris ke-4 (`farm_level >= 2`), percepatan tumbuh (+15% s/d +50%), & bonus hasil panen (+1 s/d +3).
+    * `tests/test_housing.py`: Memperluas unit test untuk pakan co-op, akumulasi offline, anti-duplikasi klaim, & batas kapasitas kandang.
+  * **Klien Godot (`client/`):**
+    * `NetworkManager.gd`, `GameState.gd`, & `ShopModal.gd`: Menambahkan REST & handler WS peternakan/housing, dukungan penuh Mode Online Co-op & Mode Offline (beli/beri makan/klaim/jual ke Kas Rumah/upgrade), serta `Pakan Ternak` di Toko Pak Budi.
+    * `BarnModal.gd` & `HousingUpgradeModal.gd`: Modal kompak `480×270` (otomatis menyembunyikan `ActionCombatHUD`) untuk membeli Ayam/Domba/Sapi, memberi makan, memantau kondisi & hitung mundur produksi, tombol **`Klaim Semua`**, serta upgrade Rumah/Kebun & sumbang Kas Rumah cepat.
+    * `GreenvaleVillage.gd`, `FarmAnimal.gd`, `FarmPlot.gd`, & `SharedHouse.gd`: Zona `[E] Kelola Kandang` + tombol `Kandang` di bar desa, sinkronisasi sprite ternak hidup + indikator kilau `★` siap panen, pembukaan fisik 6 petak kebun ekspansi di Kebun Lv.2+, perbaikan typo `offline_personal_gold` pada Kotak Surat, serta tombol & meja **Upgrade Rumah & Kebun** plus fasilitas rumah fisik interaktif di `SharedHouse` (**Ranjang Istirahat Lv.2**, **Meja Alkimia Lv.3**, **Perapian Hangat Lv.4**, **Altar Kemakmuran Lv.5**).
 
 ---
 
@@ -622,13 +629,22 @@
 * **Prioritas:** `🟢 TAMBAHAN`
 * **Temuan Audit:** Sebelumnya merujuk pada sub-menu tombol `Item` di `BattleScene.gd` (*turn-based*). Dengan keputusan beralih ke **Real-Time Action RPG Combat (`v1.5`)**, fungsi penggunaan *Health Potion*, *Turnip Soup* (pulih HP/Stamina + *buff* ATK/DEF), & *Revive Herb* kini sudah aktif langsung melalui **Quick-Slot HUD (`[1]`/`[2]`/`[3]`)** pada tiket **`AC-003`**.
 
-#### `I-007` — Sinkronisasi Kustomisasi Warna ke Sprite & Katalog Dinamis Toko/Crafting
-* **Status:** `TODO`
-* **Prioritas:** `🟢 TAMBAHAN`
-* **Temuan Audit:** Warna pakaian/rambut yang disimpan di `CharacterStatusModal.gd` belum diterapkan ke visual karakter di peta, dan daftar item di `ShopModal.gd` serta resep di `CraftingModal.gd` masih *hardcoded* (belum membaca `/config/master` dan `/{world_id}/recipes`).
-* **Kriteria Selesai:**
-  * Tampilan karakter di seluruh peta membaca `GameState.self_character["customization"]` secara konsisten.
-  * `ShopModal` dan `CraftingModal` memuat katalog harga & resep langsung dari server (dengan *fallback* aman saat mode offline).
+#### `I-007` — Sinkronisasi Tampilan Karakter, Katalog Dinamis Toko/Crafting, & Integration Testing (`I-007A`–`I-007D`)
+* **Status:** `IMPLEMENTED (Belum Tes)` *(audit statis, `py_compile`, integritas config, & scan keamanan lolos; menunggu tes lokal `pytest` + Godot 4 + PostgreSQL)*
+* **Prioritas:** `🟢 TAMBAHAN` *(Sub-tiket `I-007A` Prioritas 1)*
+* **Rincian Sub-Tiket & Implementasi:**
+  * **`I-007A` — Character Appearance (`IMPLEMENTED — Belum Tes`):**
+    * `client/scripts/systems/CharacterAppearanceHelper.gd`: Utilitas pewarnaan ulang palet piksel presisi pada `player.png` (`288×480`, cache hingga 32 tekstur) untuk menyinkronkan warna rambut (`hair_color`) & pakaian (`tunic_green`/`tunic_blue`/`tunic_red`/`robe_purple`) tanpa merusak warna kulit, mata, outline, sepatu, bayangan, maupun kilau tebasan.
+    * `Player.gd`, `RemotePlayer.gd`, `CoopMapSync.gd`, `CharacterStatusModal.gd`, `GameState.gd`, & seluruh 6 peta (`GreenvaleVillage.gd`, `SharedHouse.gd`, `WhisperingForest.gd`, `Silverlake.gd`, `Ironpeak.gd`, `AncientDepthsFloor.gd`): Membaca tampilan karakter langsung dari `GameState`, menghapus override warna hijau statis, dan merender tampilan terbaru rekan secara real-time.
+    * `server/app/api/worlds_schemas.py`, `worlds_router.py`, `inventory_router.py`, `room_manager.py`, & `ws_router.py`: Validasi ketat warna hex & daftar outfit resmi, penyimpanan `customization` + `equipped_weapon` di `PlayerSession`, broadcast WS `partner_appearance_updated` real-time ke pemain ke-2 (serta perbaikan bug `get_equipment_map` → `list_equipment` di `ws_router.py`).
+  * **`I-007B` — Dynamic Shop Catalog (`IMPLEMENTED — Belum Tes`):**
+    * `server/config/items.json`, `economy_service.py`, & `economy_router.py`: Endpoint `GET /api/v1/worlds/{world_id}/shop/catalog` membaca harga otoritatif server secara dinamis (`buy_price > 0`), menolak item non-toko, mengunci baris `World`/`Character` (`SELECT ... FOR UPDATE`), membatasi kuantitas transaksi, serta menyiarkan event WS `economy_updated` untuk saldo Kas Rumah.
+    * `ShopModal.gd`, `NetworkManager.gd`, & `GameState.gd`: Memuat daftar barang & harga langsung dari server (dengan fallback `/config/master` dan katalog aman `OFFLINE_FALLBACK_ITEMS` saat offline) dan memperbarui saldo co-op otomatis.
+  * **`I-007C` — Dynamic Crafting Catalog (`IMPLEMENTED — Belum Tes`):**
+    * `crafting_service.py`, `crafting_router.py`, & `inventory_router.py`: Endpoint `GET /api/v1/worlds/{world_id}/recipes` mengembalikan resep server lengkap dengan stok bahan **Personal + Shared Storage** (`available_personal`, `available_shared`, `available_total`, `can_craft`); `POST /craft` dan `/storage/transfer` memvalidasi bahan secara atomik di server serta menyiarkan event WS `shared_storage_updated` ke rekan co-op.
+    * `CraftingModal.gd`, `InventoryModal.gd`, `SharedHouse.gd`, & `GameState.gd`: Menampilkan resep & ketersediaan bahan secara dinamis dari server, auto-refresh saat gudang bersama berubah, serta fallback crafting offline aman dengan bahan awal.
+  * **`I-007D` — Integration Testing (`IMPLEMENTED — Belum Tes`):**
+    * `server/tests/test_i007_integration.py`: Menambahkan suite pengujian terpadu untuk validasi & broadcast tampilan karakter 2 pemain, katalog toko dinamis & validasi transaksi server, katalog crafting dinamis & konsumsi gabungan Personal + Shared Storage antar 2 pemain, reconnect yang menjaga tampilan terbaru & menutup socket lama (`4009`), serta integritas silang `items.json` ↔ `recipes.json` untuk konsistensi online/offline.
 
 ---
 
@@ -836,4 +852,5 @@
 * **Implementasi:**
   * Menyelaraskan koordinat balik ke `GreenvaleVillage` (`768×512`) di seluruh peta terhubung: `SharedHouse.gd` → `(176, 152)`, `Ironpeak.gd` → `(384, 58)`, `WhisperingForest.gd` → `(706, 272)`, `Silverlake.gd` → `(384, 456)`, serta mempertahankan respawn `5A` `(176, 154)` di `ActionCombatHUD.gd` & `ws_router.py`.
   * Menambahkan `_sanitize_village_spawn()` di `GreenvaleVillage.gd` untuk mencegah posisi simpanan lama/server jatuh ke dalam bangunan atau sungai tenggara.
+  * **Fix UI Overlap (`ActionCombatHUD.gd`, `GreenvaleVillage.gd`):** Memindahkan lapisan HUD combat & tombol sentuh ke belakang modal/dialog NPC (`move_child(..., 0)`) dan menyembunyikan otomatis panel vitals serta bar `[Q]/[R]/[F]` & `[1]/[2]/[3]` setiap kali Toko, dialog NPC, Tas, Status, atau Crafting terbuka.
   * Audit statis & geometri penuh: `27/27` PNG valid, `202/202` referensi `res://` valid, `0` overlap collision pada semua titik spawn, portal, dermaga, dan area patroli 3 warga terhadap 51 collider desa, serta backend Python `0` error.

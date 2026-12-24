@@ -6,6 +6,9 @@ class_name ActionCombatHUD
 ## Boss HP Banner, dan Overlay Downed/KO dengan Soft Death Penalty (-5% Personal Gold, 5A).
 
 var _player: Node = null
+var _vitals_box: PanelContainer = null
+var _skill_bar: HBoxContainer = null
+var _quick_bar: HBoxContainer = null
 var _hp_fill: ColorRect = null
 var _hp_label: Label = null
 var _mp_fill: ColorRect = null
@@ -49,6 +52,8 @@ static func attach(
 	hud._player = player_node
 	hud._build_ui(top_offset)
 	hud_parent.add_child(hud)
+	# Tempatkan ActionCombatHUD di lapisan paling belakang HUD agar tidak pernah menutupi Modal/Dialog NPC
+	hud_parent.move_child(hud, 0)
 
 	if touch_ctrl != null and touch_ctrl.has_signal("attack_pressed") and player_node != null:
 		touch_ctrl.attack_pressed.connect(func():
@@ -68,10 +73,38 @@ func _ready() -> void:
 	_on_player_downed_changed(GameState.action_downed)
 
 
-func _process(delta: float) -> void:
-	_refresh_skill_buttons()
+func _is_overlay_ui_open() -> bool:
+	if is_instance_valid(_player):
+		var modal_cb: Variant = _player.get("modal_check")
+		if modal_cb is Callable and (modal_cb as Callable).is_valid():
+			if bool((modal_cb as Callable).call()):
+				return true
+	var parent_node := get_parent()
+	if parent_node != null:
+		for child in parent_node.get_children():
+			if child == self or not (child is CanvasItem):
+				continue
+			if not (child as CanvasItem).visible:
+				continue
+			var cname := child.name.to_lower()
+			if "modal" in cname or "dialogue" in cname or "dialog" in cname or "shop" in cname:
+				return true
+	return false
 
-	if GameState.action_buff_timer > 0.0 and _buff_label != null:
+
+func _process(delta: float) -> void:
+	var hide_combat_ui := _is_overlay_ui_open()
+	if _vitals_box != null:
+		_vitals_box.visible = not hide_combat_ui
+	if _skill_bar != null:
+		_skill_bar.visible = not hide_combat_ui
+	if _quick_bar != null:
+		_quick_bar.visible = not hide_combat_ui
+
+	if not hide_combat_ui:
+		_refresh_skill_buttons()
+
+	if not hide_combat_ui and GameState.action_buff_timer > 0.0 and _buff_label != null:
 		_buff_label.visible = true
 		_buff_label.text = "+%d ATK +%d DEF (%ds)" % [
 			GameState.action_atk_buff,
@@ -94,8 +127,9 @@ func _process(delta: float) -> void:
 
 
 func _build_ui(top_offset: float) -> void:
-	# 1. Panel Vitals (HP + Stamina) di pojok kanan atas
-	var vitals_box := PanelContainer.new()
+	# 1. Panel Vitals (HP + MP + Stamina + EXP) di pojok kanan atas
+	_vitals_box = PanelContainer.new()
+	var vitals_box := _vitals_box
 	vitals_box.anchor_left = 1.0
 	vitals_box.anchor_right = 1.0
 	vitals_box.anchor_top = 0.0
@@ -162,7 +196,8 @@ func _build_ui(top_offset: float) -> void:
 	add_child(_buff_label)
 
 	# 2A. Skill & Magic Bar [Q] Spin, [R] Api (INT 10+), [F] Heal (INT 10+) di atas QuickSlotBar
-	var skill_bar := HBoxContainer.new()
+	_skill_bar = HBoxContainer.new()
+	var skill_bar := _skill_bar
 	skill_bar.name = "SkillMagicBar"
 	skill_bar.anchor_left = 0.5
 	skill_bar.anchor_right = 0.5
@@ -200,7 +235,8 @@ func _build_ui(top_offset: float) -> void:
 		}
 
 	# 2B. Quick-Slot Bar [1] [2] [3] di bawah-tengah (di atas BottomBar)
-	var qs_bar := HBoxContainer.new()
+	_quick_bar = HBoxContainer.new()
+	var qs_bar := _quick_bar
 	qs_bar.name = "QuickSlotBar"
 	qs_bar.anchor_left = 0.5
 	qs_bar.anchor_right = 0.5
@@ -282,6 +318,7 @@ func _build_ui(top_offset: float) -> void:
 	_downed_panel.offset_right = 126.0
 	_downed_panel.offset_top = -44.0
 	_downed_panel.offset_bottom = 44.0
+	_downed_panel.z_index = 20
 	_downed_panel.visible = false
 
 	var downed_style := StyleBoxFlat.new()

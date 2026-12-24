@@ -17,7 +17,7 @@ from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
-from app.services import dungeon_service, farm_service, inventory_service, stats_service
+from app.services import dungeon_service, farm_service, housing_service, inventory_service, stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -243,7 +243,21 @@ async def world_websocket_endpoint(
 
     # 3. Masukkan pemain ke WorldRoom dan kirim snapshot awal (world_joined)
     room = room_manager.get_or_create_room(world_id)
-    derived_init = stats_service.compute_derived_stats(character)
+    now_utc = datetime.now(timezone.utc)
+    async with AsyncSessionLocal() as db:
+        farm_plots = await farm_service.list_farm_plots(db, world_id, now_utc)
+        animals_snapshot = await housing_service.list_animals(db, world_id, house_level=world.house_level, now_utc=now_utc)
+        housing_snapshot = await housing_service.get_housing_status(db, world, now_utc=now_utc)
+        dungeon_prog = await dungeon_service.get_or_create_progress(db, world_id)
+        equip_map = await inventory_service.list_equipment(db, character.id)
+        equip_bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
+        derived_init = stats_service.compute_derived_stats(
+            character,
+            weapon_atk=equip_bonuses["weapon_atk"],
+            weapon_matk=equip_bonuses["weapon_matk"],
+            armor_def=equip_bonuses["armor_def"],
+        )
+
     init_max_hp = int(derived_init["max_hp"])
     init_cur_hp = min(init_max_hp, max(1, int(character.current_hp)))
     session = PlayerSession(
@@ -256,22 +270,12 @@ async def world_websocket_endpoint(
         websocket=websocket,
         max_hp=init_max_hp,
         current_hp=init_cur_hp,
+        customization=dict(character.customization or {}),
+        equipped_weapon=equip_map.get("weapon") or "wooden_sword",
     )
     await room.add_session(session)
 
     partner = room.get_partner(account_id)
-    now_utc = datetime.now(timezone.utc)
-    async with AsyncSessionLocal() as db:
-        farm_plots = await farm_service.list_farm_plots(db, world_id, now_utc)
-        dungeon_prog = await dungeon_service.get_or_create_progress(db, world_id)
-        equip_map = await inventory_service.get_equipment_map(db, character.id)
-        equip_bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
-        derived_init = stats_service.compute_derived_stats(
-            character,
-            weapon_atk=equip_bonuses["weapon_atk"],
-            weapon_matk=equip_bonuses["weapon_matk"],
-            armor_def=equip_bonuses["armor_def"],
-        )
 
     world_mobs = room.action_combat.list_zone_mobs_public(
         session.region,
@@ -312,6 +316,8 @@ async def world_websocket_endpoint(
                     room.active_battle.to_public_dict() if room.active_battle else None
                 ),
                 "farm_plots": farm_plots,
+                "animals": animals_snapshot,
+                "housing": housing_snapshot,
                 "dungeon_progress": {
                     "dungeon_code": dungeon_prog.dungeon_code,
                     "highest_floor_unlocked": dungeon_prog.highest_floor_unlocked,
@@ -461,6 +467,8 @@ async def world_websocket_endpoint(
                     "x": round(session.x, 2),
                     "y": round(session.y, 2),
                     "dungeon_floor": session.dungeon_floor,
+                    "customization": dict(session.customization),
+                    "equipped_weapon": session.equipped_weapon,
                     "online": True,
                 }
                 await room.send_to_account(
@@ -670,13 +678,30 @@ async def world_websocket_endpoint(
 
                 async with AsyncSessionLocal() as db:
                     try:
+                        w_res = await db.execute(select(World).where(World.id == world_id))
+                        fresh_world = w_res.scalar_one_or_none()
+                        cur_farm_lvl = int(fresh_world.farm_level) if fresh_world else 1
                         if event_type == "farm_plant":
                             seed_code = str(payload.get("seed_item_code", ""))
-                            plot_data = await farm_service.plant_crop(db, world_id, grid_x, grid_y, seed_code)
+                            plot_data = await farm_service.plant_crop(
+                                db, world_id, grid_x, grid_y, seed_code, farm_level=cur_farm_lvl
+                            )
                         elif event_type == "farm_water":
-                            plot_data = await farm_service.water_plot(db, world_id, grid_x, grid_y)
+                            plot_data = await farm_service.water_plot(
+                                db, world_id, grid_x, grid_y, farm_level=cur_farm_lvl
+                            )
                         else:
-                            harvest_res = await farm_service.harvest_plot(db, world_id, grid_x, grid_y)
+                            harvest_res = await farm_service.harvest_plot(
+                                db, world_id, grid_x, grid_y, farm_level=cur_farm_lvl
+                            )
+                            await inventory_service._add_to_personal_inventory(
+                                db,
+                                session.character_id,
+                                str(harvest_res["harvest_item_code"]),
+                                int(harvest_res["quantity"]),
+                                datetime.now(timezone.utc),
+                            )
+                            await db.commit()
                             plot_data = harvest_res["plot"]
                     except AppError as exc:
                         await _send_error(websocket, exc.code, exc.message, req_id)
@@ -776,7 +801,7 @@ async def world_websocket_endpoint(
                 async with AsyncSessionLocal() as db:
                     c_res = await db.execute(select(Character).where(Character.id == session.character_id))
                     fresh_char = c_res.scalar_one_or_none() or character
-                    atk_equip_map = await inventory_service.get_equipment_map(db, fresh_char.id)
+                    atk_equip_map = await inventory_service.list_equipment(db, fresh_char.id)
                     atk_bonuses = await inventory_service.get_equipment_bonuses(db, fresh_char.id)
                     derived_atk = stats_service.compute_derived_stats(
                         fresh_char,
@@ -970,6 +995,8 @@ async def world_websocket_endpoint(
                     "x": session.x,
                     "y": session.y,
                     "dungeon_floor": boss_floor,
+                    "customization": dict(session.customization),
+                    "equipped_weapon": session.equipped_weapon,
                     "online": True,
                 }
                 await room.broadcast(

@@ -50,12 +50,8 @@ func _ready() -> void:
 		player.global_position = GameState.consume_pending_spawn(player.global_position)
 		if player.has_method("set_camera_limits"):
 			player.set_camera_limits(0, 0, 480, 270)
-		if not GameState.self_character.is_empty():
-			player.set_character_identity(
-				str(GameState.self_character.get("name", "Player")),
-				Color("#3a8f5c"),
-				Color("#3b2f2f")
-			)
+		if player.has_method("apply_appearance_from_gamestate"):
+			player.apply_appearance_from_gamestate()
 
 	_setup_checkpoint_button()
 	_build_dungeon_visuals()

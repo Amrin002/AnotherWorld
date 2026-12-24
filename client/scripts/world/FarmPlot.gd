@@ -145,7 +145,7 @@ func interact(seed_code: String = "") -> void:
 	_last_interact_unix = now_unix
 
 	if not GameState.is_ws_connected:
-		# B-006: Mode offline tetap menegakkan timer pertumbuhan nyata (tidak bisa spam panen)
+		# B-006 + I-005: Mode offline menegakkan timer pertumbuhan (dipercepat farm_level) & hasil panen masuk tas
 		var prev_status := status
 		match status:
 			"empty":
@@ -154,7 +154,8 @@ func interact(seed_code: String = "") -> void:
 				_ready_at_unix = 0.0
 			"planted":
 				status = "growing"
-				_ready_at_unix = now_unix + OFFLINE_GROW_SECONDS
+				var speed_mult := maxf(1.0, GameState.get_farm_growth_speed_mult())
+				_ready_at_unix = now_unix + (OFFLINE_GROW_SECONDS / speed_mult)
 			"growing":
 				var rem := _get_remaining_grow_seconds()
 				if rem > 0.0:
@@ -167,6 +168,10 @@ func interact(seed_code: String = "") -> void:
 					return
 				status = "ready"
 			"ready":
+				var f_lvl := GameState.get_farm_level()
+				var bonus_y := int(GameState.FARM_LEVELS.get(f_lvl, GameState.FARM_LEVELS[1]).get("bonus_yield", 0))
+				var total_qty := 1 + bonus_y
+				GameState.offline_ranch_bag["turnip"] = int(GameState.offline_ranch_bag.get("turnip", 0)) + total_qty
 				status = "empty"
 				crop_code = ""
 				_ready_at_unix = 0.0

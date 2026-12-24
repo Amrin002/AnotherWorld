@@ -35,12 +35,27 @@ def find_crop_by_seed(seed_item_code: str) -> tuple[str, dict[str, Any]]:
     )
 
 
-def _validate_grid(grid_x: int, grid_y: int) -> None:
-    if not (0 <= grid_x < FARM_GRID_WIDTH and 0 <= grid_y < FARM_GRID_HEIGHT):
+def _max_rows_for_farm_level(farm_level: int) -> int:
+    return 4 if int(farm_level or 1) >= 2 else FARM_GRID_HEIGHT
+
+
+def _growth_speed_for_farm_level(farm_level: int) -> float:
+    lvl = max(1, min(5, int(farm_level or 1)))
+    return {1: 1.0, 2: 1.15, 3: 1.25, 4: 1.35, 5: 1.50}[lvl]
+
+
+def _bonus_yield_for_farm_level(farm_level: int) -> int:
+    lvl = max(1, min(5, int(farm_level or 1)))
+    return {1: 0, 2: 0, 3: 1, 4: 2, 5: 3}[lvl]
+
+
+def _validate_grid(grid_x: int, grid_y: int, farm_level: int = 1) -> None:
+    max_rows = _max_rows_for_farm_level(farm_level)
+    if not (0 <= grid_x < FARM_GRID_WIDTH and 0 <= grid_y < max_rows):
         raise AppError(
             status_code=400,
             code="INVALID_FARM_COORD",
-            message=f"Koordinat kebun harus dalam rentang x:0..{FARM_GRID_WIDTH - 1}, y:0..{FARM_GRID_HEIGHT - 1}.",
+            message=f"Koordinat kebun harus dalam rentang x:0..{FARM_GRID_WIDTH - 1}, y:0..{max_rows - 1}.",
         )
 
 
@@ -63,9 +78,10 @@ async def plant_crop(
     grid_y: int,
     seed_item_code: str,
     now_utc: datetime | None = None,
+    farm_level: int = 1,
 ) -> dict[str, Any]:
     """Menanam bibit pada petak kosong (SELECT ... FOR UPDATE)."""
-    _validate_grid(grid_x, grid_y)
+    _validate_grid(grid_x, grid_y, farm_level=farm_level)
     crop_code, _cfg = find_crop_by_seed(seed_item_code)
     now = now_utc or datetime.now(timezone.utc)
 
@@ -114,9 +130,10 @@ async def water_plot(
     grid_x: int,
     grid_y: int,
     now_utc: datetime | None = None,
+    farm_level: int = 1,
 ) -> dict[str, Any]:
-    """Menyiram tanaman 1x untuk menetapkan `ready_at` UTC server."""
-    _validate_grid(grid_x, grid_y)
+    """Menyiram tanaman 1x untuk menetapkan `ready_at` UTC server (dipercepat oleh farm_level)."""
+    _validate_grid(grid_x, grid_y, farm_level=farm_level)
     now = now_utc or datetime.now(timezone.utc)
 
     res = await db.execute(
@@ -143,9 +160,11 @@ async def water_plot(
         )
 
     crops = load_crops_catalog()
-    growth_minutes = int(crops[plot.crop_code]["growth_minutes"])
+    base_seconds = float(int(crops[plot.crop_code]["growth_minutes"]) * 60)
+    speed_mult = _growth_speed_for_farm_level(farm_level)
+    growth_seconds = max(60.0, base_seconds / speed_mult)
     plot.watered_at = now
-    plot.ready_at = now + timedelta(minutes=growth_minutes)
+    plot.ready_at = now + timedelta(seconds=growth_seconds)
     plot.updated_at = now
 
     await db.commit()
@@ -158,9 +177,10 @@ async def harvest_plot(
     grid_x: int,
     grid_y: int,
     now_utc: datetime | None = None,
+    farm_level: int = 1,
 ) -> dict[str, Any]:
     """Memanen tanaman yang sudah melewati `ready_at` UTC secara atomik (anti-panen ganda)."""
-    _validate_grid(grid_x, grid_y)
+    _validate_grid(grid_x, grid_y, farm_level=farm_level)
     now = now_utc or datetime.now(timezone.utc)
 
     res = await db.execute(
@@ -188,6 +208,7 @@ async def harvest_plot(
 
     crops = load_crops_catalog()
     harvest_item_code = str(crops[plot.crop_code]["harvest_item_code"])
+    qty = 1 + _bonus_yield_for_farm_level(farm_level)
 
     plot.crop_code = None
     plot.planted_at = None
@@ -198,6 +219,6 @@ async def harvest_plot(
     await db.commit()
     return {
         "harvest_item_code": harvest_item_code,
-        "quantity": 1,
+        "quantity": qty,
         "plot": plot.to_public_dict(now),
     }

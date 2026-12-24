@@ -12,6 +12,59 @@ from app.models.inventory import InventoryItem
 from app.models.world import World
 from app.services import inventory_service
 
+SHOP_CATEGORY_ORDER: dict[str, int] = {
+    "seed": 0,
+    "feed": 1,
+    "consumable": 2,
+    "weapon": 3,
+    "armor": 4,
+    "material": 5,
+    "crop": 6,
+    "animal_product": 7,
+}
+
+
+def get_shop_catalog() -> dict[str, Any]:
+    """Menyusun katalog toko dinamis 100% dari server/config/items.json (harga otoritatif server)."""
+    catalog = inventory_service.load_items_catalog()
+    raw_items: dict[str, Any] = catalog.get("items", {})
+    buy_items: list[dict[str, Any]] = []
+    for code, meta in raw_items.items():
+        if not isinstance(meta, dict):
+            continue
+        buy_price = int(meta.get("buy_price", 0))
+        if buy_price <= 0:
+            continue
+        buy_items.append(
+            {
+                "code": str(meta.get("code", code)),
+                "name": str(meta.get("name", code)),
+                "category": str(meta.get("category", "misc")),
+                "slot": meta.get("slot"),
+                "rarity": str(meta.get("rarity", "common")),
+                "buy_price": buy_price,
+                "sell_price": int(meta.get("sell_price", 0)),
+                "bonus_atk": int(meta.get("bonus_atk", 0)),
+                "bonus_matk": int(meta.get("bonus_matk", 0)),
+                "bonus_def": int(meta.get("bonus_def", 0)),
+                "heal_hp": int(meta.get("heal_hp", 0)),
+                "revive": bool(meta.get("revive", False)),
+                "is_shared_farm_product": bool(meta.get("is_shared_farm_product", False)),
+            }
+        )
+
+    buy_items.sort(
+        key=lambda item: (
+            SHOP_CATEGORY_ORDER.get(str(item["category"]), 99),
+            int(item["buy_price"]),
+            str(item["code"]),
+        )
+    )
+    return {
+        "buy_items": buy_items,
+        "items": raw_items,
+    }
+
 
 async def buy_item(
     db: AsyncSession,

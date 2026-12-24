@@ -13,6 +13,8 @@ const FarmAnimalScript := preload("res://scripts/world/FarmAnimal.gd")
 const VillageNPCScript := preload("res://scripts/world/VillageNPC.gd")
 const VillageAmbienceScript := preload("res://scripts/world/VillageAmbienceController.gd")
 const ActionCombatHUDScript := preload("res://scripts/ui/ActionCombatHUD.gd")
+const BarnModalScript := preload("res://scripts/ui/BarnModal.gd")
+const HousingUpgradeModalScript := preload("res://scripts/ui/HousingUpgradeModal.gd")
 const FARM_PLOT_SCENE: PackedScene = preload("res://scenes/world/FarmPlot.tscn")
 const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePlayer.tscn")
 const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
@@ -35,9 +37,13 @@ var _remote_player: Node2D = null
 var _status_modal: Control = null
 var _inventory_modal: Control = null
 var _shop_modal: Control = null
+var _barn_modal: Control = null
+var _housing_modal: Control = null
 var _dialogue_box: PanelContainer = null
 var _tetua_line_idx: int = 0
 var _farm_plots_by_coord: Dictionary = {}
+var _locked_farm_row_nodes: Array[Node] = []
+var _pasture_animal_nodes: Array[Node] = []
 var _rowboat_sprite: Sprite2D = null
 
 @onready var ground_layer: Node2D = $GroundLayer
@@ -73,6 +79,8 @@ func _ready() -> void:
 	GameState.partner_attacked.connect(_on_partner_attacked)
 	GameState.player_damaged_synced.connect(_on_partner_damage_or_revive)
 	GameState.player_revived_synced.connect(_on_partner_revived)
+	GameState.animals_changed.connect(_on_animals_changed)
+	GameState.housing_changed.connect(_on_housing_changed)
 
 	_apply_initial_hud()
 	_setup_mvp_hud()
@@ -82,6 +90,7 @@ func _ready() -> void:
 	_setup_village_ambience()
 	_setup_interactables()
 	_setup_portals()
+	_refresh_farm_sign_and_expansion()
 	DayNightController.attach_to_region(self, "outdoor", Color.WHITE)
 
 
@@ -110,13 +119,15 @@ func _is_any_modal_open() -> bool:
 		(_status_modal != null and _status_modal.visible)
 		or (_inventory_modal != null and _inventory_modal.visible)
 		or (_shop_modal != null and _shop_modal.visible)
+		or (_barn_modal != null and _barn_modal.visible)
+		or (_housing_modal != null and _housing_modal.visible)
 		or (_dialogue_box != null and _dialogue_box.visible)
 	)
 
 
 func _close_any_open_modal() -> bool:
 	var closed_any := false
-	for m in [_status_modal, _inventory_modal, _shop_modal, _dialogue_box]:
+	for m in [_status_modal, _inventory_modal, _shop_modal, _barn_modal, _housing_modal, _dialogue_box]:
 		if m != null and m.visible:
 			m.visible = false
 			closed_any = true
@@ -378,11 +389,11 @@ func _decorate_village_with_custom_sprites() -> void:
 
 
 func _build_village_fences() -> void:
-	# Pagar Kebun Bersama (x: 564..716, y: 82..184) dengan gerbang masuk lebar di selatan (x: 616..664)
+	# Pagar Kebun Bersama (x: 564..716, y: 82..190) dengan gerbang masuk lebar di selatan (x: 616..664)
 	for fx in [576, 600, 624, 648, 672, 696]:
 		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 82), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
 	for fx in [576, 600, 676, 700]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 184), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 190), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
 	for fy in [98, 122, 146, 170]:
 		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(564, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
 		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(714, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
@@ -397,37 +408,104 @@ func _build_village_fences() -> void:
 
 
 func _spawn_farm_animals() -> void:
-	# Hewan ternak hidup di padang rumput kandang + 1 ayam ceria jalan-jalan dekat alun-alun (seperti referensi!)
+	# Bersihkan hewan ternak lama sebelum menyinkronkan dengan daftar ternak dunia (Co-op/Offline)
+	for old_n in _pasture_animal_nodes:
+		if is_instance_valid(old_n):
+			old_n.queue_free()
+	_pasture_animal_nodes.clear()
+
 	var pasture_chickens := Rect2(104, 386, 124, 44)
 	var pasture_large := Rect2(54, 392, 186, 74)
 	var plaza_roam := Rect2(276, 260, 62, 46)
-	var animal_defs := [
-		{"species": "chicken", "pos": Vector2(142, 404), "rect": pasture_chickens, "prompt_y": -18.0},
-		{"species": "chicken", "pos": Vector2(308, 282), "rect": plaza_roam, "prompt_y": -18.0},
-		{"species": "cow", "pos": Vector2(82, 414), "rect": pasture_large, "prompt_y": -26.0},
-		{"species": "cow", "pos": Vector2(182, 444), "rect": pasture_large, "prompt_y": -26.0},
-		{"species": "sheep", "pos": Vector2(226, 430), "rect": pasture_large, "prompt_y": -23.0},
-		{"species": "sheep", "pos": Vector2(154, 456), "rect": pasture_large, "prompt_y": -23.0},
+
+	# 1 ayam desa ceria di dekat alun-alun (atmosfer desa hidup)
+	var plaza_ch := FarmAnimalScript.spawn_animal(ysort_entities, "chicken", Vector2(308, 282), plaza_roam, 99)
+	_pasture_animal_nodes.append(plaza_ch)
+	InteractableZoneScript.create_zone(
+		plaza_ch,
+		Vector2.ZERO,
+		19.0,
+		plaza_ch.get_pet_prompt(),
+		func():
+			var p_pos := player.global_position if player != null else plaza_ch.global_position
+			plaza_ch.pet_animal(p_pos),
+		Vector2(0, -18.0)
+	)
+
+	var owned_animals := GameState.get_animals_view()
+	var spawn_slots := [
+		Vector2(142, 404), Vector2(82, 414), Vector2(182, 444), Vector2(226, 430),
+		Vector2(154, 456), Vector2(114, 426), Vector2(204, 402), Vector2(76, 452),
+		Vector2(168, 414), Vector2(230, 458), Vector2(126, 460), Vector2(96, 396),
 	]
-	for i in range(animal_defs.size()):
-		var cfg: Dictionary = animal_defs[i]
-		var animal := FarmAnimalScript.spawn_animal(
-			ysort_entities,
-			str(cfg["species"]),
-			cfg["pos"],
-			cfg["rect"],
-			i + 1
-		)
+
+	if owned_animals.is_empty():
+		# Jika dunia online belum punya ternak, tampilkan 2 ternak contoh di padang agar tetap hangat
+		var demo_defs := [
+			{"species": "cow", "pos": Vector2(86, 420), "prompt_y": -26.0},
+			{"species": "sheep", "pos": Vector2(216, 436), "prompt_y": -23.0},
+		]
+		for i in range(demo_defs.size()):
+			var d: Dictionary = demo_defs[i]
+			var a := FarmAnimalScript.spawn_animal(ysort_entities, str(d["species"]), d["pos"], pasture_large, i + 1)
+			_pasture_animal_nodes.append(a)
+			InteractableZoneScript.create_zone(
+				a,
+				Vector2.ZERO,
+				19.0,
+				a.get_pet_prompt(),
+				func():
+					var p_pos := player.global_position if player != null else a.global_position
+					a.pet_animal(p_pos),
+				Vector2(0, float(d["prompt_y"]))
+			)
+		return
+
+	for i in range(owned_animals.size()):
+		var entry: Dictionary = owned_animals[i]
+		var sp := str(entry.get("species", "chicken"))
+		var slot_pos: Vector2 = spawn_slots[i % spawn_slots.size()]
+		var area_r := pasture_chickens if sp == "chicken" else pasture_large
+		var prompt_y := -18.0 if sp == "chicken" else (-26.0 if sp == "cow" else -23.0)
+
+		var animal := FarmAnimalScript.new()
+		animal.species = sp
+		animal.custom_name = str(entry.get("name", ""))
+		animal.animal_id = str(entry.get("id", ""))
+		animal.has_ready_product = bool(entry.get("can_collect", false))
+		animal.position = slot_pos
+		animal.wander_rect = area_r
+		animal._rng.seed = int(Time.get_ticks_usec()) + (i + 1) * 9973
+		ysort_entities.add_child(animal)
+		_pasture_animal_nodes.append(animal)
+
+		var animal_ref := animal
 		InteractableZoneScript.create_zone(
-			animal,
+			animal_ref,
 			Vector2.ZERO,
-			19.0,
-			animal.get_pet_prompt(),
+			20.0,
+			animal_ref.get_pet_prompt(),
 			func():
-				var p_pos := player.global_position if player != null else animal.global_position
-				animal.pet_animal(p_pos),
-			Vector2(0, float(cfg["prompt_y"]))
+				var p_pos := player.global_position if player != null else animal_ref.global_position
+				animal_ref.pet_animal(p_pos)
+				if animal_ref.has_ready_product:
+					_on_open_barn(),
+			Vector2(0, prompt_y),
+			func() -> String:
+				if animal_ref.has_ready_product:
+					return "Panen %s ★" % animal_ref.display_name
+				return animal_ref.get_pet_prompt()
 		)
+
+
+func _on_animals_changed() -> void:
+	if is_inside_tree():
+		_spawn_farm_animals()
+
+
+func _on_housing_changed() -> void:
+	if is_inside_tree():
+		_refresh_farm_sign_and_expansion()
 
 
 func _spawn_dynamic_villagers() -> void:
@@ -609,6 +687,19 @@ func _setup_interactables() -> void:
 		"Toko Pak Budi",
 		_on_open_shop,
 		Vector2(0, -34)
+	)
+	InteractableZoneScript.create_zone(
+		self,
+		Vector2(176, 366),
+		30.0,
+		"Kelola Kandang",
+		_on_open_barn,
+		Vector2(0, -34),
+		func() -> String:
+			var ready_n := GameState.get_total_ready_animal_products()
+			if ready_n > 0:
+				return "Kandang (%d siap!)" % ready_n
+			return "Kelola Kandang"
 	)
 	InteractableZoneScript.create_zone(
 		self,
@@ -843,8 +934,8 @@ func _on_check_mailbox() -> void:
 	var day_num := int(GameState.world_clock.get("day", 1))
 	var phase := str(GameState.world_clock.get("phase", "day"))
 	var weather := str(GameState.world_clock.get("weather", "clear"))
-	var p_gold := int(GameState.self_character.get("personal_gold", GameState.offline_gold))
-	var h_gold := int(GameState.active_world.get("household_gold", 0))
+	var p_gold := int(GameState.self_character.get("personal_gold", GameState.offline_personal_gold))
+	var h_gold := GameState.get_household_gold()
 	var partner_online := bool(GameState.partner_state.get("online", false))
 	var partner_name := str(GameState.partner_state.get("name", "Belum bergabung"))
 	var ready_plots := 0
@@ -853,11 +944,14 @@ func _on_check_mailbox() -> void:
 		if is_instance_valid(plot) and plot.has_method("get_prompt_text"):
 			if "Panen" in str(plot.call("get_prompt_text")):
 				ready_plots += 1
+	var animal_count := GameState.get_animals_view().size()
+	var ready_animals := GameState.get_total_ready_animal_products()
 	var summary := (
 		"Dunia: %s | Kode: %s\n"
 		+ "Waktu: Hari %d (%s, cuaca: %s)\n"
 		+ "Gold Pribadi: %dG | Kas Rumah: %dG\n"
-		+ "Kebun Siap Panen: %d/18 petak | Rekan: %s (%s)"
+		+ "Rumah Lv.%d (Kandang %d/%d, %d siap) | Kebun Lv.%d (%d siap)\n"
+		+ "Rekan: %s (%s)"
 	) % [
 		world_name,
 		invite_code,
@@ -866,6 +960,11 @@ func _on_check_mailbox() -> void:
 		weather,
 		p_gold,
 		h_gold,
+		GameState.get_house_level(),
+		animal_count,
+		GameState.get_barn_capacity(),
+		ready_animals,
+		GameState.get_farm_level(),
 		ready_plots,
 		partner_name,
 		"Online" if partner_online else "Offline",
@@ -891,6 +990,14 @@ func _setup_mvp_hud() -> void:
 	_shop_modal.visible = false
 	hud.add_child(_shop_modal)
 
+	_barn_modal = BarnModalScript.new()
+	_barn_modal.visible = false
+	hud.add_child(_barn_modal)
+
+	_housing_modal = HousingUpgradeModalScript.new()
+	_housing_modal.visible = false
+	hud.add_child(_housing_modal)
+
 	_dialogue_box = DIALOGUE_BOX_SCENE.instantiate()
 	_dialogue_box.visible = false
 	hud.add_child(_dialogue_box)
@@ -900,6 +1007,7 @@ func _setup_mvp_hud() -> void:
 
 	var touch: Control = TOUCH_CONTROLS_SCENE.instantiate()
 	hud.add_child(touch)
+	hud.move_child(touch, 0)
 	if touch.has_signal("direction_changed") and player != null:
 		touch.direction_changed.connect(func(d: Vector2): player.touch_direction = d)
 	if touch.has_signal("interact_pressed"):
@@ -922,6 +1030,7 @@ func _setup_mvp_hud() -> void:
 		{"text": "Status", "cb": _on_open_status},
 		{"text": "Tas", "cb": _on_open_inventory},
 		{"text": "Toko", "cb": _on_open_shop},
+		{"text": "Kandang", "cb": _on_open_barn},
 		{"text": "Rumah", "cb": _on_enter_house},
 		{"text": "Hutan", "cb": _on_enter_forest},
 	]
@@ -968,6 +1077,24 @@ func _on_open_shop() -> void:
 		_shop_modal.refresh_gold()
 
 
+func _on_open_barn() -> void:
+	var should_show := not _barn_modal.visible
+	_close_any_open_modal()
+	if should_show and _barn_modal.has_method("open_and_refresh"):
+		_barn_modal.open_and_refresh()
+	else:
+		_barn_modal.visible = false
+
+
+func _on_open_housing_upgrade() -> void:
+	var should_show := not _housing_modal.visible
+	_close_any_open_modal()
+	if should_show and _housing_modal.has_method("open_and_refresh"):
+		_housing_modal.open_and_refresh()
+	else:
+		_housing_modal.visible = false
+
+
 func _on_enter_house() -> void:
 	GameState.set_pending_spawn(Vector2(240.0, 194.0))
 	NetworkManager.send_ws_event("change_region", {"target_region": "shared_house", "spawn_x": 240.0, "spawn_y": 194.0})
@@ -1005,9 +1132,8 @@ func _apply_initial_hud() -> void:
 	title_label.text = "Greenvale Village | Kode: %s" % code
 	hint_label.text = "Menghubungkan ke server..."
 
-	if not GameState.self_character.is_empty():
-		var char_name := str(GameState.self_character.get("name", "Player"))
-		player.set_character_identity(char_name, Color("#3a8f5c"), Color("#3b2f2f"))
+	if player != null and player.has_method("apply_appearance_from_gamestate"):
+		player.apply_appearance_from_gamestate()
 
 
 func _on_player_moved_network_tick(pos: Vector2, facing: String, is_moving: bool) -> void:
@@ -1039,11 +1165,8 @@ func _on_world_joined(payload: Dictionary) -> void:
 			float(self_data.get("y", player.global_position.y))
 		)
 		player.global_position = _sanitize_village_spawn(raw_pos)
-		player.set_character_identity(
-			str(self_data.get("name", "Player")),
-			Color("#3a8f5c"),
-			Color("#3b2f2f")
-		)
+		if player.has_method("apply_appearance_from_gamestate"):
+			player.apply_appearance_from_gamestate()
 
 	var clock: Dictionary = payload.get("world_clock", {})
 	var day_num := int(clock.get("day", 1))
@@ -1206,33 +1329,77 @@ func _build_ground_tiles() -> void:
 
 
 func _build_farm_grid() -> void:
-	# 18 petak FarmPlot (6x3) di dalam area kebun berpagar rapi di timur laut (4b-A)
+	# 18 petak FarmPlot (6x3) awal + 6 petak ekspansi baris ke-4 yang terbuka di Kebun Lv.2+ (I-005)
 	_farm_plots_by_coord.clear()
-	var origin := Vector2(590, 112)
-	var tile_size := 20
+	var origin := Vector2(590, 104)
+	var step_x := 20
+	var step_y := 18
 
 	for gy in range(3):
 		for gx in range(6):
-			var plot: Area2D = FARM_PLOT_SCENE.instantiate()
-			plot.grid_x = gx
-			plot.grid_y = gy
-			var plot_pos := origin + Vector2(gx * tile_size, gy * tile_size)
-			plot.position = plot_pos
-			farm_layer.add_child(plot)
-			_farm_plots_by_coord["%d,%d" % [gx, gy]] = plot
+			_spawn_single_farm_plot(gx, gy, origin + Vector2(gx * step_x, gy * step_y))
 
-			InteractableZoneScript.create_zone(
-				self,
-				plot_pos,
-				13.0,
-				"Kebun",
-				func(): plot.interact(),
-				Vector2(0, -14),
-				func() -> String: return plot.get_prompt_text()
-			)
+	_refresh_farm_sign_and_expansion()
 
 	if not GameState.farm_plots_snapshot.is_empty():
 		_apply_farm_snapshot(GameState.farm_plots_snapshot)
+
+
+func _spawn_single_farm_plot(gx: int, gy: int, plot_pos: Vector2) -> void:
+	var key := "%d,%d" % [gx, gy]
+	if _farm_plots_by_coord.has(key):
+		return
+	var plot: Area2D = FARM_PLOT_SCENE.instantiate()
+	plot.grid_x = gx
+	plot.grid_y = gy
+	plot.position = plot_pos
+	farm_layer.add_child(plot)
+	_farm_plots_by_coord[key] = plot
+
+	InteractableZoneScript.create_zone(
+		self,
+		plot_pos,
+		12.0,
+		"Kebun",
+		func(): plot.interact(),
+		Vector2(0, -14),
+		func() -> String: return plot.get_prompt_text()
+	)
+
+
+func _refresh_farm_sign_and_expansion() -> void:
+	var f_lvl := GameState.get_farm_level()
+	var farm_sign := get_node_or_null("FarmSign") as Label
+	if farm_sign != null:
+		farm_sign.text = "Kebun Lv.%d (%d kap.)" % [f_lvl, GameState.get_farm_capacity()]
+
+	var house_sign := get_node_or_null("YSortEntities/SharedHouse/HouseSign") as Label
+	if house_sign != null:
+		house_sign.text = "Rumah Lv.%d" % GameState.get_house_level()
+
+	for locked_n in _locked_farm_row_nodes:
+		if is_instance_valid(locked_n):
+			locked_n.queue_free()
+	_locked_farm_row_nodes.clear()
+
+	var origin := Vector2(590, 104)
+	var step_x := 20
+	var step_y := 18
+	if f_lvl >= 2:
+		for gx in range(6):
+			_spawn_single_farm_plot(gx, 3, origin + Vector2(gx * step_x, 3 * step_y))
+		if not GameState.farm_plots_snapshot.is_empty():
+			_apply_farm_snapshot(GameState.farm_plots_snapshot)
+	else:
+		# Tampilkan penanda halus 6 petak ekspansi yang bisa dibuka di Kebun Lv.2
+		for gx in range(6):
+			var lock_rect := ColorRect.new()
+			lock_rect.position = origin + Vector2(gx * step_x - 7, 3 * step_y - 7)
+			lock_rect.size = Vector2(14, 14)
+			lock_rect.color = Color(0.28, 0.42, 0.22, 0.48)
+			lock_rect.z_index = -3
+			farm_layer.add_child(lock_rect)
+			_locked_farm_row_nodes.append(lock_rect)
 
 
 func _apply_farm_snapshot(plots: Array) -> void:

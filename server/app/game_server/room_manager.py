@@ -39,6 +39,8 @@ class PlayerSession:
     return_region: str | None = None
     return_x: float | None = None
     return_y: float | None = None
+    customization: dict[str, Any] = field(default_factory=dict)
+    equipped_weapon: str = "wooden_sword"
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
@@ -55,6 +57,8 @@ class PlayerSession:
             "stamina": round(self.stamina, 1),
             "is_downed": self.is_downed,
             "dungeon_floor": self.dungeon_floor,
+            "customization": dict(self.customization),
+            "equipped_weapon": self.equipped_weapon,
         }
 
 

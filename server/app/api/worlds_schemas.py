@@ -1,9 +1,14 @@
 """Schema Pydantic untuk endpoint Dunia Bersama dan Karakter (Tiket T-003)."""
 
+import re
 from datetime import datetime
 from typing import Any
 import uuid
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+ALLOWED_OUTFITS = {"tunic_green", "tunic_blue", "tunic_red", "robe_purple"}
+TOKEN_RE = re.compile(r"^[a-zA-Z0-9_-]{1,24}$")
 
 
 class CreateWorldRequest(BaseModel):
@@ -47,6 +52,30 @@ class CharacterCustomization(BaseModel):
     hair_style: str = Field(default="short_1", max_length=24)
     hair_color: str = Field(default="#3b2f2f", max_length=16)
     outfit: str = Field(default="tunic_green", max_length=24)
+
+    @field_validator("hair_color")
+    @classmethod
+    def validate_hair_color(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not HEX_COLOR_RE.match(cleaned):
+            raise ValueError("Format warna rambut harus hex #RRGGBB (contoh: #3b2f2f).")
+        return cleaned
+
+    @field_validator("outfit")
+    @classmethod
+    def validate_outfit(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in ALLOWED_OUTFITS:
+            raise ValueError("Pilihan pakaian tidak dikenal di katalog server.")
+        return cleaned
+
+    @field_validator("gender", "skin", "hair_style")
+    @classmethod
+    def validate_tokens(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not TOKEN_RE.match(cleaned):
+            raise ValueError("Format opsi kustomisasi tidak valid.")
+        return cleaned
 
 
 class CreateCharacterRequest(BaseModel):

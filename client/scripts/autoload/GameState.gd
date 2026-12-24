@@ -26,6 +26,12 @@ signal player_damaged_synced(payload: Dictionary)
 signal player_revived_synced(payload: Dictionary)
 signal boss_assist_invite_received(payload: Dictionary)
 signal boss_assist_teleported(payload: Dictionary)
+signal animals_changed
+signal housing_changed
+signal self_appearance_changed(customization: Dictionary)
+signal partner_appearance_changed(partner_data: Dictionary)
+signal economy_updated(payload: Dictionary)
+signal shared_storage_updated(payload: Dictionary)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -48,6 +54,45 @@ var current_region: String = "greenvale_village"
 var is_ws_connected: bool = false
 var pending_spawn_position: Vector2 = Vector2(-1.0, -1.0)
 var last_world_mobs_snapshot: Dictionary = {}
+
+# Peternakan & Housing/Farm Upgrades Co-op + Offline Progression (I-005)
+const MAX_UPGRADE_LEVEL: int = 5
+const ANIMAL_CATALOG: Dictionary = {
+	"chicken": {"name_id": "Ayam", "cost": 100, "product": "egg", "product_name": "Telur Segar", "interval_minutes": 30, "offline_sec": 25.0},
+	"sheep": {"name_id": "Domba", "cost": 200, "product": "wool", "product_name": "Wol Domba", "interval_minutes": 45, "offline_sec": 35.0},
+	"cow": {"name_id": "Sapi", "cost": 250, "product": "milk", "product_name": "Susu Sapi", "interval_minutes": 60, "offline_sec": 45.0},
+}
+const HOUSE_LEVELS: Dictionary = {
+	1: {"title": "Pondok Awal", "barn_capacity": 4, "facility_code": "shared_storage", "facility_name": "Gudang Bersama & Dapur Dasar", "facility_desc": "Simpan barang bersama & memasak resep dasar."},
+	2: {"title": "Rumah Hangat", "barn_capacity": 6, "facility_code": "cozy_bed", "facility_name": "Ranjang Istirahat", "facility_desc": "Pulihkan HP/MP/STA 100% di rumah + Kandang 6 ternak."},
+	3: {"title": "Rumah Pengrajin", "barn_capacity": 8, "facility_code": "alchemy_bench", "facility_name": "Meja Alkimia", "facility_desc": "Racik ramuan gratis di rumah + Kandang 8 ternak."},
+	4: {"title": "Villa Greenvale", "barn_capacity": 10, "facility_code": "warm_hearth", "facility_name": "Perapian Hangat", "facility_desc": "Buff +6 ATK / +4 DEF dari perapian + Kandang 10 ternak."},
+	5: {"title": "Sanctuary Bersama", "barn_capacity": 12, "facility_code": "prosperity_shrine", "facility_name": "Altar Kemakmuran", "facility_desc": "Buff +10 ATK / +6 DEF + Kandang maksimal 12 ternak!"},
+}
+const FARM_LEVELS: Dictionary = {
+	1: {"title": "Kebun Pemula", "plot_capacity": 18, "grid_rows": 3, "speed_mult": 1.0, "bonus_yield": 0, "perk_desc": "18 petak kebun aktif (6x3)."},
+	2: {"title": "Kebun Luas", "plot_capacity": 24, "grid_rows": 4, "speed_mult": 1.15, "bonus_yield": 0, "perk_desc": "Buka 6 petak ekspansi (24 petak) + tumbuh 15% lebih cepat."},
+	3: {"title": "Kebun Subur", "plot_capacity": 30, "grid_rows": 4, "speed_mult": 1.25, "bonus_yield": 1, "perk_desc": "Bonus +1 hasil panen per petak + tumbuh 25% lebih cepat."},
+	4: {"title": "Kebun Makmur", "plot_capacity": 36, "grid_rows": 4, "speed_mult": 1.35, "bonus_yield": 2, "perk_desc": "Bonus +2 hasil panen per petak + tumbuh 35% lebih cepat."},
+	5: {"title": "Kebun Agung", "plot_capacity": 42, "grid_rows": 4, "speed_mult": 1.50, "bonus_yield": 3, "perk_desc": "Bonus +3 hasil panen per petak + tumbuh 50% lebih cepat!"},
+}
+
+var world_animals: Array = []
+var housing_status: Dictionary = {}
+var offline_household_gold: int = 350
+var offline_house_level: int = 1
+var offline_farm_level: int = 1
+var offline_animals: Array = []
+var offline_ranch_bag: Dictionary = {}  # item_code -> qty (offline mode)
+var _offline_animal_seq: int = 1
+var _offline_craft_seeded: bool = false
+
+# Katalog dinamis dari server (I-007B & I-007C) + cache sinkron co-op
+var master_items_catalog: Dictionary = {}
+var shop_catalog_cache: Array = []
+var recipes_catalog_cache: Dictionary = {}
+var personal_inventory_snapshot: Array = []
+var shared_storage_snapshot: Array = []
 
 # Real-Time Action RPG Combat state (AC-001, AC-002, AC-003, AC-008)
 const MAGIC_MIN_INT: int = 10
@@ -130,6 +175,20 @@ func clear_session() -> void:
 	current_dungeon_floor = 1
 	is_ws_connected = false
 	pending_spawn_position = Vector2(-1.0, -1.0)
+	world_animals = []
+	housing_status = {}
+	offline_household_gold = 350
+	offline_house_level = 1
+	offline_farm_level = 1
+	offline_animals = []
+	offline_ranch_bag = {}
+	_offline_animal_seq = 1
+	_offline_craft_seeded = false
+	master_items_catalog = {}
+	shop_catalog_cache = []
+	recipes_catalog_cache = {}
+	personal_inventory_snapshot = []
+	shared_storage_snapshot = []
 	reset_action_combat_state()
 
 
@@ -213,6 +272,12 @@ func apply_world_joined(payload: Dictionary) -> void:
 	var plots_data: Variant = payload.get("farm_plots", null)
 	if typeof(plots_data) == TYPE_ARRAY:
 		farm_plots_snapshot = plots_data.duplicate(true)
+	var animals_data: Variant = payload.get("animals", null)
+	if typeof(animals_data) == TYPE_DICTIONARY:
+		apply_animals_updated(animals_data)
+	var housing_data: Variant = payload.get("housing", null)
+	if typeof(housing_data) == TYPE_DICTIONARY and not housing_data.is_empty():
+		apply_housing_updated(housing_data)
 	var prog_data: Variant = payload.get("dungeon_progress", null)
 	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
 		dungeon_progress.merge(prog_data, true)
@@ -222,6 +287,9 @@ func apply_world_joined(payload: Dictionary) -> void:
 		var fl := int(self_data.get("dungeon_floor", current_dungeon_floor)) if reg == "ancient_depths" else 0
 		last_world_mobs_snapshot = {"region": reg, "floor": fl, "mobs": mobs_data.duplicate(true)}
 	sync_action_stats_from_character()
+	self_appearance_changed.emit(get_self_customization())
+	if bool(partner_state.get("online", false)):
+		partner_appearance_changed.emit(partner_state)
 	world_joined.emit(payload)
 
 
@@ -379,6 +447,14 @@ func ensure_self_character_defaults() -> void:
 		self_character["personal_gold"] = offline_personal_gold
 	if not self_character.has("equipped_weapon") or self_character["equipped_weapon"] == null or str(self_character["equipped_weapon"]).is_empty():
 		self_character["equipped_weapon"] = "wooden_sword"
+	if not self_character.has("customization") or typeof(self_character.get("customization")) != TYPE_DICTIONARY or (self_character["customization"] as Dictionary).is_empty():
+		self_character["customization"] = {
+			"gender": "neutral",
+			"skin": "warm_1",
+			"hair_style": "short_1",
+			"hair_color": "#3b2f2f",
+			"outfit": "tunic_green",
+		}
 	if not self_character.has("derived") or typeof(self_character.get("derived")) != TYPE_DICTIONARY or (self_character["derived"] as Dictionary).is_empty():
 		recompute_local_derived_stats()
 
@@ -930,4 +1006,449 @@ func apply_boss_assist_teleported(payload: Dictionary) -> void:
 			"mobs": payload["mobs"],
 		}
 	boss_assist_teleported.emit(payload)
+
+
+# ==============================================================================
+# PETERNAKAN & HOUSING UPGRADES CO-OP + OFFLINE PROGRESSION (I-005)
+# ==============================================================================
+
+func is_online_world() -> bool:
+	return not str(active_world.get("world_id", "")).is_empty()
+
+
+func get_household_gold() -> int:
+	if is_online_world():
+		return int(active_world.get("household_gold", housing_status.get("household_gold", 0)))
+	return offline_household_gold
+
+
+func set_household_gold(val: int) -> void:
+	var clamped := maxi(0, val)
+	if is_online_world():
+		active_world["household_gold"] = clamped
+		if not housing_status.is_empty():
+			housing_status["household_gold"] = clamped
+	else:
+		offline_household_gold = clamped
+	housing_changed.emit()
+
+
+func get_house_level() -> int:
+	if is_online_world():
+		return clampi(int(housing_status.get("house_level", active_world.get("house_level", 1))), 1, MAX_UPGRADE_LEVEL)
+	return clampi(offline_house_level, 1, MAX_UPGRADE_LEVEL)
+
+
+func get_farm_level() -> int:
+	if is_online_world():
+		return clampi(int(housing_status.get("farm_level", active_world.get("farm_level", 1))), 1, MAX_UPGRADE_LEVEL)
+	return clampi(offline_farm_level, 1, MAX_UPGRADE_LEVEL)
+
+
+func get_barn_capacity() -> int:
+	var h_lvl := get_house_level()
+	return int(HOUSE_LEVELS.get(h_lvl, HOUSE_LEVELS[1])["barn_capacity"])
+
+
+func get_farm_capacity() -> int:
+	var f_lvl := get_farm_level()
+	return int(FARM_LEVELS.get(f_lvl, FARM_LEVELS[1])["plot_capacity"])
+
+
+func get_farm_grid_rows() -> int:
+	var f_lvl := get_farm_level()
+	return int(FARM_LEVELS.get(f_lvl, FARM_LEVELS[1])["grid_rows"])
+
+
+func get_farm_growth_speed_mult() -> float:
+	var f_lvl := get_farm_level()
+	return float(FARM_LEVELS.get(f_lvl, FARM_LEVELS[1])["speed_mult"])
+
+
+func get_unlocked_facilities() -> Array:
+	var h_lvl := get_house_level()
+	var list: Array = []
+	for k in range(1, h_lvl + 1):
+		var entry: Dictionary = HOUSE_LEVELS[k]
+		list.append({
+			"level": k,
+			"code": entry["facility_code"],
+			"name": entry["facility_name"],
+			"description": entry["facility_desc"],
+		})
+	return list
+
+
+func has_house_facility(facility_code: String) -> bool:
+	for f in get_unlocked_facilities():
+		if str(f.get("code", "")) == facility_code:
+			return true
+	return false
+
+
+func apply_animals_updated(payload: Dictionary) -> void:
+	var list: Variant = payload.get("animals", null)
+	if typeof(list) == TYPE_ARRAY:
+		world_animals = list.duplicate(true)
+	if payload.has("household_gold"):
+		active_world["household_gold"] = int(payload["household_gold"])
+	if payload.has("house_level"):
+		active_world["house_level"] = int(payload["house_level"])
+	animals_changed.emit()
+
+
+func apply_housing_updated(payload: Dictionary) -> void:
+	housing_status = payload.duplicate(true)
+	if payload.has("household_gold"):
+		active_world["household_gold"] = int(payload["household_gold"])
+	if payload.has("house_level"):
+		active_world["house_level"] = int(payload["house_level"])
+	if payload.has("farm_level"):
+		active_world["farm_level"] = int(payload["farm_level"])
+	housing_changed.emit()
+
+
+func ensure_offline_ranch_defaults() -> void:
+	if is_online_world() or not offline_animals.is_empty():
+		return
+	var now_unix := Time.get_unix_time_from_system()
+	# Beri 1 ayam starter di Mode Offline agar pemain langsung bisa mencoba memberi makan & mengambil telur
+	offline_animals.append({
+		"id": "offline_animal_%d" % _offline_animal_seq,
+		"species": "chicken",
+		"name": "Koko",
+		"happiness": 75,
+		"last_fed_unix": now_unix - 120.0,
+		"next_product_unix": now_unix + 12.0,
+	})
+	_offline_animal_seq += 1
+
+
+func get_animals_view() -> Array:
+	if is_online_world():
+		var now_unix := Time.get_unix_time_from_system()
+		var out: Array = []
+		for a in world_animals:
+			if typeof(a) != TYPE_DICTIONARY:
+				continue
+			var item: Dictionary = a.duplicate(true)
+			var next_iso := str(item.get("next_product_at", ""))
+			if not next_iso.is_empty():
+				var target_unix := _parse_iso_to_unix(next_iso)
+				if target_unix > 0.0:
+					var rem := maxf(0.0, target_unix - now_unix)
+					item["seconds_until_ready"] = int(ceil(rem))
+					if rem <= 0.0 and not bool(item.get("can_collect", false)):
+						item["can_collect"] = true
+						item["ready_quantity"] = maxi(1, int(item.get("ready_quantity", 1)))
+			out.append(item)
+		return out
+
+	ensure_offline_ranch_defaults()
+	var now_u := Time.get_unix_time_from_system()
+	var result: Array = []
+	for raw in offline_animals:
+		var sp := str(raw.get("species", "chicken"))
+		var cfg: Dictionary = ANIMAL_CATALOG.get(sp, ANIMAL_CATALOG["chicken"])
+		var interval_sec := float(cfg["offline_sec"])
+		var next_u := float(raw.get("next_product_unix", now_u))
+		var last_fed_u := float(raw.get("last_fed_unix", 0.0))
+		var happy := clampi(int(raw.get("happiness", 75)), 0, 100)
+		var is_fed := last_fed_u > 0.0 and (now_u - last_fed_u) < 180.0
+		var can_feed := last_fed_u <= 0.0 or (now_u - last_fed_u) >= 8.0
+		var can_collect := now_u >= next_u
+		var rem_sec := 0 if can_collect else int(ceil(next_u - now_u))
+		var ready_qty := 0
+		if can_collect:
+			var cycles := 1 + int(floor(maxf(0.0, now_u - next_u) / maxf(5.0, interval_sec)))
+			ready_qty = mini(3, cycles)
+			if is_fed and happy >= 85:
+				ready_qty = mini(4, ready_qty + 1)
+		var cond_lbl := "Bahagia & Kenyang" if (is_fed and happy >= 85) else ("Kenyang" if is_fed else "Lapar (Beri Makan)")
+		result.append({
+			"id": str(raw["id"]),
+			"species": sp,
+			"species_label": str(cfg["name_id"]),
+			"name": str(raw.get("name", cfg["name_id"])),
+			"product_code": str(cfg["product"]),
+			"product_name": str(cfg["product_name"]),
+			"interval_minutes": int(cfg["interval_minutes"]),
+			"happiness": happy,
+			"is_fed": is_fed,
+			"condition_label": cond_lbl,
+			"can_feed": can_feed,
+			"seconds_until_ready": rem_sec,
+			"can_collect": can_collect,
+			"ready_quantity": ready_qty,
+		})
+	return result
+
+
+func get_total_ready_animal_products() -> int:
+	var total := 0
+	for a in get_animals_view():
+		if bool(a.get("can_collect", false)):
+			total += maxi(1, int(a.get("ready_quantity", 1)))
+	return total
+
+
+func offline_buy_animal(species: String, custom_name: String = "") -> Dictionary:
+	ensure_offline_ranch_defaults()
+	if not ANIMAL_CATALOG.has(species):
+		return {"ok": false, "message": "Jenis hewan tidak dikenali."}
+	var cap := get_barn_capacity()
+	if offline_animals.size() >= cap:
+		return {"ok": false, "message": "Kandang penuh (%d/%d). Upgrade Rumah Bersama untuk menambah kapasitas!" % [offline_animals.size(), cap]}
+	var cfg: Dictionary = ANIMAL_CATALOG[species]
+	var cost := int(cfg["cost"])
+	if offline_household_gold < cost:
+		return {"ok": false, "message": "Kas Rumah kurang! Butuh %dG (tersedia %dG)." % [cost, offline_household_gold]}
+	offline_household_gold -= cost
+	var clean_name := custom_name.strip_edges().substr(0, 32)
+	if clean_name.is_empty():
+		clean_name = "%s #%d" % [str(cfg["name_id"]), _offline_animal_seq]
+	var now_u := Time.get_unix_time_from_system()
+	offline_animals.append({
+		"id": "offline_animal_%d" % _offline_animal_seq,
+		"species": species,
+		"name": clean_name,
+		"happiness": 75,
+		"last_fed_unix": now_u,
+		"next_product_unix": now_u + float(cfg["offline_sec"]),
+	})
+	_offline_animal_seq += 1
+	animals_changed.emit()
+	housing_changed.emit()
+	return {"ok": true, "message": "%s (%s) bergabung ke kandang!" % [clean_name, str(cfg["name_id"])]}
+
+
+func offline_feed_animal(animal_id: String) -> Dictionary:
+	ensure_offline_ranch_defaults()
+	var now_u := Time.get_unix_time_from_system()
+	for i in range(offline_animals.size()):
+		var raw: Dictionary = offline_animals[i]
+		if str(raw.get("id", "")) == animal_id:
+			var last_fed := float(raw.get("last_fed_unix", 0.0))
+			if last_fed > 0.0 and (now_u - last_fed) < 8.0:
+				return {"ok": false, "message": "%s baru saja makan. Tunggu sebentar ya!" % str(raw.get("name", "Ternak"))}
+			var used_feed := int(offline_ranch_bag.get("animal_feed", 0)) > 0
+			if used_feed:
+				offline_ranch_bag["animal_feed"] = maxi(0, int(offline_ranch_bag["animal_feed"]) - 1)
+			raw["happiness"] = mini(100, int(raw.get("happiness", 75)) + (25 if used_feed else 15))
+			raw["last_fed_unix"] = now_u
+			var next_u := float(raw.get("next_product_unix", now_u))
+			if next_u > now_u:
+				var ratio := 0.30 if used_feed else 0.15
+				raw["next_product_unix"] = next_u - ((next_u - now_u) * ratio)
+			offline_animals[i] = raw
+			animals_changed.emit()
+			return {"ok": true, "message": "%s diberi makan (%s)! Kebahagiaan %d%%." % [str(raw["name"]), "Pakan Premium" if used_feed else "Jerami", int(raw["happiness"])]}
+	return {"ok": false, "message": "Ternak tidak ditemukan."}
+
+
+func offline_collect_animal(animal_id: String) -> Dictionary:
+	ensure_offline_ranch_defaults()
+	var now_u := Time.get_unix_time_from_system()
+	for i in range(offline_animals.size()):
+		var raw: Dictionary = offline_animals[i]
+		if str(raw.get("id", "")) == animal_id:
+			var sp := str(raw.get("species", "chicken"))
+			var cfg: Dictionary = ANIMAL_CATALOG.get(sp, ANIMAL_CATALOG["chicken"])
+			var next_u := float(raw.get("next_product_unix", now_u))
+			if now_u < next_u:
+				return {"ok": false, "message": "Hasil %s belum siap diambil." % str(raw.get("name", "ternak"))}
+			var interval_sec := float(cfg["offline_sec"])
+			var cycles := 1 + int(floor(maxf(0.0, now_u - next_u) / maxf(5.0, interval_sec)))
+			var qty := mini(3, cycles)
+			var happy := int(raw.get("happiness", 75))
+			var is_fed := (now_u - float(raw.get("last_fed_unix", 0.0))) < 180.0
+			if is_fed and happy >= 85:
+				qty = mini(4, qty + 1)
+			raw["next_product_unix"] = now_u + interval_sec
+			offline_animals[i] = raw
+			var prod_code := str(cfg["product"])
+			offline_ranch_bag[prod_code] = int(offline_ranch_bag.get(prod_code, 0)) + qty
+			animals_changed.emit()
+			return {"ok": true, "product_code": prod_code, "product_name": str(cfg["product_name"]), "quantity": qty, "message": "Mengumpulkan %s x%d!" % [str(cfg["product_name"]), qty]}
+	return {"ok": false, "message": "Ternak tidak ditemukan."}
+
+
+func offline_upgrade_housing(target: String) -> Dictionary:
+	if target != "house" and target != "farm":
+		return {"ok": false, "message": "Target upgrade tidak valid."}
+	var cur_lvl := offline_house_level if target == "house" else offline_farm_level
+	if cur_lvl >= MAX_UPGRADE_LEVEL:
+		return {"ok": false, "message": "Level sudah maksimal (Lv.%d)!" % MAX_UPGRADE_LEVEL}
+	var cost := 200 * cur_lvl
+	if offline_household_gold < cost:
+		return {"ok": false, "message": "Kas Rumah tidak cukup! Butuh %dG (tersedia %dG)." % [cost, offline_household_gold]}
+	offline_household_gold -= cost
+	var summary := ""
+	if target == "house":
+		offline_house_level += 1
+		var info: Dictionary = HOUSE_LEVELS[offline_house_level]
+		summary = "Rumah Lv.%d (%s) — %s!" % [offline_house_level, info["title"], info["facility_name"]]
+	else:
+		offline_farm_level += 1
+		var finfo: Dictionary = FARM_LEVELS[offline_farm_level]
+		summary = "Kebun Lv.%d (%s) — %s" % [offline_farm_level, finfo["title"], finfo["perk_desc"]]
+	housing_changed.emit()
+	return {"ok": true, "message": summary, "new_level": cur_lvl + 1}
+
+
+func offline_donate_to_household(amount: int) -> Dictionary:
+	ensure_self_character_defaults()
+	var amt := maxi(1, amount)
+	var cur_p := int(self_character.get("personal_gold", offline_personal_gold))
+	if cur_p < amt:
+		return {"ok": false, "message": "Gold Pribadi tidak cukup (%dG)." % cur_p}
+	cur_p -= amt
+	self_character["personal_gold"] = cur_p
+	offline_personal_gold = cur_p
+	offline_household_gold += amt
+	housing_changed.emit()
+	action_stats_changed.emit()
+	return {"ok": true, "message": "Berhasil menyumbang %dG ke Kas Rumah!" % amt}
+
+
+func apply_village_hearth_buff(atk_bonus: int, def_bonus: int, duration_sec: float = 60.0) -> void:
+	action_atk_buff = maxi(action_atk_buff, atk_bonus)
+	action_def_buff = maxi(action_def_buff, def_bonus)
+	action_buff_timer = maxf(action_buff_timer, duration_sec)
+	action_stats_changed.emit()
+
+
+func _parse_iso_to_unix(iso_utc: String) -> float:
+	var cleaned := iso_utc.strip_edges()
+	if cleaned.is_empty():
+		return 0.0
+	if cleaned.ends_with("Z"):
+		cleaned = cleaned.substr(0, cleaned.length() - 1)
+	var plus_idx := cleaned.find("+")
+	if plus_idx > 10:
+		cleaned = cleaned.substr(0, plus_idx)
+	var dot_idx := cleaned.find(".")
+	if dot_idx > 10:
+		cleaned = cleaned.substr(0, dot_idx)
+	return float(Time.get_unix_time_from_datetime_string(cleaned))
+
+
+# ==============================================================================
+# APPEARANCE SYNC, DYNAMIC CATALOGS & CO-OP INVENTORY/ECONOMY SYNC (I-007A/B/C)
+# ==============================================================================
+
+func get_self_customization() -> Dictionary:
+	ensure_self_character_defaults()
+	var custom: Variant = self_character.get("customization", {})
+	if typeof(custom) == TYPE_DICTIONARY:
+		return (custom as Dictionary).duplicate(true)
+	return {
+		"gender": "neutral",
+		"skin": "warm_1",
+		"hair_style": "short_1",
+		"hair_color": "#3b2f2f",
+		"outfit": "tunic_green",
+	}
+
+
+func set_self_customization(custom: Dictionary) -> void:
+	ensure_self_character_defaults()
+	var merged := get_self_customization()
+	merged.merge(custom, true)
+	self_character["customization"] = merged
+	self_appearance_changed.emit(merged.duplicate(true))
+
+
+func apply_partner_appearance_updated(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	if not cid.is_empty() and cid == get_self_character_id():
+		return
+	partner_state["online"] = true
+	if payload.has("name"):
+		partner_state["name"] = str(payload["name"])
+	if payload.has("customization") and typeof(payload["customization"]) == TYPE_DICTIONARY:
+		partner_state["customization"] = (payload["customization"] as Dictionary).duplicate(true)
+	if payload.has("equipped_weapon") and payload["equipped_weapon"] != null:
+		partner_state["equipped_weapon"] = str(payload["equipped_weapon"])
+	partner_appearance_changed.emit(partner_state.duplicate(true))
+
+
+func apply_economy_updated(payload: Dictionary) -> void:
+	if payload.has("household_gold"):
+		var hg := maxi(0, int(payload["household_gold"]))
+		if is_online_world():
+			active_world["household_gold"] = hg
+			if not housing_status.is_empty():
+				housing_status["household_gold"] = hg
+		else:
+			offline_household_gold = hg
+		housing_changed.emit()
+	economy_updated.emit(payload)
+
+
+func apply_shared_storage_updated(payload: Dictionary) -> void:
+	var shared: Variant = payload.get("shared_storage", null)
+	if typeof(shared) == TYPE_ARRAY:
+		shared_storage_snapshot = (shared as Array).duplicate(true)
+	shared_storage_updated.emit(payload)
+
+
+func extract_items_catalog(raw_data: Variant) -> Dictionary:
+	if typeof(raw_data) != TYPE_DICTIONARY:
+		return {}
+	var data := raw_data as Dictionary
+	var items_node: Variant = data.get("items", data)
+	if typeof(items_node) == TYPE_DICTIONARY:
+		var items_dict := items_node as Dictionary
+		if items_dict.has("items") and typeof(items_dict["items"]) == TYPE_DICTIONARY:
+			return (items_dict["items"] as Dictionary).duplicate(true)
+		return items_dict.duplicate(true)
+	return {}
+
+
+func ensure_offline_craft_starter_materials() -> void:
+	if is_online_world() or _offline_craft_seeded:
+		return
+	_offline_craft_seeded = true
+	var starter := {
+		"turnip": 2,
+		"wild_herb_leaf": 2,
+		"silver_fish": 1,
+		"iron_ore": 3,
+		"oak_wood": 2,
+	}
+	for k in starter.keys():
+		if int(offline_ranch_bag.get(k, 0)) < int(starter[k]):
+			offline_ranch_bag[k] = int(starter[k])
+
+
+func offline_craft_recipe(recipe: Dictionary) -> Dictionary:
+	ensure_offline_craft_starter_materials()
+	var ingredients: Variant = recipe.get("ingredients", [])
+	if typeof(ingredients) != TYPE_ARRAY or (ingredients as Array).is_empty():
+		return {"ok": false, "message": "Resep tidak valid."}
+	for ing in ingredients:
+		var ic := str(ing.get("item_code", ""))
+		var needed := int(ing.get("quantity", 1))
+		var have := int(offline_ranch_bag.get(ic, 0))
+		if have < needed:
+			var iname := str(ing.get("item_name", ic))
+			return {"ok": false, "message": "Bahan '%s' kurang (%d/%d)." % [iname, have, needed]}
+	for ing in ingredients:
+		var ic := str(ing.get("item_code", ""))
+		var needed := int(ing.get("quantity", 1))
+		offline_ranch_bag[ic] = maxi(0, int(offline_ranch_bag.get(ic, 0)) - needed)
+	var out_code := str(recipe.get("output_item_code", recipe.get("code", "")))
+	var out_qty := maxi(1, int(recipe.get("output_quantity", 1)))
+	offline_ranch_bag[out_code] = int(offline_ranch_bag.get(out_code, 0)) + out_qty
+	if out_code == "turnip_soup" and quick_slots.size() > 1:
+		quick_slots[1]["qty"] = mini(9, int(quick_slots[1].get("qty", 0)) + out_qty)
+		quick_slots_changed.emit()
+	return {
+		"ok": true,
+		"output_item_code": out_code,
+		"output_quantity": out_qty,
+		"message": "Berhasil membuat %s x%d (Mode Offline)!" % [str(recipe.get("name", out_code)), out_qty],
+	}
+
 

@@ -58,12 +58,41 @@ func _ready() -> void:
 		sprite.hframes = 6
 		sprite.vframes = 10
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.modulate = Color(0.85, 0.95, 1.0, 1.0)
+		sprite.modulate = Color.WHITE
 	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.72)
 	_weapon_pivot = rig["pivot"] as Node2D
 	_weapon_sprite = rig["sprite"] as Sprite2D
+	GameState.partner_appearance_changed.connect(_on_partner_appearance_changed)
+	_apply_tinted_appearance()
 	_refresh_sprite()
 	_update_weapon_animation(0.0)
+
+
+func apply_customization(custom: Dictionary) -> void:
+	hair_color = CharacterAppearanceHelper.resolve_hair_color(custom)
+	outfit_color = CharacterAppearanceHelper.resolve_outfit_color(custom)
+	if is_node_ready():
+		_apply_tinted_appearance()
+		_refresh_sprite()
+
+
+func _apply_tinted_appearance() -> void:
+	if sprite == null:
+		return
+	sprite.texture = CharacterAppearanceHelper.get_tinted_player_sheet(outfit_color, hair_color)
+	sprite.hframes = 6
+	sprite.vframes = 10
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func _on_partner_appearance_changed(partner_data: Dictionary) -> void:
+	if partner_data.has("name") and name_label != null:
+		name_label.text = str(partner_data["name"])
+	var custom: Variant = partner_data.get("customization", null)
+	if typeof(custom) == TYPE_DICTIONARY and not (custom as Dictionary).is_empty():
+		apply_customization(custom as Dictionary)
+	if partner_data.has("equipped_weapon") and partner_data["equipped_weapon"] != null:
+		set_weapon_code(str(partner_data["equipped_weapon"]))
 
 
 func apply_initial_state(data: Dictionary) -> void:
@@ -75,6 +104,11 @@ func apply_initial_state(data: Dictionary) -> void:
 	target_position = pos
 	facing = str(data.get("facing", "down"))
 	is_moving = bool(data.get("is_moving", false))
+	var custom: Variant = data.get("customization", GameState.partner_state.get("customization", {}))
+	if typeof(custom) == TYPE_DICTIONARY and not (custom as Dictionary).is_empty():
+		apply_customization(custom as Dictionary)
+	else:
+		_apply_tinted_appearance()
 	if data.has("equipped_weapon") and data["equipped_weapon"] != null:
 		set_weapon_code(str(data["equipped_weapon"]))
 	set_downed_state(bool(data.get("is_downed", false)))
@@ -86,6 +120,9 @@ func apply_network_update(data: Dictionary) -> void:
 	target_position = Vector2(float(data.get("x", target_position.x)), float(data.get("y", target_position.y)))
 	var new_facing := str(data.get("facing", facing))
 	is_moving = bool(data.get("is_moving", false))
+	var custom: Variant = data.get("customization", null)
+	if typeof(custom) == TYPE_DICTIONARY and not (custom as Dictionary).is_empty():
+		apply_customization(custom as Dictionary)
 	if data.has("is_downed"):
 		set_downed_state(bool(data.get("is_downed", false)))
 	if new_facing != facing:

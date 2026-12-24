@@ -327,9 +327,10 @@ func _on_save_custom_pressed() -> void:
 	}
 
 	if not _is_online_mode():
-		GameState.ensure_self_character_defaults()
-		GameState.self_character["customization"] = payload
+		GameState.set_self_customization(payload)
 		status_label.text = "Tampilan karakter tersimpan (Mode Lokal)!"
+		if AudioManager.has_method("play_named_sfx"):
+			AudioManager.play_named_sfx("ui_click")
 		refresh_from_state()
 		character_updated.emit(GameState.self_character)
 		return
@@ -344,7 +345,14 @@ func _on_save_custom_pressed() -> void:
 		return
 
 	GameState.self_character.merge(res["data"], true)
-	status_label.text = "Tampilan karakter tersimpan!"
+	var saved_custom: Variant = res["data"].get("customization", payload)
+	if typeof(saved_custom) == TYPE_DICTIONARY:
+		GameState.set_self_customization(saved_custom as Dictionary)
+	else:
+		GameState.set_self_customization(payload)
+	status_label.text = "Tampilan karakter tersimpan & tersinkron ke rekan!"
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("ui_click")
 	refresh_from_state()
 	character_updated.emit(GameState.self_character)
 
