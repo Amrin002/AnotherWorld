@@ -20,6 +20,8 @@ signal player_downed_changed(is_downed: bool)
 signal action_combat_message(text: String, color: Color)
 signal world_mobs_synced(payload: Dictionary)
 signal partner_attacked(payload: Dictionary)
+signal partner_skill_used(payload: Dictionary)
+signal player_healed_synced(payload: Dictionary)
 signal mob_damaged_synced(payload: Dictionary)
 signal mob_killed_synced(payload: Dictionary)
 signal player_damaged_synced(payload: Dictionary)
@@ -932,7 +934,29 @@ func grant_action_reward(exp_gain: int, gold_gain: int, refill_potion: bool = fa
 
 
 func get_self_character_id() -> String:
-	return str(self_character.get("character_id", self_character.get("id", "")))
+	var cid := str(self_character.get("character_id", "")).strip_edges()
+	if cid.is_empty():
+		cid = str(self_character.get("id", "")).strip_edges()
+	return cid
+
+
+func _find_self_reward_entry(rewards: Dictionary) -> Dictionary:
+	if rewards.is_empty():
+		return {}
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty():
+		if rewards.has(self_cid) and typeof(rewards[self_cid]) == TYPE_DICTIONARY:
+			return rewards[self_cid] as Dictionary
+		var lower_self := self_cid.to_lower()
+		for k in rewards.keys():
+			if str(k).strip_edges().to_lower() == lower_self and typeof(rewards[k]) == TYPE_DICTIONARY:
+				return rewards[k] as Dictionary
+	# Fallback aman saat bermain sendiri (1 kontributor) dan ID lokal belum terisi
+	if rewards.size() == 1 and not bool(partner_state.get("online", false)):
+		var only_key: Variant = rewards.keys()[0]
+		if typeof(rewards[only_key]) == TYPE_DICTIONARY:
+			return rewards[only_key] as Dictionary
+	return {}
 
 
 func apply_world_mobs_sync(payload: Dictionary) -> void:
@@ -944,6 +968,47 @@ func apply_partner_attacked(payload: Dictionary) -> void:
 	partner_attacked.emit(payload)
 
 
+func apply_partner_skill_used(payload: Dictionary) -> void:
+	partner_skill_used.emit(payload)
+
+
+func apply_player_vitals_synced(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and cid.to_lower() != self_cid.to_lower():
+		return
+	if payload.has("max_hp"):
+		action_max_hp = maxi(80, int(payload["max_hp"]))
+	if payload.has("hp_after"):
+		action_hp = clampi(int(payload["hp_after"]), 0, action_max_hp)
+		self_character["current_hp"] = action_hp
+	if payload.has("max_mp"):
+		action_max_mp = maxf(30.0, float(payload["max_mp"]))
+	if payload.has("mp_after"):
+		action_mp = clampf(float(payload["mp_after"]), 0.0, action_max_mp)
+	if payload.has("stamina_after"):
+		action_stamina = clampf(float(payload["stamina_after"]), 0.0, action_max_stamina)
+	action_stats_changed.emit()
+
+
+func apply_player_healed_sync(payload: Dictionary) -> void:
+	var cid := str(payload.get("character_id", ""))
+	var self_cid := get_self_character_id()
+	if not self_cid.is_empty() and cid == self_cid:
+		if payload.has("max_hp"):
+			action_max_hp = maxi(80, int(payload["max_hp"]))
+		action_hp = clampi(int(payload.get("hp_after", action_hp)), 0, action_max_hp)
+		self_character["current_hp"] = action_hp
+		action_stats_changed.emit()
+		var healer_id := str(payload.get("healer_id", ""))
+		var heal_amt := int(payload.get("heal_amount", 0))
+		if not healer_id.is_empty() and healer_id != self_cid and heal_amt > 0:
+			action_combat_message.emit("%s memulihkan +%d HP (Healing Light)!" % [str(payload.get("healer_name", "Rekan")), heal_amt], Color(0.54, 1.0, 0.78))
+	elif not cid.is_empty():
+		partner_state["current_hp"] = int(payload.get("hp_after", partner_state.get("current_hp", 100)))
+	player_healed_synced.emit(payload)
+
+
 func apply_mob_damaged(payload: Dictionary) -> void:
 	mob_damaged_synced.emit(payload)
 
@@ -953,32 +1018,40 @@ func apply_mob_killed(payload: Dictionary) -> void:
 	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
 		dungeon_progress.merge(prog_data, true)
 	var rewards: Variant = payload.get("rewards_by_character", null)
-	var self_cid := get_self_character_id()
-	if typeof(rewards) == TYPE_DICTIONARY and not self_cid.is_empty() and rewards.has(self_cid):
-		var mine: Dictionary = rewards[self_cid]
-		if mine.has("personal_gold"):
-			self_character["personal_gold"] = int(mine["personal_gold"])
-			offline_personal_gold = int(mine["personal_gold"])
-		if mine.has("new_level"):
-			self_character["level"] = int(mine["new_level"])
-			offline_level = int(mine["new_level"])
-		if mine.has("current_exp"):
-			self_character["exp"] = int(mine["current_exp"])
-			offline_exp = int(mine["current_exp"])
-		if mine.has("exp_to_next_level"):
-			self_character["exp_to_next_level"] = int(mine["exp_to_next_level"])
-		if mine.has("stat_points"):
-			self_character["stat_points"] = int(mine["stat_points"])
-		if mine.has("derived") and typeof(mine["derived"]) == TYPE_DICTIONARY:
-			self_character["derived"] = (mine["derived"] as Dictionary).duplicate(true)
-		if mine.has("max_hp"):
-			self_character["max_hp"] = int(mine["max_hp"])
-			action_max_hp = maxi(80, int(mine["max_hp"]))
-		if bool(mine.get("leveled_up", false)):
-			action_hp = action_max_hp
-			action_stamina = action_max_stamina
-			self_character["current_hp"] = action_hp
-		sync_action_stats_from_character()
+	if typeof(rewards) == TYPE_DICTIONARY:
+		var mine := _find_self_reward_entry(rewards as Dictionary)
+		if not mine.is_empty():
+			if mine.has("personal_gold"):
+				self_character["personal_gold"] = int(mine["personal_gold"])
+				offline_personal_gold = int(mine["personal_gold"])
+			if mine.has("new_level"):
+				self_character["level"] = int(mine["new_level"])
+				offline_level = int(mine["new_level"])
+			if mine.has("current_exp"):
+				self_character["exp"] = int(mine["current_exp"])
+				offline_exp = int(mine["current_exp"])
+			if mine.has("exp_to_next_level"):
+				self_character["exp_to_next_level"] = int(mine["exp_to_next_level"])
+			if mine.has("stat_points"):
+				self_character["stat_points"] = int(mine["stat_points"])
+			if mine.has("derived") and typeof(mine["derived"]) == TYPE_DICTIONARY:
+				self_character["derived"] = (mine["derived"] as Dictionary).duplicate(true)
+			if mine.has("max_hp"):
+				self_character["max_hp"] = int(mine["max_hp"])
+				action_max_hp = maxi(80, int(mine["max_hp"]))
+			if bool(mine.get("leveled_up", false)):
+				action_hp = action_max_hp
+				action_mp = action_max_mp
+				action_stamina = action_max_stamina
+				self_character["current_hp"] = action_hp
+				action_combat_message.emit(
+					"LEVEL UP! Lv.%d (+%d Poin Stat — tekan [C])" % [
+						int(mine.get("new_level", offline_level)),
+						int(mine.get("stat_points_gained", 5)),
+					],
+					Color(1.0, 0.92, 0.38)
+				)
+			sync_action_stats_from_character()
 	mob_killed_synced.emit(payload)
 
 
@@ -1007,6 +1080,7 @@ func apply_player_respawned_sync(payload: Dictionary) -> void:
 			offline_personal_gold = int(payload["remaining_gold"])
 		action_downed = false
 		action_hp = int(payload.get("hp_after", action_max_hp))
+		action_mp = action_max_mp
 		action_stamina = action_max_stamina
 		player_downed_changed.emit(false)
 		action_stats_changed.emit()

@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** ✅ **Fase 12 (`v1.3` — `7/7` — 100% Selesai Diimplementasikan, Menunggu Tes Lokal: `I-001`–`I-007`, terbaru `I-004` `QuestLogModal` & Integrasi Dialog Quest NPC ke Server)** — Fase 16 (`6/6` Belum Tes: `V-001`–`V-006`), Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
+**Tahap Aktif Saat Ini:** ✅ **Fase 17: Story & Living World (`v1.8` — `1/7`: `ST-001` `STORY_BIBLE.md` `DONE`, siap lanjut `ST-002`–`ST-007`)** — Fase 12 (`7/7` Belum Tes: `I-001`–`I-007`), Fase 16 (`6/6` Belum Tes: `V-001`–`V-006`), Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -744,7 +744,7 @@
 
 ---
 
-## Fase 15 — Action Combat v2: Senjata, Animasi Serangan Musuh, Skill & Magic, & Ekspansi Dungeon (`[v1.6]` — 3/5 Selesai Diimplementasikan)
+## Fase 15 — Action Combat v2: Senjata, Animasi Serangan Musuh, Skill & Magic, & Ekspansi Dungeon (`[v1.6]` — `5/5` Selesai Diimplementasikan, Belum Tes)
 
 > **Permintaan Desain User (2026-12-24):** Meningkatkan rasa tempur Action RPG menjadi jauh lebih hidup — menambahkan **aset & animasi senjata pemain dan musuh**, mengganti serangan tabrak generik musuh dengan **animasi & gaya serangan spesifik** (tabrak kenyal Slime, cakar 3 goresan, tebasan senjata, hantaman AoE, & proyektil), menambahkan **Skill Fisik & Magic Pemain lengkap dengan stat Mana (MP) & syarat minimum `INT >= 10` untuk Magic**, serta memperbanyak variasi monster & **scaling kesulitan progresif** makin dalam di *Ancient Depths*.
 
@@ -782,22 +782,25 @@
   * **UI Status & HUD (`CharacterStatusModal.gd`, `ActionCombatHUD.gd`):** Panel Status kini menampilkan **`MP` (termasuk pratinjau `+8 MP` per `+1 INT`)**, **`MP/d` regen**, indikator **`Magic: TERKUNCI (Butuh INT minimal 10)` / `AKAN TERBUKA` / `TERBUKA`**, dan label `[Min.10 Magic]` di baris INT. `ActionCombatHUD` menampilkan **Bar MP biru** + **Skill & Magic Bar** (`[Q]Spin`, `[R]Api`/`[R]INT10`, `[F]Heal`/`[F]INT10`) dengan hitung mundur cooldown dan tombol sentuh nyaman untuk PC & HP.
 
 ### `AC-009` — Ekspansi Variasi Monster & Scaling Kesulitan Progresif Dungeon (Lantai 1–15, Multi-Mob & Boss Phase 2)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟡 MENENGAH (Tahap 4)`
 * **Dependensi:** `AC-007`.
-* **Deskripsi:** Memperkaya ekosistem monster di *Whispering Forest* & *Ancient Depths* (menambahkan *Goblin Archer*, *Fire/Blue Slime*, *Goblin Shaman*, serta varian *Elite* beraura) dan menerapkan **Progressive Depth Scaling**: semakin dalam lantai dungeon, jumlah musuh per ruangan meningkat (`1–2` → `2–3` → `3–4` kombinasi melee + ranged), HP/ATK/kecepatan naik progresif per lantai, hadiah EXP/Gold & peluang drop lebih tinggi, serta 3 Boss (Lt. 5, 10, 15) memasuki **Phase 2 Enrage** di bawah 50% HP.
-* **Kriteria Selesai:**
-  * *Whispering Forest* memiliki titik spawn monster lebih variatif (*Forest Slime*, *Shadow Wolf*, *Goblin Archer*).
-  * Lantai *Ancient Depths* terasa makin menantang dari Lt. 1 hingga Lt. 15 dengan kelompok multi-mob dan Boss Phase 2 yang jelas tanda visualnya.
+* **Deskripsi:** Memperkaya ekosistem monster di *Whispering Forest* & *Ancient Depths* (menambahkan *Aqua Slime*, *Goblin Archer*, *Ember Slime*, *Goblin Shaman*, serta varian *Elite* beraura) dan menerapkan **Progressive Depth Scaling**: semakin dalam lantai dungeon, jumlah musuh per ruangan meningkat (`2` → `3` → `4` kombinasi melee + ranged + Elite), HP/ATK/DEF/kecepatan naik progresif per lantai, hadiah EXP/Gold & peluang drop lebih tinggi, serta 3 Boss (Lt. 5, 10, 15) memasuki **Phase 2 Enrage** di bawah 50% HP.
+* **Implementasi:**
+  * **Katalog Monster (`server/config/monsters.json` & `ActionEnemy.gd`):** Menambahkan 4 monster baru (`blue_slime` Aqua Slime, `goblin_archer` Goblin Archer, `fire_slime` Ember Slime, `goblin_shaman` Goblin Shaman) sehingga total katalog menjadi 12 monster/Boss dengan variasi gaya serangan melee & ranged.
+  * **Whispering Forest (`WhisperingForest.gd` & `action_combat_engine.py`):** Menambah 2 titik spawn baru (`wf_blue_slime_1`, `wf_archer_1`) bersanding dengan `wf_slime_1`, `wf_wolf_1`, dan `wf_slime_2` (total 5 mob deterministik di hutan).
+  * **Multi-Mob Dungeon Lt. 1–15 & Depth Scaling (`action_combat_engine.py`, `AncientDepthsFloor.gd`, `ActionEnemy.gd`):** Menerapkan blueprint wave deterministik `DUNGEON_FLOOR_WAVES` (Lt. 1–4: 2 mob; Lt. 6–9: 3 mob termasuk *Elite* beraura emas; Lt. 11–14: 3–4 mob kombinasi melee + ranged + *Elite*; Lt. 5/10/15: Boss dengan pengawal di Lt. 10 & Lt. 15), rumus scaling kedalaman progresif + pengali *Elite* (`1,40× HP`, `1,25× ATK`, `1,20× DEF`, `1,50× EXP/Gold`), penghitung sisa musuh real-time di ruangan, serta tangga keluar & unlock lantai berikutnya yang hanya terbuka setelah seluruh wave ruangan dikalahkan (`is_zone_cleared`).
+  * **Boss Phase 2 Enrage (`action_combat_engine.py`, `ActionEnemy.gd`, `AncientDepthsFloor.gd`):** Saat HP Boss menyentuh `<= 50%`, server & klien mengaktifkan **Phase 2 Enrage** (`ATK ×1,25`, aura merah berdenyut, peningkatan kecepatan/ritme serang, tembakan proyektil kipas 3 arah pada Boss ranged/hybrid, teks mengambang `"PHASE 2 ENRAGE!"`, serta pembaruan judul Boss HP Banner).
 
 ### `AC-010` — Sinkronisasi Server Co-op Combat v2 (Skill/Magic, MP, Multi-Mob Dungeon & Unit Test)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟢 POLISH & VERIFIKASI (Tahap 5)`
 * **Dependensi:** `AC-008`, `AC-009`.
-* **Deskripsi:** Menghubungkan seluruh mekanik Combat v2 ke server FastAPI *Hybrid Authoritative* (`action_combat_engine.py` & `ws_router.py`) sehingga 2 pemain saling melihat VFX Skill/Magic rekan, `Healing Light` sungguhan menyembuhkan HP rekan di server, validasi MP & cooldown skill aman dari cheat, multi-mob & depth scaling dungeon tersinkron deterministik antar 2 pemain, serta dilengkapi unit test otomatis di `server/tests/test_action_combat_v2.py`.
-* **Kriteria Selesai:**
-  * Event WS `player_skill` → `partner_skill_used` / `mob_damaged` / `player_healed` bekerja otoritatif & mulus.
-  * Seluruh unit test Combat v1 & v2 lulus 100%.
+* **Deskripsi:** Menghubungkan seluruh mekanik Combat v2 ke server FastAPI *Hybrid Authoritative* (`action_combat_engine.py`, `room_manager.py`, `ws_router.py`) sehingga 2 pemain saling melihat VFX Skill/Magic rekan, `Healing Light` sungguhan menyembuhkan HP rekan di server, validasi MP & cooldown skill aman dari cheat, multi-mob & depth scaling dungeon tersinkron deterministik antar 2 pemain, serta dilengkapi unit test otomatis di `server/tests/test_action_combat_v2.py`.
+* **Implementasi:**
+  * **Backend Authoritative (`room_manager.py`, `action_combat_engine.py`, `ws_router.py`):** Menambahkan state `current_mp`/`max_mp`/`mp_regen_rate`/`int_stat`/`skill_cooldowns` serta mekanisme 2 fase anti-cheat Fireball (`pending_fireball_until`, `pending_fireball_hits_left`) pada `PlayerSession`; menerapkan `process_player_skill()` dengan allowlist `SKILL_DEFINITIONS` (`whirlwind`, `fireball`, `healing_light`), penolakan pemain Downed (`PLAYER_DOWNED`), gerbang server `INT >= 10` (`MAGIC_INT_REQUIRED`), validasi cooldown & biaya Stamina/MP + regenerasi MP pasif, validasi tembakan Fireball aktif pada tahap ledakan (`NO_ACTIVE_PROJECTILE`), penyembuhan co-op `healing_light` untuk caster + rekan hidup dalam radius `135px` di wilayah/lantai yang sama (tanpa menghidupkan rekan Downed), pemulihan MP saat respawn, serta handler WS `player_skill` yang menyiarkan `player_vitals_synced`, `partner_skill_used`, `player_healed`, `mob_damaged` (dengan status `phase`/`enraged`), dan `mob_killed` (dengan `remaining_mobs`/`zone_cleared`).
+  * **Sinkronisasi Klien Co-op (`NetworkManager.gd`, `GameState.gd`, `Player.gd`, `PlayerProjectile.gd`, `RemotePlayer.gd`, `CoopMapSync.gd`):** Menghubungkan `[Q] Whirlwind`, `[R] Fireball` (cast + impact 2 fase), dan `[F] Healing Light` ke `send_player_skill(...)`; menampilkan VFX Skill/Magic rekan real-time di `RemotePlayer.gd` (cincin Whirlwind, proyektil Fireball visual, aura Healing Light), efek pemulihan HP hijau via `player_healed_synced`, serta sinkronisasi status `enraged` Boss.
+  * **Unit Test (`server/tests/test_action_combat.py` & `server/tests/test_action_combat_v2.py`):** Memperbarui uji spawn hutan 5 mob dan menambahkan 4 suite pengujian baru untuk wave multi-mob Lt. 1–15, varian *Elite* & depth scaling, Boss Phase 2 Enrage, gerbang unlock lantai multi-mob, validasi server Skill/Magic (`INT >= 10`, cooldown, MP regen, Fireball 2-fase anti-cheat), serta co-op `Healing Light` (total `11/11` pengujian Combat v1 & v2 lulus).
 
 ---
 
@@ -861,3 +864,66 @@
   * Menambahkan `_sanitize_village_spawn()` di `GreenvaleVillage.gd` untuk mencegah posisi simpanan lama/server jatuh ke dalam bangunan atau sungai tenggara.
   * **Fix UI Overlap (`ActionCombatHUD.gd`, `GreenvaleVillage.gd`):** Memindahkan lapisan HUD combat & tombol sentuh ke belakang modal/dialog NPC (`move_child(..., 0)`) dan menyembunyikan otomatis panel vitals serta bar `[Q]/[R]/[F]` & `[1]/[2]/[3]` setiap kali Toko, dialog NPC, Tas, Status, atau Crafting terbuka.
   * Audit statis & geometri penuh: `27/27` PNG valid, `202/202` referensi `res://` valid, `0` overlap collision pada semua titik spawn, portal, dermaga, dan area patroli 3 warga terhadap 51 collider desa, serta backend Python `0` error.
+
+---
+
+## Fase 17 — Story & Living World: *Aetheria* (`[v1.8]` — `1/7`: `ST-001` `DONE`)
+
+> **Arah Narasi Disetujui User (2026-12-25):** Premis *"Dunia yang Tidak Mengingat Masa Lalunya"* (*Aetheria* & fenomena *World Echo*), nuansa **Balanced** (hangat & santai di desa + konflik besar di luar desa), kedalaman misteri **Ringan** (cerita sampingan/penemuan bertahap), **Multiple Endings (3 Jalur Utama) + 1 Secret Ending**, **Tanpa Romance** (fokus persahabatan warga Lv. 1–5 & ikatan Co-op 2 pemain), dan **Combat tetap Real-Time Action RPG**.
+
+### `ST-001` — Story Bible Lengkap *Aetheria* & Dokumentasi Narasi (`STORY_BIBLE.md`)
+* **Status:** `DONE`
+* **Prioritas:** `🔴 TINGGI (Tahap 1)`
+* **Deskripsi:** Menyusun dokumen pedoman resmi `STORY_BIBLE.md` untuk developer, penulis dialog, quest designer, dan AI coding agent mencakup pilar narasi, kosmos *Aetheria* & *World Echo* (6 fragmen opsional di 5 wilayah), struktur 6 babak cerita (*Prologue – Arc 5*), profil lengkap 5 warga inti *Greenvale* (*Tetua Sari*, *Pak Budi*, *Bima*, *Rina*, *Kakek Darto*) + 2 tokoh faksi (*Ksatria Alaric* & *Arsiparis Lyra*), matriks relasi NPC, sistem Persahabatan Lv. 1–5, mekanik pilihan Co-op, 3 Ending Utama + 1 Secret Ending, serta pedoman panjang teks ramah `480×270`.
+* **Implementasi:** Membuat `/STORY_BIBLE.md` dan menyinkronkannya ke `GDD.md`, `TASKS.md`, `ROADMAP.md`, `HISTORY.md`, dan `CHANGELOG.md`.
+
+### `ST-002` — Backend Progresi Story Arc, Flag Keputusan Co-op, Afinitas NPC & *World Echo*
+* **Status:** `TODO`
+* **Prioritas:** `🔴 TINGGI (Tahap 2)`
+* **Dependensi:** `ST-001`.
+* **Deskripsi:** Menambahkan konfigurasi JSON cerita (`story.json`, `npcs.json`, `world_echoes.json`), tabel database + migrasi Alembic (`world_story_progress`, `npc_friendships`, `world_echoes`), layanan otoritatif FastAPI + kunci transaksi `SELECT ... FOR UPDATE`, endpoint REST, snapshot `world_joined`, broadcast WebSocket real-time (`story_updated`, `npc_friendship_updated`), dan unit test `pytest`.
+* **Kriteria Selesai:**
+  * Progres *Arc*, fragmen *World Echo*, pilihan keputusan Co-op, dan poin persahabatan NPC (Lv. 1–5) tersimpan aman di PostgreSQL tanpa duplikasi.
+  * Kedua pemain menerima sinkronisasi real-time saat rekan menemukan *World Echo*, menaikkan progres *Arc*, atau memilih keputusan bersama.
+
+### `ST-003` — Sistem NPC Hidup: Rutinitas Harian, Dialog Kontekstual, Hadiah & Kartu Warga
+* **Status:** `TODO`
+* **Prioritas:** `🔴 TINGGI (Tahap 3)`
+* **Dependensi:** `ST-002`.
+* **Deskripsi:** Menghidupkan 5 warga inti *Greenvale* (*Tetua Sari*, *Pak Budi*, *Bima*, *Rina*, *Kakek Darto*) dengan jadwal lokasi/aktivitas Pagi–Siang–Sore–Malam, dialog dinamis sesuai waktu/cuaca/progres *Arc*, aksi **Ngobrol Harian** & **Beri Hadiah** (item favorit +20 poin), serta UI **Kartu Persahabatan Warga** bergaya perkamen (`CozyUiThemeHelper`) di klien Godot (online + fallback offline).
+* **Kriteria Selesai:**
+  * Pemain dapat melihat level persahabatan (Lv. 1–5), item favorit yang sudah ditemukan, serta rahasia warga yang terbuka di Lv. 5.
+  * Warga berpindah/bereaksi sesuai fase siang-malam dan cuaca tanpa terasa kaku.
+
+### `ST-004` — Integrasi Prologue, Arc 1 & Arc 2 (*Greenvale* → *Whispering Forest* → Lt. 5)
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH (Tahap 4)`
+* **Dependensi:** `ST-002`, `ST-003`.
+* **Deskripsi:** Menyambungkan alur **Prologue (*The Arrival*)**, **Arc 1 (*A New Beginning*)**, dan **Arc 2 (*The Forgotten Forest*)** ke Buku Misi & Cerita (`QuestLogModal` + tab **Babak Cerita**), memperkaya transisi quest `q1`–`q3` dengan reaksi warga, *World Echo* pertama di Air Mancur & Prasasti Hutan, serta penemuan Artefak Kenangan dari *Ancient Guardian* (Lt. 5).
+* **Kriteria Selesai:**
+  * Progres `arc_0_prologue` → `arc_1_new_beginning` → `arc_2_forgotten_forest` tercatat otomatis dan tampil rapi di Jurnal Cerita.
+
+### `ST-005` — Integrasi Arc 3 & 6 Titik Interaksi *World Echo* Opsional di 5 Wilayah
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH (Tahap 5)`
+* **Dependensi:** `ST-004`.
+* **Deskripsi:** Menambahkan 6 objek interaktif *World Echo* bercahaya biru-emas lembut di *Greenvale Village*, *Whispering Forest*, *Silverlake*, *Ironpeak*, dan *Ancient Depths* (Lt. 5 & Lt. 10), menambahkan quest `q4_gema_danau_gunung` & `q5_sumpah_lantai_10` (*Obsidian Knight* Lt. 10), serta tab **Arsip Echo** di Buku Misi & Lore.
+* **Kriteria Selesai:**
+  * Seluruh 6 *World Echo* dapat ditemukan santai (opsional) dengan efek kilau + SFX lembut, tercatat di server, dan terbaca ulang di Arsip Echo.
+
+### `ST-006` — Quest Pribadi & Rahasia 5 Warga *Greenvale* (Persahabatan Lv. 2, 4 & 5)
+* **Status:** `TODO`
+* **Prioritas:** `🟡 MENENGAH (Tahap 6)`
+* **Dependensi:** `ST-003`.
+* **Deskripsi:** Mengimplementasikan rangkaian quest persahabatan pribadi Lv. 2 & Lv. 4 untuk *Tetua Sari*, *Pak Budi*, *Bima*, *Rina*, dan *Kakek Darto* beserta pembukaan **Rahasia Pribadi (Lv. 5)** dan manfaat hangat di desa (bonus resep/hadiah/dialog persahabatan).
+* **Kriteria Selesai:**
+  * Setiap warga memiliki minimal 2 quest pribadi bertingkat + 1 rahasia Lv. 5 yang tersinkron di mode online maupun offline.
+
+### `ST-007` — Arc 4, Arc 5, Tokoh Faksi (*Alaric* & *Lyra*) & Multiple Endings (+ Secret Ending)
+* **Status:** `TODO`
+* **Prioritas:** `🟢 POLISH & KLIMAKS (Tahap 7)`
+* **Dependensi:** `ST-005`, `ST-006`.
+* **Deskripsi:** Menghadirkan sprite & dialog **Ksatria Alaric** dan **Arsiparis Lyra** di *Arc 4* (`q6_persimpangan_aetheria`), membangun **Panel Keputusan Bersama Co-op** bergaya perkamen, klimaks *Arc 5* (`q7_gerbang_dunia` + *Abyssal Overlord* Lt. 15), 3 Epilog Utama (`ending_a_dawn`, `ending_b_home`, `ending_c_chronicle`) + **Secret Ending (`ending_s_true_echo`)**, akses *post-game* bebas di Greenvale, serta pengujian integrasi cerita end-to-end.
+* **Kriteria Selesai:**
+  * Ke-4 jalur ending dapat dipicu sesuai syarat di `STORY_BIBLE.md`, tersimpan di server, dan setelah epilog pemain kembali ke *Greenvale Village* dengan badge ending aktif.
+

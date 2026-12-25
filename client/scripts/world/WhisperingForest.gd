@@ -48,8 +48,12 @@ func _ready() -> void:
 	_setup_portals()
 	_setup_touch_and_combat_hud()
 	ActionEnemyScript.spawn_enemy(self, "forest_slime", Vector2(238, 198), 14.0, 85.0, "wf_slime_2")
+	ActionEnemyScript.spawn_enemy(self, "blue_slime", Vector2(146, 188), 14.0, 85.0, "wf_blue_slime_1")
+	ActionEnemyScript.spawn_enemy(self, "goblin_archer", Vector2(364, 108), 14.0, 95.0, "wf_archer_1")
 	DayNightController.attach_to_region(self, "outdoor", Color(0.92, 0.98, 0.93))
 	CoopMapSync.attach(self, get_node_or_null("CanvasLayer/HUD"), player, "whispering_forest", remote_player)
+	if GameState.is_ws_connected:
+		NetworkManager.send_request_mobs_sync("whispering_forest", 0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

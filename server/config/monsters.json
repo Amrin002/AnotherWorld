@@ -34,6 +34,74 @@
         {"item_code": "revive_herb", "chance": 0.25, "quantity": 1}
       ]
     },
+    "blue_slime": {
+      "code": "blue_slime",
+      "name": "Aqua Slime",
+      "region": "whispering_forest",
+      "is_boss": false,
+      "level": 2,
+      "max_hp": 88,
+      "atk": 16,
+      "defense": 5,
+      "agi": 5,
+      "exp_reward": 58,
+      "gold_reward": 26,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.45, "quantity": 1},
+        {"item_code": "wild_herb_leaf", "chance": 0.4, "quantity": 1}
+      ]
+    },
+    "goblin_archer": {
+      "code": "goblin_archer",
+      "name": "Goblin Archer",
+      "region": "whispering_forest",
+      "is_boss": false,
+      "level": 3,
+      "max_hp": 96,
+      "atk": 20,
+      "defense": 5,
+      "agi": 9,
+      "exp_reward": 78,
+      "gold_reward": 36,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.45, "quantity": 1},
+        {"item_code": "oak_wood", "chance": 0.35, "quantity": 1}
+      ]
+    },
+    "fire_slime": {
+      "code": "fire_slime",
+      "name": "Ember Slime",
+      "region": "ancient_depths",
+      "is_boss": false,
+      "level": 6,
+      "max_hp": 175,
+      "atk": 29,
+      "defense": 10,
+      "agi": 7,
+      "exp_reward": 150,
+      "gold_reward": 76,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.5, "quantity": 1},
+        {"item_code": "iron_ore", "chance": 0.35, "quantity": 1}
+      ]
+    },
+    "goblin_shaman": {
+      "code": "goblin_shaman",
+      "name": "Goblin Shaman",
+      "region": "ancient_depths",
+      "is_boss": false,
+      "level": 7,
+      "max_hp": 185,
+      "atk": 31,
+      "defense": 9,
+      "agi": 9,
+      "exp_reward": 170,
+      "gold_reward": 88,
+      "drop_table": [
+        {"item_code": "health_potion_s", "chance": 0.45, "quantity": 1},
+        {"item_code": "revive_herb", "chance": 0.35, "quantity": 1}
+      ]
+    },
     "cave_golem": {
       "code": "cave_golem",
       "name": "Cave Golem",

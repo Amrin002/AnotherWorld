@@ -17,6 +17,9 @@ var _sta_fill: ColorRect = null
 var _sta_label: Label = null
 var _exp_fill: ColorRect = null
 var _exp_label: Label = null
+var _last_exp_seen: int = -1
+var _last_level_seen: int = -1
+var _exp_flash_timer: float = 0.0
 var _buff_label: Label = null
 var _quick_buttons: Array[Button] = []
 var _skill_buttons: Dictionary = {}
@@ -80,9 +83,14 @@ func _is_overlay_ui_open() -> bool:
 			if bool((modal_cb as Callable).call()):
 				return true
 	var parent_node := get_parent()
+	var containers: Array[Node] = []
 	if parent_node != null:
-		for child in parent_node.get_children():
-			if child == self or not (child is CanvasItem):
+		containers.append(parent_node)
+		if parent_node.get_parent() != null and parent_node.get_parent() is CanvasLayer:
+			containers.append(parent_node.get_parent())
+	for container in containers:
+		for child in container.get_children():
+			if child == self or child == parent_node or not (child is CanvasItem):
 				continue
 			if not (child as CanvasItem).visible:
 				continue
@@ -93,6 +101,11 @@ func _is_overlay_ui_open() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _exp_flash_timer > 0.0:
+		_exp_flash_timer = maxf(0.0, _exp_flash_timer - delta)
+		if _exp_fill != null:
+			var t := clampf(_exp_flash_timer / 0.45, 0.0, 1.0)
+			_exp_fill.color = Color(0.56, 0.44, 0.92).lerp(Color(0.98, 0.94, 0.45), t)
 	var hide_combat_ui := _is_overlay_ui_open()
 	if _vitals_box != null:
 		_vitals_box.visible = not hide_combat_ui
@@ -429,12 +442,18 @@ func _refresh_vitals() -> void:
 		var pts := maxi(0, int(c.get("stat_points", 0)))
 		var exp_ratio := 1.0 if next_exp <= 0 else clampf(float(cur_exp) / float(maxi(1, next_exp)), 0.0, 1.0)
 		_exp_fill.size.x = 96.0 * exp_ratio
-		if pts > 0:
-			_exp_fill.color = Color(0.92, 0.76, 0.22)
-			_exp_label.text = "Lv.%d (+%d Stat!)" % [lvl, pts]
+		if _last_exp_seen >= 0 and (cur_exp != _last_exp_seen or lvl != _last_level_seen):
+			_exp_flash_timer = 0.45
+		_last_exp_seen = cur_exp
+		_last_level_seen = lvl
+		if _exp_flash_timer <= 0.0:
+			_exp_fill.color = Color(0.84, 0.64, 0.24) if pts > 0 else Color(0.56, 0.44, 0.92)
+		if next_exp <= 0:
+			_exp_label.text = "Lv.%d MAX (+%d★)" % [lvl, pts] if pts > 0 else "Lv.%d MAX" % lvl
+		elif pts > 0:
+			_exp_label.text = "Lv.%d %d/%d (+%d★)" % [lvl, cur_exp, next_exp, pts]
 		else:
-			_exp_fill.color = Color(0.56, 0.44, 0.92)
-			_exp_label.text = "Lv.%d EXP %d/%d" % [lvl, cur_exp, next_exp] if next_exp > 0 else "Lv.%d MAX" % lvl
+			_exp_label.text = "Lv.%d EXP %d/%d" % [lvl, cur_exp, next_exp]
 
 	_refresh_skill_buttons()
 

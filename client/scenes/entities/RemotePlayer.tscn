@@ -7,13 +7,13 @@ script = ExtResource("1_remote")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
-offset = Vector2(0, -4)
+offset = Vector2(0, -16)
 
 [node name="NameLabel" type="Label" parent="."]
 offset_left = -36.0
-offset_top = -22.0
+offset_top = -32.0
 offset_right = 36.0
-offset_bottom = -10.0
+offset_bottom = -20.0
 theme_override_font_sizes/font_size = 7
 text = "Rekan"
 horizontal_alignment = 1

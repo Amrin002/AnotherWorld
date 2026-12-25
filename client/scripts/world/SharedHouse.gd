@@ -291,10 +291,18 @@ func _create_facility_visual(
 	box_size: Vector2,
 	tag_text: String
 ) -> Node2D:
-	var root := Node2D.new()
+	var root := StaticBody2D.new()
 	root.position = pos
+	root.collision_layer = 1
+	root.collision_mask = 1
 	add_child(root)
 	_facility_nodes.append(root)
+
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = box_size
+	col.shape = shape
+	root.add_child(col)
 
 	var frame := ColorRect.new()
 	frame.position = -box_size * 0.5

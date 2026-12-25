@@ -110,7 +110,7 @@ func _add_ground_shadow() -> void:
 		var a := float(i) * TAU / 10.0
 		pts.append(Vector2(cos(a) * 6.5, sin(a) * 2.6))
 	shadow.polygon = pts
-	shadow.position = Vector2(0, 12.5)
+	shadow.position = Vector2(0, 1.5)
 	shadow.z_index = -1
 	add_child(shadow)
 
@@ -135,7 +135,7 @@ func _setup_weapon_visual() -> void:
 	if _weapon_pivot != null and is_instance_valid(_weapon_pivot):
 		return
 	_weapon_code = WeaponVisualHelper.normalize_player_weapon(GameState.get_equipped_weapon_code())
-	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.72)
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.68)
 	_weapon_pivot = rig["pivot"] as Node2D
 	_weapon_sprite = rig["sprite"] as Sprite2D
 
@@ -159,7 +159,7 @@ func _update_weapon_animation(delta: float) -> void:
 	if _spin_anim_timer > 0.0:
 		var p := 1.0 - (_spin_anim_timer / 0.28)
 		_weapon_pivot.scale = Vector2(1.0, 1.0)
-		_weapon_pivot.position = Vector2(0.0, 8.5)
+		_weapon_pivot.position = Vector2(0.0, -3.0)
 		_weapon_pivot.rotation = p * TAU * 1.35
 		WeaponVisualHelper.set_weapon_depth(_weapon_pivot, false)
 	elif _attack_anim_timer > 0.0:
@@ -523,9 +523,9 @@ func _cast_whirlwind_slash() -> bool:
 			hit_any = true
 			any_crit = any_crit or is_crit
 
-	if GameState.is_ws_connected and not hit_mob_ids.is_empty():
+	if GameState.is_ws_connected:
 		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
-		NetworkManager.send_player_attack(GameState.current_region, floor_num, facing, global_position, hit_mob_ids, mob_positions)
+		NetworkManager.send_player_skill(GameState.current_region, floor_num, "whirlwind", facing, global_position, hit_mob_ids, mob_positions, false)
 	if hit_any and AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("crit" if any_crit else "hit")
 	return true
@@ -544,12 +544,16 @@ func _cast_fireball() -> bool:
 	_attack_swing_dir = f_dir
 	_refresh_sprite()
 
+	if GameState.is_ws_connected:
+		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
+		NetworkManager.send_player_skill(GameState.current_region, floor_num, "fireball", facing, global_position, [], {}, false)
+
 	var host := get_parent()
 	if host != null:
 		var matk := GameState.get_action_magic_power()
 		var is_crit := randf() < GameState.get_action_crit_chance()
 		var dmg := maxi(12, int(round(float(matk) * 1.60 * randf_range(0.94, 1.12) * (1.55 if is_crit else 1.0))))
-		PlayerProjectile.spawn_fireball(host, position + (f_dir * 12.0) + Vector2(0, 8.0), f_dir, dmg, is_crit, facing)
+		PlayerProjectile.spawn_fireball(host, position + (f_dir * 10.0) + Vector2(0, -4.0), f_dir, dmg, is_crit, facing)
 	if AudioManager.has_method("play_named_sfx"):
 		AudioManager.play_named_sfx("fireball")
 	return true
@@ -573,6 +577,8 @@ func _cast_healing_light() -> bool:
 	_spawn_healing_light_vfx()
 
 	# Gelombang cahaya juga mendorong mundur musuh yang terlalu dekat
+	var hit_mob_ids: Array = []
+	var mob_positions: Dictionary = {}
 	for node in get_tree().get_nodes_in_group("action_enemies"):
 		if not is_instance_valid(node) or not (node is Node2D):
 			continue
@@ -582,7 +588,18 @@ func _cast_healing_light() -> bool:
 		var to_e := enemy.global_position - global_position
 		if to_e.length() <= 48.0 and enemy.has_method("receive_hit"):
 			var push_dir := to_e.normalized() if to_e.length_squared() > 0.01 else Vector2.UP
+			var net_id := str(enemy.get("mob_id")) if enemy.get("mob_id") != null else ""
+			if not net_id.is_empty():
+				hit_mob_ids.append(net_id)
+				mob_positions[net_id] = {
+					"x": snappedf(enemy.global_position.x, 0.1),
+					"y": snappedf(enemy.global_position.y, 0.1),
+				}
 			enemy.call("receive_hit", maxi(6, int(round(float(matk) * 0.45))), false, push_dir, 175.0)
+
+	if GameState.is_ws_connected:
+		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
+		NetworkManager.send_player_skill(GameState.current_region, floor_num, "healing_light", facing, global_position, hit_mob_ids, mob_positions, false)
 	return true
 
 
@@ -598,7 +615,7 @@ func _spawn_whirlwind_vfx() -> void:
 	ring.polygon = pts
 	var base_col := WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.94, 0.65, 0.85))
 	ring.color = Color(base_col.r, base_col.g, base_col.b, 0.48)
-	ring.position = position + Vector2(0, 8.0)
+	ring.position = position + Vector2(0, -3.0)
 	ring.scale = Vector2(0.42, 0.42)
 	ring.z_index = 4
 	host.add_child(ring)
@@ -607,7 +624,7 @@ func _spawn_whirlwind_vfx() -> void:
 	tw.parallel().tween_property(ring, "rotation", PI * 0.9, 0.24)
 	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
 	tw.tween_callback(ring.queue_free)
-	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, 8.0), base_col, 9)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -3.0), base_col, 9)
 
 
 func _spawn_healing_light_vfx() -> void:
@@ -621,7 +638,7 @@ func _spawn_healing_light_vfx() -> void:
 		pts.append(Vector2(cos(a) * 44.0, sin(a) * 34.0))
 	ring.polygon = pts
 	ring.color = Color(0.54, 1.0, 0.78, 0.48)
-	ring.position = position + Vector2(0, 8.0)
+	ring.position = position + Vector2(0, -2.0)
 	ring.scale = Vector2(0.35, 0.35)
 	ring.z_index = 4
 	host.add_child(ring)
@@ -629,7 +646,7 @@ func _spawn_healing_light_vfx() -> void:
 	tw.tween_property(ring, "scale", Vector2(1.12, 1.12), 0.28)
 	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.36)
 	tw.tween_callback(ring.queue_free)
-	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, 6.0), Color(0.62, 1.0, 0.80), 10)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -4.0), Color(0.62, 1.0, 0.80), 10)
 
 
 func take_damage(raw_damage: int, from_pos: Vector2, mob_id: String = "") -> int:
@@ -652,8 +669,8 @@ func take_damage(raw_damage: int, from_pos: Vector2, mob_id: String = "") -> int
 
 	var host := get_parent()
 	if host != null:
-		MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -18), "-%d" % dmg, Color(1.0, 0.36, 0.36))
-		MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -6), Color(1.0, 0.35, 0.35), 6)
+		MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -26), "-%d" % dmg, Color(1.0, 0.36, 0.36))
+		MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -8), Color(1.0, 0.35, 0.35), 6)
 
 	damage_taken.emit(dmg, GameState.action_hp)
 	_refresh_sprite()
@@ -731,7 +748,7 @@ func _spawn_floating_notice(text: String, color: Color) -> void:
 		return
 	var host := get_parent()
 	if host != null:
-		MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -22), text, color)
+		MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -28), text, color)
 
 
 func _spawn_slash_arc_vfx(f_dir: Vector2) -> void:
@@ -751,7 +768,7 @@ func _spawn_slash_arc_vfx(f_dir: Vector2) -> void:
 		Vector2(4, -5),
 	])
 	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(1.0, 0.96, 0.72, 0.88))
-	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
+	slash.position = position + (f_dir * 10.0) + Vector2(0, -4.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
 	slash.z_index = 0
@@ -849,7 +866,7 @@ func _spawn_footstep_dust() -> void:
 	puff.vframes = 1
 	puff.frame = 0
 	puff.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	puff.position = position + Vector2(randf_range(-2.5, 2.5), 2.5)
+	puff.position = position + Vector2(randf_range(-2.5, 2.5), 1.5)
 	puff.scale = Vector2(0.85, 0.85)
 	puff.modulate = Color(1.0, 1.0, 1.0, 0.72)
 	puff.z_index = -1

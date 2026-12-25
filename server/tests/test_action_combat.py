@@ -63,7 +63,13 @@ def _make_session(name: str, region: str = "whispering_forest", x: float = 190.0
 def test_zone_spawns_and_dungeon_boss_mapping() -> None:
     mgr = ActionCombatManager()
     forest = mgr.list_zone_mobs_public("whispering_forest", 0, now_mono=100.0)
-    assert [m["mob_id"] for m in forest] == ["wf_slime_1", "wf_wolf_1", "wf_slime_2"]
+    assert [m["mob_id"] for m in forest] == [
+        "wf_slime_1",
+        "wf_wolf_1",
+        "wf_slime_2",
+        "wf_blue_slime_1",
+        "wf_archer_1",
+    ]
     assert all(m["alive"] is True for m in forest)
 
     assert get_dungeon_floor_monster_code(1) == "cave_golem"

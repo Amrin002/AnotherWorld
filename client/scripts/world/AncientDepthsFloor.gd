@@ -20,7 +20,8 @@ const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls
 @onready var fight_btn: Button = $CanvasLayer/HUD/BottomBar/FightButton
 @onready var status_label: Label = $CanvasLayer/HUD/BottomBar/StatusLabel
 
-var _active_enemy: ActionEnemy = null
+var _floor_enemies: Array = []
+var _boss_enemy: ActionEnemy = null
 var _combat_hud: ActionCombatHUD = null
 var _stairs_marker: ColorRect = null
 var _checkpoint_btn: Button = null
@@ -132,6 +133,87 @@ func _get_floor_encounter(floor_num: int) -> Dictionary:
 	return {"code": "cave_golem", "name": "Cave Golem", "is_boss": false}
 
 
+func _get_floor_wave_blueprint(floor_num: int) -> Array:
+	# AC-009: 1:1 sinkron dengan DUNGEON_FLOOR_WAVES di server
+	var waves: Dictionary = {
+		1: [
+			{"suffix": "guard", "code": "cave_golem", "pos": Vector2(290.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "blue_slime", "pos": Vector2(236.0, 188.0), "elite": false},
+		],
+		2: [
+			{"suffix": "guard", "code": "cave_golem", "pos": Vector2(290.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "goblin_archer", "pos": Vector2(344.0, 112.0), "elite": false},
+		],
+		3: [
+			{"suffix": "guard", "code": "cave_golem", "pos": Vector2(286.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "goblin_archer", "pos": Vector2(352.0, 108.0), "elite": false},
+			{"suffix": "m3", "code": "blue_slime", "pos": Vector2(238.0, 192.0), "elite": false},
+		],
+		4: [
+			{"suffix": "guard", "code": "cave_golem", "pos": Vector2(286.0, 148.0), "elite": true},
+			{"suffix": "m2", "code": "goblin_archer", "pos": Vector2(352.0, 104.0), "elite": false},
+			{"suffix": "m3", "code": "goblin_shaman", "pos": Vector2(344.0, 192.0), "elite": false},
+		],
+		5: [
+			{"suffix": "guard", "code": "ancient_guardian", "pos": Vector2(290.0, 148.0), "elite": false},
+		],
+		6: [
+			{"suffix": "guard", "code": "crystal_spider", "pos": Vector2(286.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "fire_slime", "pos": Vector2(238.0, 190.0), "elite": false},
+			{"suffix": "m3", "code": "goblin_archer", "pos": Vector2(350.0, 108.0), "elite": false},
+		],
+		7: [
+			{"suffix": "guard", "code": "crystal_spider", "pos": Vector2(286.0, 146.0), "elite": false},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(352.0, 110.0), "elite": false},
+			{"suffix": "m3", "code": "fire_slime", "pos": Vector2(242.0, 192.0), "elite": false},
+		],
+		8: [
+			{"suffix": "guard", "code": "crystal_spider", "pos": Vector2(286.0, 146.0), "elite": true},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(354.0, 108.0), "elite": false},
+			{"suffix": "m3", "code": "cave_golem", "pos": Vector2(238.0, 190.0), "elite": false},
+		],
+		9: [
+			{"suffix": "guard", "code": "crystal_spider", "pos": Vector2(282.0, 142.0), "elite": true},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(354.0, 104.0), "elite": false},
+			{"suffix": "m3", "code": "fire_slime", "pos": Vector2(240.0, 192.0), "elite": false},
+			{"suffix": "m4", "code": "goblin_archer", "pos": Vector2(348.0, 192.0), "elite": false},
+		],
+		10: [
+			{"suffix": "guard", "code": "obsidian_knight", "pos": Vector2(290.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(354.0, 106.0), "elite": false},
+		],
+		11: [
+			{"suffix": "guard", "code": "void_stalker", "pos": Vector2(292.0, 144.0), "elite": false},
+			{"suffix": "m2", "code": "fire_slime", "pos": Vector2(236.0, 188.0), "elite": true},
+			{"suffix": "m3", "code": "crystal_spider", "pos": Vector2(344.0, 186.0), "elite": false},
+		],
+		12: [
+			{"suffix": "guard", "code": "void_stalker", "pos": Vector2(292.0, 144.0), "elite": false},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(356.0, 106.0), "elite": true},
+			{"suffix": "m3", "code": "fire_slime", "pos": Vector2(236.0, 192.0), "elite": false},
+			{"suffix": "m4", "code": "cave_golem", "pos": Vector2(246.0, 106.0), "elite": false},
+		],
+		13: [
+			{"suffix": "guard", "code": "void_stalker", "pos": Vector2(288.0, 142.0), "elite": true},
+			{"suffix": "m2", "code": "goblin_shaman", "pos": Vector2(356.0, 106.0), "elite": false},
+			{"suffix": "m3", "code": "crystal_spider", "pos": Vector2(238.0, 190.0), "elite": true},
+			{"suffix": "m4", "code": "fire_slime", "pos": Vector2(348.0, 192.0), "elite": false},
+		],
+		14: [
+			{"suffix": "guard", "code": "void_stalker", "pos": Vector2(286.0, 140.0), "elite": true},
+			{"suffix": "m2", "code": "void_stalker", "pos": Vector2(356.0, 106.0), "elite": false},
+			{"suffix": "m3", "code": "goblin_shaman", "pos": Vector2(352.0, 194.0), "elite": true},
+			{"suffix": "m4", "code": "fire_slime", "pos": Vector2(236.0, 190.0), "elite": true},
+		],
+		15: [
+			{"suffix": "guard", "code": "abyssal_overlord", "pos": Vector2(290.0, 148.0), "elite": false},
+			{"suffix": "m2", "code": "void_stalker", "pos": Vector2(354.0, 106.0), "elite": false},
+			{"suffix": "m3", "code": "goblin_shaman", "pos": Vector2(352.0, 194.0), "elite": false},
+		],
+	}
+	return waves.get(clampi(floor_num, 1, MAX_FLOOR), waves[1])
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and player != null:
 		if InteractableZoneScript.trigger_nearest(player.global_position):
@@ -241,10 +323,20 @@ func _setup_touch_and_combat_hud() -> void:
 	_combat_hud = ActionCombatHUDScript.attach(self, hud, player, 28.0, touch)
 
 
+func _count_alive_floor_enemies() -> int:
+	var alive_count := 0
+	for e in _floor_enemies:
+		if is_instance_valid(e) and e.has_method("is_alive") and bool(e.call("is_alive")):
+			alive_count += 1
+	return alive_count
+
+
 func _spawn_floor_enemy() -> void:
-	if _active_enemy != null and is_instance_valid(_active_enemy):
-		_active_enemy.queue_free()
-		_active_enemy = null
+	for existing in _floor_enemies:
+		if is_instance_valid(existing):
+			existing.queue_free()
+	_floor_enemies.clear()
+	_boss_enemy = null
 
 	if _combat_hud != null:
 		_combat_hud.hide_boss_bar()
@@ -254,27 +346,47 @@ func _spawn_floor_enemy() -> void:
 		return
 
 	var enc := _get_floor_encounter(current_floor)
-	var code := str(enc["code"])
 	var enc_name := str(enc["name"])
 	var is_boss_floor := bool(enc["is_boss"])
+	var wave := _get_floor_wave_blueprint(current_floor)
 
-	_active_enemy = ActionEnemyScript.spawn_enemy(
-		self,
-		code,
-		Vector2(290.0, 148.0),
-		0.0,
-		150.0,
-		"ad_f%d_guard" % current_floor
-	)
-	_active_enemy.defeated.connect(_on_floor_enemy_defeated)
-	if is_boss_floor and _combat_hud != null:
-		_combat_hud.show_boss_bar(enc_name, _active_enemy.current_hp, _active_enemy.max_hp)
-		_active_enemy.hp_changed.connect(func(cur: int, mx: int):
-			if _combat_hud != null:
-				_combat_hud.show_boss_bar(enc_name, cur, mx)
+	for item in wave:
+		var mob_id := "ad_f%d_%s" % [current_floor, str(item["suffix"])]
+		var enemy := ActionEnemyScript.spawn_enemy(
+			self,
+			str(item["code"]),
+			item["pos"],
+			0.0,
+			155.0,
+			mob_id,
+			current_floor,
+			bool(item["elite"])
 		)
+		enemy.defeated.connect(_on_floor_enemy_defeated)
+		_floor_enemies.append(enemy)
+		if enemy.is_boss:
+			_boss_enemy = enemy
+			if _combat_hud != null:
+				_combat_hud.show_boss_bar(enc_name, enemy.current_hp, enemy.max_hp)
+				enemy.hp_changed.connect(func(cur: int, mx: int):
+					if _combat_hud != null and is_instance_valid(enemy):
+						var title := "%s [PHASE 2 ENRAGE]" % enc_name if enemy.is_enraged else enc_name
+						_combat_hud.show_boss_bar(title, cur, mx)
+				)
+				enemy.boss_phase_changed.connect(func(_p: int):
+					if _combat_hud != null and is_instance_valid(enemy):
+						_combat_hud.show_boss_bar("%s [PHASE 2 ENRAGE]" % enc_name, enemy.current_hp, enemy.max_hp)
+					status_label.text = "AWAS! BOSS %s memasuki PHASE 2 ENRAGE!" % enc_name
+				)
 
-	status_label.text = "BOSS %s menghadang! [Spasi/Klik] Serang!" % enc_name if is_boss_floor else "%s menjaga Lt.%d! [Spasi/Klik] Serang!" % [enc_name, current_floor]
+	if is_boss_floor:
+		var extra_cnt := maxi(0, _floor_enemies.size() - 1)
+		status_label.text = "BOSS %s%s menghadang! [Spasi/Q/R/F] Serang!" % [
+			enc_name,
+			" (+%d Pengawal)" % extra_cnt if extra_cnt > 0 else "",
+		]
+	else:
+		status_label.text = "Lt.%d: %d monster menjaga ruangan! Kalahkan semua untuk membuka tangga." % [current_floor, _floor_enemies.size()]
 
 
 func _notify_server_floor_entered() -> void:
@@ -302,6 +414,16 @@ func _on_server_mob_killed(payload: Dictionary) -> void:
 
 
 func _on_floor_enemy_defeated(enemy: ActionEnemy) -> void:
+	if enemy == _boss_enemy and _combat_hud != null:
+		_combat_hud.hide_boss_bar()
+
+	var remaining := _count_alive_floor_enemies()
+	if remaining > 0:
+		var defeated_name := enemy.display_name if enemy != null else "Monster"
+		status_label.text = "%s kalah! Sisa %d musuh lagi di Lt.%d." % [defeated_name, remaining, current_floor]
+		_update_floor_ui()
+		return
+
 	_cleared_floors[current_floor] = true
 	if _combat_hud != null:
 		_combat_hud.hide_boss_bar()
@@ -319,7 +441,7 @@ func _on_floor_enemy_defeated(enemy: ActionEnemy) -> void:
 		status_label.text = "SELAMAT! %s dikalahkan — Ancient Depths tuntas!" % cleared_name
 		MapVisualHelper.spawn_world_floating_text(self, Vector2(240.0, 96.0), "DUNGEON SELESAI!", Color(1.0, 0.92, 0.35))
 	else:
-		status_label.text = "%s kalah! Tangga ke Lt.%d terbuka!" % [cleared_name, current_floor + 1]
+		status_label.text = "Semua musuh Lt.%d kalah! Tangga ke Lt.%d terbuka!" % [current_floor, current_floor + 1]
 		MapVisualHelper.spawn_world_floating_text(self, Vector2(412.0, 110.0), "Tangga Terbuka!", Color(0.65, 1.0, 0.58))
 
 	_update_floor_ui()
@@ -344,8 +466,8 @@ func _sync_clear_floor_to_server(floor_num: int) -> void:
 func _is_next_floor_locked() -> bool:
 	if current_floor >= MAX_FLOOR:
 		return true
-	var guardian_alive := _active_enemy != null and is_instance_valid(_active_enemy) and _active_enemy.is_alive()
-	if guardian_alive and (current_floor + 1) > _highest_floor_unlocked:
+	var any_alive := _count_alive_floor_enemies() > 0
+	if any_alive and (current_floor + 1) > _highest_floor_unlocked:
 		return true
 	return false
 

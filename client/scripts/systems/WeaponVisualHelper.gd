@@ -98,7 +98,7 @@ static func set_weapon_depth(pivot: Node2D, behind_body: bool) -> void:
 			parent.move_child(pivot, body_idx + 1)
 
 
-static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale: float = 0.72) -> Dictionary:
+static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale: float = 0.68) -> Dictionary:
 	var pivot := Node2D.new()
 	pivot.name = "WeaponPivot"
 	pivot.z_index = 0
@@ -108,8 +108,8 @@ static func create_weapon_rig(parent: Node2D, weapon_code: String, weapon_scale:
 	spr.name = "WeaponSprite"
 	spr.texture = get_weapon_texture(weapon_code)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# Grip senjata pada sprite 20x20 berada di piksel ~(4, 15) -> geser (6, -5) agar poros rotasi tepat di gagang
-	spr.offset = Vector2(6.0, -5.0)
+	# Grip senjata pada sprite 20x20 berada di piksel ~(4.5, 14.5) -> geser (5.5, -4.5) agar poros rotasi tepat di gagang
+	spr.offset = Vector2(5.5, -4.5)
 	spr.scale = Vector2(weapon_scale, weapon_scale)
 	pivot.add_child(spr)
 
@@ -132,32 +132,32 @@ static func update_player_idle_pose(
 ) -> void:
 	if pivot == null or spr == null:
 		return
-	var sway := sin(bob_phase) * (0.14 if is_moving else 0.05)
-	var bob_y := absf(sin(bob_phase)) * (-0.8 if is_moving else -0.3)
+	var sway := sin(bob_phase) * (0.12 if is_moving else 0.04)
+	var bob_y := absf(sin(bob_phase)) * (-0.7 if is_moving else -0.25)
 	spr.flip_h = false
 	spr.scale = Vector2(absf(spr.scale.x), absf(spr.scale.y))
-	# Koordinat tangan karakter di player.png (Sprite2D offset (0, -4)) berada di y ≈ +9..+10, x ≈ ±4.5
+	# Dengan Sprite2D.offset = (0, -16) (origin di kaki), tangan player.png berada di y ≈ -2.5, x ≈ ±2..3
 	match facing:
 		"right":
-			pivot.position = Vector2(4.5, 9.0 + bob_y)
+			pivot.position = Vector2(2.0, -2.5 + bob_y)
 			pivot.scale = Vector2(1.0, 1.0)
-			pivot.rotation = 0.30 + sway
+			pivot.rotation = 0.28 + sway
 			set_weapon_depth(pivot, false)
 		"left":
 			# Cermin horizontal simetris penuh terhadap hadap kanan
-			pivot.position = Vector2(-4.5, 9.0 + bob_y)
+			pivot.position = Vector2(-2.0, -2.5 + bob_y)
 			pivot.scale = Vector2(-1.0, 1.0)
-			pivot.rotation = -(0.30 + sway)
+			pivot.rotation = -(0.28 + sway)
 			set_weapon_depth(pivot, false)
 		"up":
-			pivot.position = Vector2(4.5, 8.0 + bob_y)
+			pivot.position = Vector2(3.0, -3.5 + bob_y)
 			pivot.scale = Vector2(1.0, 1.0)
-			pivot.rotation = -0.15 + sway
+			pivot.rotation = -0.18 + sway
 			set_weapon_depth(pivot, true)
 		_:
-			pivot.position = Vector2(4.5, 9.5 + bob_y)
+			pivot.position = Vector2(3.0, -2.5 + bob_y)
 			pivot.scale = Vector2(1.0, 1.0)
-			pivot.rotation = 1.15 + sway
+			pivot.rotation = 0.72 + sway
 			set_weapon_depth(pivot, false)
 
 
@@ -187,8 +187,8 @@ static func update_player_swing_pose(
 		var t := (p - 0.72) / 0.28
 		offset_ang = lerpf(half_sweep * 1.12, half_sweep * 0.85, t)
 
-	var reach := 5.5 if p >= 0.18 and p <= 0.78 else 4.2
-	var hand_center := Vector2(0.0, 6.5) if norm_dir.y < -0.5 else Vector2(0.0, 8.5)
+	var reach := 3.2 if p >= 0.18 and p <= 0.78 else 2.4
+	var hand_center := Vector2(0.0, -4.5) if norm_dir.y < -0.5 else Vector2(0.0, -3.0)
 	pivot.position = hand_center + (norm_dir * reach)
 
 	# Cermin simetris penuh saat menebas ke kiri agar arah ayunan atas->bawah identik kiri & kanan

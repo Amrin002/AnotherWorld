@@ -6,6 +6,7 @@ class_name ActionEnemy
 
 signal hp_changed(current_hp: int, max_hp: int)
 signal defeated(enemy: ActionEnemy)
+signal boss_phase_changed(new_phase: int)
 
 enum AIState { IDLE, PATROL, CHASE, TELEGRAPH, ATTACK, HURT, DEAD }
 
@@ -58,15 +59,15 @@ const MONSTER_CATALOG: Dictionary = {
 	},
 	"goblin_archer": {
 		"name": "Goblin Archer",
-		"hp": 72,
-		"atk": 13,
-		"def": 3,
+		"hp": 96,
+		"atk": 14,
+		"def": 4,
 		"speed": 42.0,
 		"aggro": 155.0,
 		"range": 96.0,
 		"hit_radius": 11.5,
-		"exp": 32,
-		"gold": 22,
+		"exp": 42,
+		"gold": 26,
 		"sprite": "res://assets/sprites/custom/mobs/goblin_archer.png",
 		"scale": 0.105,
 		"tint": Color.WHITE,
@@ -79,6 +80,78 @@ const MONSTER_CATALOG: Dictionary = {
 		"weapon_scale": 0.85,
 		"projectile_kind": "arrow",
 		"vfx_color": Color(1.0, 0.84, 0.44, 0.92),
+	},
+	"blue_slime": {
+		"name": "Aqua Slime",
+		"hp": 82,
+		"atk": 12,
+		"def": 4,
+		"speed": 39.0,
+		"aggro": 118.0,
+		"range": 30.0,
+		"hit_radius": 11.5,
+		"exp": 32,
+		"gold": 20,
+		"sprite": "res://assets/sprites/custom/mobs/blue_slime.png",
+		"scale": 0.102,
+		"tint": Color.WHITE,
+		"is_boss": false,
+		"telegraph_sec": 0.42,
+		"attack_cd": 0.92,
+		"kb_resist": 0.95,
+		"attack_style": "slime_ram",
+		"weapon": "",
+		"weapon_scale": 0.85,
+		"vfx_color": Color(0.38, 0.86, 1.0, 0.92),
+	},
+	"fire_slime": {
+		"name": "Ember Slime",
+		"hp": 150,
+		"atk": 22,
+		"def": 7,
+		"speed": 44.0,
+		"aggro": 148.0,
+		"range": 34.0,
+		"hit_radius": 12.5,
+		"exp": 78,
+		"gold": 48,
+		"sprite": "res://assets/sprites/custom/mobs/fire_slime.png",
+		"scale": 0.115,
+		"tint": Color.WHITE,
+		"is_boss": false,
+		"telegraph_sec": 0.42,
+		"attack_cd": 0.95,
+		"kb_resist": 0.85,
+		"attack_style": "slime_ram",
+		"weapon": "",
+		"weapon_scale": 0.88,
+		"projectile_kind": "magic_orb",
+		"bonus_projectile": true,
+		"vfx_color": Color(1.0, 0.46, 0.16, 0.94),
+	},
+	"goblin_shaman": {
+		"name": "Goblin Shaman",
+		"hp": 155,
+		"atk": 24,
+		"def": 7,
+		"speed": 44.0,
+		"aggro": 175.0,
+		"range": 104.0,
+		"hit_radius": 12.5,
+		"exp": 95,
+		"gold": 58,
+		"sprite": "res://assets/sprites/custom/mobs/goblin_shaman.png",
+		"scale": 0.118,
+		"tint": Color.WHITE,
+		"is_boss": false,
+		"telegraph_sec": 0.48,
+		"attack_cd": 1.18,
+		"kb_resist": 0.86,
+		"attack_style": "ranged_shot",
+		"weapon": "",
+		"weapon_scale": 0.95,
+		"projectile_kind": "magic_orb",
+		"vfx_color": Color(0.74, 0.42, 1.0, 0.94),
 	},
 	"cave_golem": {
 		"name": "Cave Golem",
@@ -226,6 +299,10 @@ var mob_id: String = ""
 var monster_code: String = "forest_slime"
 var display_name: String = "Forest Slime"
 var is_boss: bool = false
+var is_elite: bool = false
+var dungeon_floor: int = 0
+var boss_phase: int = 1
+var is_enraged: bool = false
 var max_hp: int = 55
 var current_hp: int = 55
 var attack_power: int = 9
@@ -266,6 +343,7 @@ var _bob_phase: float = 0.0
 
 var _sprite: Sprite2D = null
 var _shadow: Polygon2D = null
+var _aura_ring: Polygon2D = null
 var _collider: CollisionShape2D = null
 var _name_label: Label = null
 var _hp_bg: ColorRect = null
@@ -274,6 +352,7 @@ var _warn_label: Label = null
 var _weapon_pivot: Node2D = null
 var _weapon_sprite: Sprite2D = null
 var _telegraph_node: Polygon2D = null
+var _pending_kill_confirm_timer: float = 0.0
 
 
 static func spawn_enemy(
@@ -282,11 +361,15 @@ static func spawn_enemy(
 	spawn_pos: Vector2,
 	respawn_sec: float = 14.0,
 	leash_rad: float = 90.0,
-	net_mob_id: String = ""
+	net_mob_id: String = "",
+	floor_num: int = 0,
+	elite: bool = false
 ) -> ActionEnemy:
 	var enemy := ActionEnemy.new()
 	enemy.mob_id = net_mob_id
 	enemy.monster_code = code
+	enemy.dungeon_floor = floor_num
+	enemy.is_elite = elite
 	enemy.position = spawn_pos
 	enemy.home_position = spawn_pos
 	enemy.respawn_seconds = respawn_sec
@@ -311,7 +394,6 @@ func _apply_catalog_stats() -> void:
 	var cfg: Dictionary = MONSTER_CATALOG.get(monster_code, MONSTER_CATALOG["forest_slime"])
 	display_name = str(cfg["name"])
 	max_hp = int(cfg["hp"])
-	current_hp = max_hp
 	attack_power = int(cfg["atk"])
 	defense = int(cfg["def"])
 	move_speed = float(cfg["speed"])
@@ -321,9 +403,10 @@ func _apply_catalog_stats() -> void:
 	exp_reward = int(cfg["exp"])
 	gold_reward = int(cfg["gold"])
 	is_boss = bool(cfg["is_boss"])
+	if is_boss:
+		is_elite = false
 	_base_tint = cfg["tint"]
 	var s := float(cfg["scale"])
-	_base_scale = Vector2(s, s)
 	_telegraph_sec = float(cfg["telegraph_sec"])
 	_attack_cd_duration = float(cfg["attack_cd"])
 	_kb_resist = float(cfg["kb_resist"])
@@ -333,6 +416,27 @@ func _apply_catalog_stats() -> void:
 	_projectile_kind = str(cfg.get("projectile_kind", "magic_orb"))
 	_bonus_projectile = bool(cfg.get("bonus_projectile", false))
 	_vfx_color = cfg.get("vfx_color", Color(1.0, 0.45, 0.35, 0.9))
+
+	# AC-009: Scaling kesulitan progresif lantai dungeon & varian Elite
+	var depth_mult := 1.0 if (is_boss or dungeon_floor <= 1) else (1.0 + float(mini(15, dungeon_floor) - 1) * 0.05)
+	var hp_mult := depth_mult * (1.40 if is_elite else 1.0)
+	var atk_mult := (1.0 + (depth_mult - 1.0) * 0.65) * (1.25 if is_elite else 1.0)
+	var def_mult := (1.0 + (depth_mult - 1.0) * 0.50) * (1.20 if is_elite else 1.0)
+	var rew_mult := (1.0 + (depth_mult - 1.0) * 0.70) * (1.50 if is_elite else 1.0)
+
+	max_hp = maxi(10, int(round(float(max_hp) * hp_mult)))
+	current_hp = max_hp
+	attack_power = maxi(4, int(round(float(attack_power) * atk_mult)))
+	defense = maxi(1, int(round(float(defense) * def_mult)))
+	exp_reward = maxi(10, int(round(float(exp_reward) * rew_mult)))
+	gold_reward = maxi(5, int(round(float(gold_reward) * rew_mult)))
+	if is_elite:
+		display_name = "[ELITE] %s" % display_name
+		s *= 1.14
+		move_speed *= 1.08
+		_kb_resist *= 0.78
+		_base_tint = _base_tint.lerp(Color(1.0, 0.88, 0.54), 0.25)
+	_base_scale = Vector2(s, s)
 
 
 func _build_visuals() -> void:
@@ -358,6 +462,21 @@ func _build_visuals() -> void:
 	_shadow.position = Vector2(0, 6 if is_boss else 4)
 	_shadow.z_index = -1
 	add_child(_shadow)
+
+	# Cincin aura Elite (emas) atau Boss Phase 2 Enrage (merah menyala)
+	_aura_ring = Polygon2D.new()
+	var aura_pts := PackedVector2Array()
+	var arx := 18.0 if is_boss else 13.0
+	var ary := 8.5 if is_boss else 6.0
+	for i in range(16):
+		var aa := float(i) * TAU / 16.0
+		aura_pts.append(Vector2(cos(aa) * arx, sin(aa) * ary))
+	_aura_ring.polygon = aura_pts
+	_aura_ring.position = Vector2(0, 5 if is_boss else 3)
+	_aura_ring.z_index = -1
+	_aura_ring.color = Color(1.0, 0.80, 0.24, 0.34) if is_elite else Color(1.0, 0.22, 0.30, 0.42)
+	_aura_ring.visible = is_elite
+	add_child(_aura_ring)
 
 	# Collider tubuh (kaki)
 	_collider = CollisionShape2D.new()
@@ -389,11 +508,12 @@ func _build_visuals() -> void:
 	var top_y := -34.0 if is_boss else -23.0
 	_name_label = Label.new()
 	_name_label.text = display_name
-	_name_label.position = Vector2(-44, top_y - 11.0)
-	_name_label.size = Vector2(88, 12)
+	_name_label.position = Vector2(-54, top_y - 11.0)
+	_name_label.size = Vector2(108, 12)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.add_theme_font_size_override("font_size", 7)
-	_name_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.56) if is_boss else Color(1.0, 0.94, 0.88))
+	var name_col := Color(1.0, 0.84, 0.56) if is_boss else (Color(1.0, 0.88, 0.36) if is_elite else Color(1.0, 0.94, 0.88))
+	_name_label.add_theme_color_override("font_color", name_col)
 	_name_label.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.08))
 	_name_label.add_theme_constant_override("outline_size", 2)
 	add_child(_name_label)
@@ -445,6 +565,17 @@ func _physics_process(delta: float) -> void:
 		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
 		if _hit_flash_timer <= 0.0 and _state != AIState.TELEGRAPH and _sprite != null:
 			_sprite.modulate = _base_tint
+
+	if _pending_kill_confirm_timer > 0.0:
+		_pending_kill_confirm_timer = maxf(0.0, _pending_kill_confirm_timer - delta)
+		if _pending_kill_confirm_timer <= 0.0 and current_hp <= 1:
+			if GameState.is_ws_connected and not mob_id.is_empty():
+				var sync_floor := dungeon_floor if GameState.current_region == "ancient_depths" else 0
+				NetworkManager.send_request_mobs_sync(GameState.current_region, sync_floor)
+			else:
+				current_hp = 0
+				_die()
+				return
 
 	var target := _find_local_player()
 
@@ -659,6 +790,8 @@ func _step_attack_motion_and_hit(progress: float, target: Node2D) -> void:
 				_spawn_slime_ram_vfx()
 				if AudioManager.has_method("play_named_sfx"):
 					AudioManager.play_named_sfx("slime_bounce")
+				if _bonus_projectile:
+					_fire_enemy_projectile(int(round(float(attack_power) * 0.78)))
 			if not _attack_hit_applied and progress >= 0.12 and target != null and is_instance_valid(target):
 				if global_position.distance_to(target.global_position) <= (hit_radius + 14.0):
 					_deal_damage_to_player(target)
@@ -682,22 +815,26 @@ func _step_attack_motion_and_hit(progress: float, target: Node2D) -> void:
 				_spawn_weapon_slash_vfx()
 				if AudioManager.has_method("play_named_sfx"):
 					AudioManager.play_named_sfx("slash")
-				if _bonus_projectile:
+				if is_enraged:
+					_fire_enemy_projectile_fan(int(round(float(attack_power) * 0.78)))
+				elif _bonus_projectile:
 					_fire_enemy_projectile(int(round(float(attack_power) * 0.8)))
 			if not _attack_hit_applied and progress >= 0.22 and progress <= 0.75:
 				_try_hit_cone(target, attack_range + (14.0 if is_boss else 9.0), -0.05)
 
 		"heavy_smash":
-			# Berhenti di tempat dan menghantam tanah (AoE shockwave)
+			# Berhenti di tempat dan menghantam tanah (AoE shockwave + Phase 2 radial burst)
 			velocity = _attack_dir * (move_speed * 0.45 if progress < 0.25 else 0.0)
 			if not _attack_vfx_spawned and progress >= 0.34:
 				_attack_vfx_spawned = true
 				_spawn_heavy_smash_vfx()
 				if AudioManager.has_method("play_named_sfx"):
 					AudioManager.play_named_sfx("heavy_slam")
+				if is_enraged:
+					_fire_enemy_projectile_fan(int(round(float(attack_power) * 0.72)))
 			if not _attack_hit_applied and progress >= 0.36 and progress <= 0.72 and target != null and is_instance_valid(target):
 				var slam_center := global_position + (_attack_dir * 12.0)
-				var aoe_rad := 39.0 if is_boss else 29.0
+				var aoe_rad := (44.0 if is_enraged else 39.0) if is_boss else 29.0
 				if slam_center.distance_to(target.global_position) <= aoe_rad:
 					_deal_damage_to_player(target)
 
@@ -705,7 +842,10 @@ func _step_attack_motion_and_hit(progress: float, target: Node2D) -> void:
 			velocity = Vector2.ZERO
 			if not _attack_vfx_spawned and progress >= 0.20:
 				_attack_vfx_spawned = true
-				_fire_enemy_projectile(attack_power)
+				if is_elite:
+					_fire_enemy_projectile_fan(int(round(float(attack_power) * 0.85)), 2)
+				else:
+					_fire_enemy_projectile(attack_power)
 				if AudioManager.has_method("play_named_sfx"):
 					AudioManager.play_named_sfx("magic_cast" if _projectile_kind == "magic_orb" else "slash")
 				_attack_hit_applied = true
@@ -726,13 +866,24 @@ func _deal_damage_to_player(target: Node2D) -> void:
 		_attack_hit_applied = true
 
 
-func _fire_enemy_projectile(dmg: int) -> void:
+func _fire_enemy_projectile(dmg: int, dir_override: Vector2 = Vector2.ZERO) -> void:
 	var host := get_parent()
 	if host == null:
 		return
-	var spawn_pt := position + (_attack_dir * 12.0) + Vector2(0, -6)
+	var shot_dir := dir_override if dir_override.length_squared() > 0.01 else _attack_dir
+	var spawn_pt := position + (shot_dir * 12.0) + Vector2(0, -6)
 	var spd := 142.0 if _projectile_kind == "arrow" else 124.0
-	EnemyProjectile.spawn_projectile(host, spawn_pt, _attack_dir, dmg, mob_id, _projectile_kind, _vfx_color, spd)
+	EnemyProjectile.spawn_projectile(host, spawn_pt, shot_dir, dmg, mob_id, _projectile_kind, _vfx_color, spd)
+
+
+func _fire_enemy_projectile_fan(dmg: int, count: int = 3) -> void:
+	var spread := 0.34 if count == 3 else 0.22
+	if count == 2:
+		_fire_enemy_projectile(dmg, _attack_dir.rotated(-spread * 0.5))
+		_fire_enemy_projectile(dmg, _attack_dir.rotated(spread * 0.5))
+		return
+	for offset in [-1.0, 0.0, 1.0]:
+		_fire_enemy_projectile(dmg, _attack_dir.rotated(offset * spread))
 
 
 func _finish_attack_state() -> void:
@@ -917,6 +1068,9 @@ func _animate_body_and_weapon(delta: float) -> void:
 	var sy := 1.0 - sin(_bob_phase) * (0.06 if moving else 0.04)
 	_sprite.scale = Vector2(_base_scale.x * sx, _base_scale.y * sy)
 	_sprite.rotation = sin(_bob_phase) * (0.08 if moving else 0.0)
+	if _aura_ring != null and _aura_ring.visible:
+		var pulse := 1.0 + sin(Time.get_ticks_msec() * (0.014 if is_enraged else 0.006)) * 0.14
+		_aura_ring.scale = Vector2(pulse, pulse)
 	if _weapon_pivot != null:
 		WeaponVisualHelper.update_enemy_weapon_pose(_weapon_pivot, "idle", facing_left, _attack_dir, _bob_phase, body_y, hand_reach)
 
@@ -927,7 +1081,11 @@ func receive_hit(raw_damage: int, is_crit: bool, kb_dir: Vector2, kb_force: floa
 	var dmg := maxi(2, raw_damage - int(floor(float(defense) * 0.35)))
 	var online_authoritative := GameState.is_ws_connected and not mob_id.is_empty()
 	if online_authoritative:
-		current_hp = maxi(1, current_hp - dmg)
+		if current_hp - dmg <= 0:
+			current_hp = 1
+			_pending_kill_confirm_timer = 1.15
+		else:
+			current_hp = maxi(1, current_hp - dmg)
 	else:
 		current_hp = maxi(0, current_hp - dmg)
 	_refresh_mini_hp_bar()
@@ -948,12 +1106,42 @@ func receive_hit(raw_damage: int, is_crit: bool, kb_dir: Vector2, kb_force: floa
 		_die()
 		return
 
+	_check_or_trigger_boss_phase_2()
+
 	# Boss lebih tahan terhadap stun/knockback dibanding monster biasa
 	_knockback_velocity = kb_dir * (kb_force * _kb_resist)
 	if not is_boss or _state != AIState.ATTACK:
 		_hide_telegraph()
 		_state = AIState.HURT
 		_state_timer = 0.11 if is_boss else 0.22
+
+
+func _check_or_trigger_boss_phase_2(force_enrage: bool = false) -> void:
+	if not is_boss or is_enraged or _state == AIState.DEAD:
+		return
+	if not force_enrage and current_hp > int(float(max_hp) * 0.50):
+		return
+	boss_phase = 2
+	is_enraged = true
+	attack_power = maxi(attack_power + 4, int(round(float(attack_power) * 1.25)))
+	move_speed *= 1.20
+	_attack_cd_duration = maxf(0.45, _attack_cd_duration * 0.75)
+	_telegraph_sec = maxf(0.28, _telegraph_sec * 0.85)
+	_bonus_projectile = true
+	_base_tint = _base_tint.lerp(Color(1.0, 0.34, 0.42), 0.38)
+	if _sprite != null:
+		_sprite.modulate = _base_tint
+	if _aura_ring != null:
+		_aura_ring.color = Color(1.0, 0.22, 0.34, 0.48)
+		_aura_ring.visible = true
+	if _name_label != null:
+		_name_label.text = "%s [ENRAGE]" % display_name
+		_name_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.40))
+	var host := get_parent()
+	if host != null:
+		MapVisualHelper.spawn_world_floating_text(host, position + Vector2(0, -40), "PHASE 2 ENRAGE!", Color(1.0, 0.32, 0.38))
+		MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -8), Color(1.0, 0.26, 0.38), 14)
+	boss_phase_changed.emit(2)
 
 
 func _refresh_mini_hp_bar() -> void:
@@ -970,7 +1158,7 @@ func _die() -> void:
 	if _collider != null:
 		_collider.set_deferred("disabled", true)
 
-	var drop_pot := is_boss or randf() < 0.35
+	var drop_pot := is_boss or is_elite or randf() < 0.35
 	var reward := GameState.grant_action_reward(exp_reward, gold_reward, drop_pot)
 
 	var host := get_parent()
@@ -997,11 +1185,14 @@ func _die() -> void:
 		tw.tween_callback(queue_free)
 
 
-func apply_network_sync(hp_val: int, max_hp_val: int, is_alive_val: bool) -> void:
+func apply_network_sync(hp_val: int, max_hp_val: int, is_alive_val: bool, enraged_val: bool = false) -> void:
+	_pending_kill_confirm_timer = 0.0
 	max_hp = maxi(1, max_hp_val)
 	current_hp = clampi(hp_val, 0, max_hp)
 	_refresh_mini_hp_bar()
 	hp_changed.emit(current_hp, max_hp)
+	if enraged_val and is_alive_val:
+		_check_or_trigger_boss_phase_2(true)
 	if not is_alive_val and _state != AIState.DEAD:
 		_state = AIState.DEAD
 		_hide_telegraph()
@@ -1014,12 +1205,15 @@ func apply_network_sync(hp_val: int, max_hp_val: int, is_alive_val: bool) -> voi
 		_respawn()
 
 
-func apply_remote_damage(dmg: int, is_crit: bool, hp_after: int, kb_dir: Vector2, show_popup: bool = true) -> void:
+func apply_remote_damage(dmg: int, is_crit: bool, hp_after: int, kb_dir: Vector2, show_popup: bool = true, enraged_val: bool = false) -> void:
 	if _state == AIState.DEAD:
 		return
+	_pending_kill_confirm_timer = 0.0
 	current_hp = clampi(hp_after, 0, max_hp)
 	_refresh_mini_hp_bar()
 	hp_changed.emit(current_hp, max_hp)
+	if enraged_val:
+		_check_or_trigger_boss_phase_2(true)
 	if show_popup:
 		var host := get_parent()
 		if host != null:
@@ -1040,6 +1234,7 @@ func apply_remote_damage(dmg: int, is_crit: bool, hp_after: int, kb_dir: Vector2
 func apply_remote_kill(reward_override: Dictionary = {}) -> void:
 	if _state == AIState.DEAD:
 		return
+	_pending_kill_confirm_timer = 0.0
 	current_hp = 0
 	_refresh_mini_hp_bar()
 	hp_changed.emit(0, max_hp)

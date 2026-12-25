@@ -1,8 +1,10 @@
-"""Mesin Real-Time Action RPG Combat Hybrid Authoritative di server (AC-004 & AC-005).
+"""Mesin Real-Time Action RPG Combat Hybrid Authoritative di server (AC-004, AC-005, AC-009, AC-010).
 
 Server memegang sumber kebenaran untuk:
-- Status & HP monster/Boss per wilayah/lantai (`world_mobs_sync`)
-- Validasi attack cooldown, Combat Stamina, jarak serangan, & perhitungan damage/CRIT
+- Status, HP, Elite aura, progressive depth scaling, & Boss Phase 2 Enrage per wilayah/lantai (`world_mobs_sync`)
+- Gelombang multi-mob deterministik Ancient Depths Lt. 1-15 & variasi monster Whispering Forest
+- Validasi attack cooldown, Combat Stamina, Mana (MP) & regenerasi pasif, jarak serangan, & damage/CRIT
+- Skill/Magic aktif (`whirlwind`, `fireball`, `healing_light`) beserta syarat `INT >= 10` & heal co-op rekan
 - Pembagian Individual Drop & Full EXP (3A) untuk seluruh kontributor
 - Status Downed/KO, Co-op Revive Herb, & Soft Death Penalty 5% Personal Gold (5A)
 """
@@ -18,11 +20,52 @@ from app.game_server.combat_engine import get_monster_definition
 
 ATTACK_STAMINA_COST = 16.0
 MIN_ATTACK_INTERVAL_SEC = 0.26
-STAMINA_REGEN_PER_SEC = 28.0
+STAMINA_REGEN_PER_SEC = 30.0
+MP_REGEN_DELAY_SEC = 0.75
 PLAYER_IFRAME_SEC = 0.65
-MAX_ATTACK_RANGE_PX = 105.0  # Toleransi latensi jaringan hybrid authoritative
+MAX_ATTACK_RANGE_PX = 125.0  # Toleransi latensi jaringan hybrid authoritative
 MAX_REVIVE_RANGE_PX = 95.0
 FOREST_RESPAWN_SECONDS = 14.0
+MAGIC_MIN_INT = 10
+BOSS_PHASE_2_HP_RATIO = 0.50
+BOSS_PHASE_2_ATK_MULT = 1.25
+FIREBALL_IMPACT_WINDOW_SEC = 1.65
+
+SKILL_DEFINITIONS: dict[str, dict[str, Any]] = {
+    "whirlwind": {
+        "name": "Whirlwind Slash",
+        "cost_type": "stamina",
+        "cost": 28.0,
+        "cooldown": 4.0,
+        "min_int": 0,
+        "max_range_px": 118.0,
+        "damage_mult": 1.45,
+        "stat_key": "physical_atk",
+        "heal_radius_px": 0.0,
+    },
+    "fireball": {
+        "name": "Fireball",
+        "cost_type": "mp",
+        "cost": 22.0,
+        "cooldown": 2.5,
+        "min_int": MAGIC_MIN_INT,
+        "max_range_px": 240.0,
+        "damage_mult": 1.60,
+        "stat_key": "magic_atk",
+        "heal_radius_px": 0.0,
+    },
+    "healing_light": {
+        "name": "Healing Light",
+        "cost_type": "mp",
+        "cost": 28.0,
+        "cooldown": 8.0,
+        "min_int": MAGIC_MIN_INT,
+        "max_range_px": 100.0,
+        "damage_mult": 0.45,
+        "stat_key": "magic_atk",
+        "heal_radius_px": 135.0,
+    },
+}
 
 QUICK_ITEMS: dict[str, dict[str, Any]] = {
     "health_potion_s": {
@@ -51,11 +94,93 @@ QUICK_ITEMS: dict[str, dict[str, Any]] = {
     },
 }
 
+# AC-009: Variasi monster Whispering Forest (melee, swift, aqua slime, ranged archer)
 FOREST_DEFAULT_SPAWNS: list[tuple[str, str, float, float]] = [
     ("wf_slime_1", "forest_slime", 190.0, 128.0),
     ("wf_wolf_1", "shadow_wolf", 340.0, 178.0),
     ("wf_slime_2", "forest_slime", 238.0, 198.0),
+    ("wf_blue_slime_1", "blue_slime", 146.0, 188.0),
+    ("wf_archer_1", "goblin_archer", 364.0, 108.0),
 ]
+
+# AC-009: Blueprint gelombang multi-mob deterministik Ancient Depths Lantai 1-15
+# Tuple: (mob_id_suffix, monster_code, x, y, is_elite)
+DUNGEON_FLOOR_WAVES: dict[int, list[tuple[str, str, float, float, bool]]] = {
+    1: [
+        ("guard", "cave_golem", 290.0, 148.0, False),
+        ("m2", "blue_slime", 236.0, 188.0, False),
+    ],
+    2: [
+        ("guard", "cave_golem", 290.0, 148.0, False),
+        ("m2", "goblin_archer", 344.0, 112.0, False),
+    ],
+    3: [
+        ("guard", "cave_golem", 286.0, 148.0, False),
+        ("m2", "goblin_archer", 352.0, 108.0, False),
+        ("m3", "blue_slime", 238.0, 192.0, False),
+    ],
+    4: [
+        ("guard", "cave_golem", 286.0, 148.0, True),
+        ("m2", "goblin_archer", 352.0, 104.0, False),
+        ("m3", "goblin_shaman", 344.0, 192.0, False),
+    ],
+    5: [
+        ("guard", "ancient_guardian", 290.0, 148.0, False),
+    ],
+    6: [
+        ("guard", "crystal_spider", 286.0, 148.0, False),
+        ("m2", "fire_slime", 238.0, 190.0, False),
+        ("m3", "goblin_archer", 350.0, 108.0, False),
+    ],
+    7: [
+        ("guard", "crystal_spider", 286.0, 146.0, False),
+        ("m2", "goblin_shaman", 352.0, 110.0, False),
+        ("m3", "fire_slime", 242.0, 192.0, False),
+    ],
+    8: [
+        ("guard", "crystal_spider", 286.0, 146.0, True),
+        ("m2", "goblin_shaman", 354.0, 108.0, False),
+        ("m3", "cave_golem", 238.0, 190.0, False),
+    ],
+    9: [
+        ("guard", "crystal_spider", 282.0, 142.0, True),
+        ("m2", "goblin_shaman", 354.0, 104.0, False),
+        ("m3", "fire_slime", 240.0, 192.0, False),
+        ("m4", "goblin_archer", 348.0, 192.0, False),
+    ],
+    10: [
+        ("guard", "obsidian_knight", 290.0, 148.0, False),
+        ("m2", "goblin_shaman", 354.0, 106.0, False),
+    ],
+    11: [
+        ("guard", "void_stalker", 292.0, 144.0, False),
+        ("m2", "fire_slime", 236.0, 188.0, True),
+        ("m3", "crystal_spider", 344.0, 186.0, False),
+    ],
+    12: [
+        ("guard", "void_stalker", 292.0, 144.0, False),
+        ("m2", "goblin_shaman", 356.0, 106.0, True),
+        ("m3", "fire_slime", 236.0, 192.0, False),
+        ("m4", "cave_golem", 246.0, 106.0, False),
+    ],
+    13: [
+        ("guard", "void_stalker", 288.0, 142.0, True),
+        ("m2", "goblin_shaman", 356.0, 106.0, False),
+        ("m3", "crystal_spider", 238.0, 190.0, True),
+        ("m4", "fire_slime", 348.0, 192.0, False),
+    ],
+    14: [
+        ("guard", "void_stalker", 286.0, 140.0, True),
+        ("m2", "void_stalker", 356.0, 106.0, False),
+        ("m3", "goblin_shaman", 352.0, 194.0, True),
+        ("m4", "fire_slime", 236.0, 190.0, True),
+    ],
+    15: [
+        ("guard", "abyssal_overlord", 290.0, 148.0, False),
+        ("m2", "void_stalker", 354.0, 106.0, False),
+        ("m3", "goblin_shaman", 352.0, 194.0, False),
+    ],
+}
 
 
 def get_dungeon_floor_monster_code(floor: int) -> str:
@@ -72,9 +197,43 @@ def get_dungeon_floor_monster_code(floor: int) -> str:
     return "cave_golem"
 
 
+def get_dungeon_floor_wave_blueprint(floor: int) -> list[dict[str, Any]]:
+    """Mengembalikan daftar deterministik spawn monster untuk lantai dungeon 1-15."""
+    clamped = max(1, min(15, int(floor)))
+    wave = DUNGEON_FLOOR_WAVES.get(clamped)
+    if not wave:
+        code = get_dungeon_floor_monster_code(clamped)
+        wave = [("guard", code, 290.0, 148.0, False)]
+    return [
+        {
+            "mob_id": f"ad_f{clamped}_{suffix}",
+            "code": code,
+            "x": sx,
+            "y": sy,
+            "is_elite": is_elite,
+        }
+        for suffix, code, sx, sy, is_elite in wave
+    ]
+
+
+def compute_depth_scaling(floor: int, is_boss: bool, is_elite: bool) -> dict[str, float]:
+    """Menghitung pengganda kesulitan progresif berdasarkan kedalaman lantai & status Elite (AC-009)."""
+    depth_mult = 1.0 if is_boss or floor <= 1 else (1.0 + (min(15, floor) - 1) * 0.05)
+    hp_mult = depth_mult * (1.40 if is_elite else 1.0)
+    atk_mult = (1.0 + (depth_mult - 1.0) * 0.65) * (1.25 if is_elite else 1.0)
+    def_mult = (1.0 + (depth_mult - 1.0) * 0.50) * (1.20 if is_elite else 1.0)
+    reward_mult = (1.0 + (depth_mult - 1.0) * 0.70) * (1.50 if is_elite else 1.0)
+    return {
+        "hp_mult": round(hp_mult, 3),
+        "atk_mult": round(atk_mult, 3),
+        "def_mult": round(def_mult, 3),
+        "reward_mult": round(reward_mult, 3),
+    }
+
+
 @dataclass
 class WorldMob:
-    """State otoritatif satu monster atau Boss aktif di dalam WorldRoom."""
+    """State otoritatif satu monster, Elite, atau Boss aktif di dalam WorldRoom."""
 
     mob_id: str
     code: str
@@ -90,10 +249,29 @@ class WorldMob:
     exp_reward: int
     gold_reward: int
     is_boss: bool = False
+    is_elite: bool = False
+    phase: int = 1
+    enraged: bool = False
+    base_atk: int = 0
     alive: bool = True
     respawn_seconds: float = 0.0
     respawn_at_mono: float = 0.0
     contributors: set[str] = field(default_factory=set)
+
+    def __post_init__(self) -> None:
+        if self.base_atk <= 0:
+            self.base_atk = self.atk
+
+    def check_boss_phase_transition(self) -> bool:
+        """Memicu Boss Phase 2 Enrage saat HP Boss <= 50% (AC-009)."""
+        if not self.is_boss or not self.alive or self.enraged:
+            return False
+        if self.hp > 0 and self.hp <= int(self.max_hp * BOSS_PHASE_2_HP_RATIO):
+            self.phase = 2
+            self.enraged = True
+            self.atk = max(self.base_atk + 4, int(round(self.base_atk * BOSS_PHASE_2_ATK_MULT)))
+            return True
+        return False
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
@@ -107,6 +285,9 @@ class WorldMob:
             "hp": self.hp,
             "max_hp": self.max_hp,
             "is_boss": self.is_boss,
+            "is_elite": self.is_elite,
+            "phase": self.phase,
+            "enraged": self.enraged,
             "alive": self.alive,
         }
 
@@ -127,24 +308,37 @@ class ActionCombatManager:
         x: float,
         y: float,
         respawn_seconds: float,
+        is_elite: bool = False,
     ) -> WorldMob:
         defn = get_monster_definition(code)
-        max_hp = int(defn["max_hp"])
+        is_boss = bool(defn.get("is_boss", False))
+        scale = compute_depth_scaling(floor if region == "ancient_depths" else 0, is_boss, is_elite)
+        max_hp = max(10, int(round(int(defn["max_hp"]) * scale["hp_mult"])))
+        atk = max(4, int(round(int(defn["atk"]) * scale["atk_mult"])))
+        defense = max(1, int(round(int(defn["defense"]) * scale["def_mult"])))
+        exp_reward = max(10, int(round(int(defn["exp_reward"]) * scale["reward_mult"])))
+        gold_reward = max(5, int(round(int(defn["gold_reward"]) * scale["reward_mult"])))
+        base_name = str(defn["name"])
+        display_name = f"[ELITE] {base_name}" if is_elite and not is_boss else base_name
         return WorldMob(
             mob_id=mob_id,
             code=code,
-            name=str(defn["name"]),
+            name=display_name,
             region=region,
             floor=floor,
             x=x,
             y=y,
             max_hp=max_hp,
             hp=max_hp,
-            atk=int(defn["atk"]),
-            defense=int(defn["defense"]),
-            exp_reward=int(defn["exp_reward"]),
-            gold_reward=int(defn["gold_reward"]),
-            is_boss=bool(defn.get("is_boss", False)),
+            atk=atk,
+            base_atk=atk,
+            defense=defense,
+            exp_reward=exp_reward,
+            gold_reward=gold_reward,
+            is_boss=is_boss,
+            is_elite=is_elite and not is_boss,
+            phase=1,
+            enraged=False,
             alive=True,
             respawn_seconds=respawn_seconds,
         )
@@ -171,19 +365,20 @@ class ActionCombatManager:
                         x=sx,
                         y=sy,
                         respawn_seconds=FOREST_RESPAWN_SECONDS,
+                        is_elite=False,
                     )
             elif region == "ancient_depths" and 1 <= norm_floor <= 15:
-                code = get_dungeon_floor_monster_code(norm_floor)
-                mob_id = f"ad_f{norm_floor}_guard"
-                mobs[mob_id] = self._build_mob(
-                    mob_id=mob_id,
-                    code=code,
-                    region=region,
-                    floor=norm_floor,
-                    x=290.0,
-                    y=148.0,
-                    respawn_seconds=0.0,
-                )
+                for entry in get_dungeon_floor_wave_blueprint(norm_floor):
+                    mobs[entry["mob_id"]] = self._build_mob(
+                        mob_id=str(entry["mob_id"]),
+                        code=str(entry["code"]),
+                        region=region,
+                        floor=norm_floor,
+                        x=float(entry["x"]),
+                        y=float(entry["y"]),
+                        respawn_seconds=0.0,
+                        is_elite=bool(entry["is_elite"]),
+                    )
             self._zones[key] = mobs
 
         zone = self._zones[key]
@@ -192,6 +387,9 @@ class ActionCombatManager:
             if not mob.alive and mob.respawn_seconds > 0.0 and now >= mob.respawn_at_mono:
                 mob.alive = True
                 mob.hp = mob.max_hp
+                mob.phase = 1
+                mob.enraged = False
+                mob.atk = mob.base_atk
                 mob.contributors.clear()
         return zone
 
@@ -204,22 +402,174 @@ class ActionCombatManager:
         zone = self.get_or_spawn_zone(region, floor, now_mono)
         return [m.to_public_dict() for m in zone.values()]
 
+    def is_zone_cleared(
+        self,
+        region: str,
+        floor: int = 0,
+        now_mono: float | None = None,
+    ) -> bool:
+        """Benar hanya jika seluruh monster pada zona/lantai sudah dikalahkan (AC-009/AC-010)."""
+        zone = self.get_or_spawn_zone(region, floor, now_mono)
+        return len(zone) > 0 and all(not m.alive for m in zone.values())
+
+    def count_alive_mobs(
+        self,
+        region: str,
+        floor: int = 0,
+        now_mono: float | None = None,
+    ) -> int:
+        zone = self.get_or_spawn_zone(region, floor, now_mono)
+        return sum(1 for m in zone.values() if m.alive)
+
     def regen_session_vitals(self, session: Any, now_mono: float | None = None) -> None:
-        """Meregenerasi Combat Stamina dan mengecek kedaluwarsa buff masakan."""
+        """Meregenerasi Combat Stamina, Mana (MP), dan mengecek kedaluwarsa buff masakan."""
         now = time.monotonic() if now_mono is None else now_mono
-        elapsed = max(0.0, now - float(session.last_stamina_ts))
+        elapsed_sta = max(0.0, now - float(session.last_stamina_ts))
         session.last_stamina_ts = now
-        if not session.is_downed and elapsed > 0.0:
-            # Beri jeda singkat setelah menyerang agar stamina tidak instan penuh
+        if not session.is_downed and elapsed_sta > 0.0:
             if now - float(session.last_attack_ts) >= 0.45:
                 session.stamina = min(
                     float(session.max_stamina),
-                    float(session.stamina) + (elapsed * STAMINA_REGEN_PER_SEC),
+                    float(session.stamina) + (elapsed_sta * STAMINA_REGEN_PER_SEC),
                 )
+
+        # Regenerasi Mana (MP) pasif berbasis INT/mp_regen_rate (AC-010)
+        if hasattr(session, "current_mp") and hasattr(session, "max_mp"):
+            last_mp_ts = float(getattr(session, "last_mp_ts", now))
+            elapsed_mp = max(0.0, now - last_mp_ts)
+            session.last_mp_ts = now
+            last_mp_cast = float(getattr(session, "last_mp_cast_ts", 0.0))
+            regen_rate = float(getattr(session, "mp_regen_rate", 6.25))
+            if not session.is_downed and elapsed_mp > 0.0 and (now - last_mp_cast) >= MP_REGEN_DELAY_SEC:
+                session.current_mp = min(
+                    float(session.max_mp),
+                    float(session.current_mp) + (elapsed_mp * regen_rate),
+                )
+
         if session.buff_until_mono > 0.0 and now >= session.buff_until_mono:
             session.atk_buff = 0
             session.def_buff = 0
             session.buff_until_mono = 0.0
+
+    def _apply_damage_to_targets(
+        self,
+        session: Any,
+        zone: dict[str, WorldMob],
+        target_mob_ids: list[str],
+        mob_positions: dict[str, tuple[float, float]] | None,
+        base_power: int,
+        damage_mult: float,
+        crit_chance: float,
+        max_range_px: float,
+        now: float,
+        rand: Any,
+        skill_code: str | None = None,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], WorldMob | None]:
+        hits: list[dict[str, Any]] = []
+        killed: list[dict[str, Any]] = []
+        boss_engaged: WorldMob | None = None
+
+        seen_ids: set[str] = set()
+        for raw_id in target_mob_ids[:6]:
+            mob_id = str(raw_id)
+            if mob_id in seen_ids:
+                continue
+            seen_ids.add(mob_id)
+            mob = zone.get(mob_id)
+            if mob is None or not mob.alive:
+                continue
+
+            if mob_positions and mob_id in mob_positions:
+                mx, my = mob_positions[mob_id]
+                if math.isfinite(mx) and math.isfinite(my) and 0.0 <= mx <= 700.0 and 0.0 <= my <= 460.0:
+                    mob.x = mx
+                    mob.y = my
+
+            dist = math.hypot(mob.x - float(session.x), mob.y - float(session.y))
+            if dist > max_range_px:
+                continue
+
+            is_crit = rand.random() < crit_chance
+            variance = rand.uniform(0.90, 1.12)
+            raw_dmg = int(round(base_power * damage_mult * variance * (1.6 if is_crit else 1.0)))
+            damage = max(3, raw_dmg - int(mob.defense * 0.35))
+
+            mob.hp = max(0, mob.hp - damage)
+            mob.contributors.add(str(session.character_id))
+            if mob.is_boss and boss_engaged is None:
+                boss_engaged = mob
+
+            phase_changed = mob.check_boss_phase_transition()
+
+            dx = mob.x - float(session.x)
+            dy = mob.y - float(session.y)
+            norm = math.hypot(dx, dy)
+            kb_x = round(dx / norm, 3) if norm > 0.01 else 0.0
+            kb_y = round(dy / norm, 3) if norm > 0.01 else 1.0
+
+            hit_ev: dict[str, Any] = {
+                "mob_id": mob.mob_id,
+                "code": mob.code,
+                "attacker_id": str(session.character_id),
+                "attacker_name": session.name,
+                "damage": damage,
+                "is_crit": is_crit,
+                "hp_after": mob.hp,
+                "max_hp": mob.max_hp,
+                "kb_x": kb_x,
+                "kb_y": kb_y,
+                "region": mob.region,
+                "floor": mob.floor,
+                "phase": mob.phase,
+                "enraged": mob.enraged,
+                "phase_changed": phase_changed,
+            }
+            if skill_code:
+                hit_ev["skill_code"] = skill_code
+            hits.append(hit_ev)
+
+            if mob.hp <= 0:
+                mob.alive = False
+                if mob.respawn_seconds > 0.0:
+                    mob.respawn_at_mono = now + mob.respawn_seconds
+                defn = get_monster_definition(mob.code)
+                drop_table = defn.get("drop_table", [])
+                # 3A: Individual Drop & Full EXP untuk setiap kontributor!
+                rewards_by_character: dict[str, dict[str, Any]] = {}
+                for cid in sorted(mob.contributors):
+                    drops: list[dict[str, Any]] = []
+                    for entry in drop_table:
+                        chance = float(entry.get("chance", 0.0)) * (1.25 if mob.is_elite else 1.0)
+                        if rand.random() <= min(1.0, chance):
+                            drops.append(
+                                {
+                                    "item_code": str(entry["item_code"]),
+                                    "quantity": int(entry.get("quantity", 1)),
+                                }
+                            )
+                    rewards_by_character[cid] = {
+                        "exp": mob.exp_reward,
+                        "gold": mob.gold_reward,
+                        "drops": drops,
+                    }
+                remaining_mobs = sum(1 for m in zone.values() if m.alive)
+                killed.append(
+                    {
+                        "mob_id": mob.mob_id,
+                        "code": mob.code,
+                        "name": mob.name,
+                        "is_boss": mob.is_boss,
+                        "is_elite": mob.is_elite,
+                        "region": mob.region,
+                        "floor": mob.floor,
+                        "remaining_mobs": remaining_mobs,
+                        "zone_cleared": remaining_mobs == 0,
+                        "contributors": sorted(mob.contributors),
+                        "rewards_by_character": rewards_by_character,
+                    }
+                )
+
+        return hits, killed, boss_engaged
 
     def process_player_attack(
         self,
@@ -267,105 +617,213 @@ class ActionCombatManager:
         base_atk = int(derived_stats.get("physical_atk", 18)) + int(session.atk_buff)
         crit_chance = float(derived_stats.get("crit_chance", 0.12))
 
-        hits: list[dict[str, Any]] = []
-        killed: list[dict[str, Any]] = []
-        boss_engaged: WorldMob | None = None
-
-        seen_ids: set[str] = set()
-        for raw_id in target_mob_ids[:6]:
-            mob_id = str(raw_id)
-            if mob_id in seen_ids:
-                continue
-            seen_ids.add(mob_id)
-            mob = zone.get(mob_id)
-            if mob is None or not mob.alive:
-                continue
-
-            # Update posisi terakhir mob jika dilaporkan dalam batas wajar peta
-            if mob_positions and mob_id in mob_positions:
-                mx, my = mob_positions[mob_id]
-                if math.isfinite(mx) and math.isfinite(my) and 0.0 <= mx <= 700.0 and 0.0 <= my <= 460.0:
-                    mob.x = mx
-                    mob.y = my
-
-            dist = math.hypot(mob.x - float(session.x), mob.y - float(session.y))
-            if dist > MAX_ATTACK_RANGE_PX:
-                continue
-
-            is_crit = rand.random() < crit_chance
-            variance = rand.uniform(0.90, 1.12)
-            raw_dmg = int(round(base_atk * variance * (1.6 if is_crit else 1.0)))
-            damage = max(3, raw_dmg - int(mob.defense * 0.35))
-
-            mob.hp = max(0, mob.hp - damage)
-            mob.contributors.add(str(session.character_id))
-            if mob.is_boss and boss_engaged is None:
-                boss_engaged = mob
-
-            dx = mob.x - float(session.x)
-            dy = mob.y - float(session.y)
-            norm = math.hypot(dx, dy)
-            kb_x = round(dx / norm, 3) if norm > 0.01 else 0.0
-            kb_y = round(dy / norm, 3) if norm > 0.01 else 1.0
-
-            hits.append(
-                {
-                    "mob_id": mob.mob_id,
-                    "code": mob.code,
-                    "attacker_id": str(session.character_id),
-                    "attacker_name": session.name,
-                    "damage": damage,
-                    "is_crit": is_crit,
-                    "hp_after": mob.hp,
-                    "max_hp": mob.max_hp,
-                    "kb_x": kb_x,
-                    "kb_y": kb_y,
-                    "region": mob.region,
-                    "floor": mob.floor,
-                }
-            )
-
-            if mob.hp <= 0:
-                mob.alive = False
-                if mob.respawn_seconds > 0.0:
-                    mob.respawn_at_mono = now + mob.respawn_seconds
-                defn = get_monster_definition(mob.code)
-                drop_table = defn.get("drop_table", [])
-                # 3A: Individual Drop & Full EXP untuk setiap kontributor!
-                rewards_by_character: dict[str, dict[str, Any]] = {}
-                for cid in sorted(mob.contributors):
-                    drops: list[dict[str, Any]] = []
-                    for entry in drop_table:
-                        if rand.random() <= float(entry.get("chance", 0.0)):
-                            drops.append(
-                                {
-                                    "item_code": str(entry["item_code"]),
-                                    "quantity": int(entry.get("quantity", 1)),
-                                }
-                            )
-                    rewards_by_character[cid] = {
-                        "exp": mob.exp_reward,
-                        "gold": mob.gold_reward,
-                        "drops": drops,
-                    }
-                killed.append(
-                    {
-                        "mob_id": mob.mob_id,
-                        "code": mob.code,
-                        "name": mob.name,
-                        "is_boss": mob.is_boss,
-                        "region": mob.region,
-                        "floor": mob.floor,
-                        "contributors": sorted(mob.contributors),
-                        "rewards_by_character": rewards_by_character,
-                    }
-                )
+        hits, killed, boss_engaged = self._apply_damage_to_targets(
+            session=session,
+            zone=zone,
+            target_mob_ids=target_mob_ids,
+            mob_positions=mob_positions,
+            base_power=base_atk,
+            damage_mult=1.0,
+            crit_chance=crit_chance,
+            max_range_px=MAX_ATTACK_RANGE_PX,
+            now=now,
+            rand=rand,
+        )
 
         return {
             "facing": facing,
             "stamina_after": round(float(session.stamina), 1),
             "hits": hits,
             "killed": killed,
+            "boss_engaged": boss_engaged,
+        }
+
+    def process_player_skill(
+        self,
+        session: Any,
+        derived_stats: dict[str, Any],
+        region: str,
+        floor: int,
+        skill_code: str,
+        facing: str,
+        target_mob_ids: list[str],
+        partner_session: Any = None,
+        mob_positions: dict[str, tuple[float, float]] | None = None,
+        int_stat: int | None = None,
+        impact_only: bool = False,
+        now_mono: float | None = None,
+        rng: random.Random | None = None,
+    ) -> dict[str, Any]:
+        """Memvalidasi & mengeksekusi Skill/Magic co-op secara otoritatif (AC-010)."""
+        now = time.monotonic() if now_mono is None else now_mono
+        rand = rng or random
+
+        self.regen_session_vitals(session, now)
+
+        skill_def = SKILL_DEFINITIONS.get(skill_code)
+        if skill_def is None:
+            raise AppError(
+                status_code=400,
+                code="INVALID_SKILL",
+                message=f"Skill '{skill_code}' tidak dikenali.",
+            )
+
+        if session.is_downed:
+            raise AppError(
+                status_code=400,
+                code="PLAYER_DOWNED",
+                message="Kamu sedang tumbang dan tidak bisa memakai skill.",
+            )
+
+        actual_int = int(int_stat) if int_stat is not None else int(getattr(session, "int_stat", 5))
+        min_int = int(skill_def["min_int"])
+        if actual_int < min_int:
+            raise AppError(
+                status_code=400,
+                code="MAGIC_INT_REQUIRED",
+                message=f"Butuh minimal INT {min_int} untuk menggunakan {skill_def['name']} (INT saat ini: {actual_int}).",
+            )
+
+        cooldowns: dict[str, float] = getattr(session, "skill_cooldowns", {})
+        if not isinstance(cooldowns, dict):
+            cooldowns = {}
+            session.skill_cooldowns = cooldowns
+
+        # Validasi fase impact Fireball (tanpa potong MP/CD dua kali, tetapi wajib punya cast aktif!)
+        if impact_only:
+            if skill_code != "fireball":
+                raise AppError(
+                    status_code=400,
+                    code="INVALID_SKILL_PHASE",
+                    message="Fase impact hanya berlaku untuk proyektil Fireball.",
+                )
+            pending_until = float(getattr(session, "pending_fireball_until", 0.0))
+            hits_left = int(getattr(session, "pending_fireball_hits_left", 0))
+            if hits_left <= 0 or now > pending_until:
+                raise AppError(
+                    status_code=400,
+                    code="NO_ACTIVE_PROJECTILE",
+                    message="Tidak ada proyektil Fireball aktif untuk meledak.",
+                )
+            session.pending_fireball_hits_left = hits_left - 1
+            session.pending_fireball_until = 0.0
+        else:
+            ready_at = float(cooldowns.get(skill_code, 0.0))
+            if now < ready_at - 0.08:
+                remaining = round(ready_at - now, 1)
+                raise AppError(
+                    status_code=429,
+                    code="SKILL_COOLDOWN",
+                    message=f"{skill_def['name']} masih cooldown ({remaining}d).",
+                )
+
+            cost = float(skill_def["cost"])
+            if skill_def["cost_type"] == "stamina":
+                if float(session.stamina) < cost:
+                    raise AppError(
+                        status_code=400,
+                        code="LOW_STAMINA",
+                        message="Stamina tidak cukup untuk memakai skill.",
+                    )
+                session.stamina = max(0.0, float(session.stamina) - cost)
+                session.last_attack_ts = now
+            else:
+                cur_mp = float(getattr(session, "current_mp", 0.0))
+                if cur_mp < cost:
+                    raise AppError(
+                        status_code=400,
+                        code="LOW_MP",
+                        message="Mana (MP) tidak cukup untuk merapal sihir.",
+                    )
+                session.current_mp = max(0.0, cur_mp - cost)
+                session.last_mp_cast_ts = now
+                session.last_mp_ts = now
+
+            cooldowns[skill_code] = now + float(skill_def["cooldown"])
+            if skill_code == "fireball" and not target_mob_ids:
+                session.pending_fireball_until = now + FIREBALL_IMPACT_WINDOW_SEC
+                session.pending_fireball_hits_left = 1
+
+        zone = self.get_or_spawn_zone(region, floor, now)
+        stat_key = str(skill_def["stat_key"])
+        base_power = int(derived_stats.get(stat_key, 18)) + int(session.atk_buff)
+        crit_chance = float(derived_stats.get("crit_chance", 0.12))
+
+        hits, killed, boss_engaged = self._apply_damage_to_targets(
+            session=session,
+            zone=zone,
+            target_mob_ids=target_mob_ids,
+            mob_positions=mob_positions,
+            base_power=base_power,
+            damage_mult=float(skill_def["damage_mult"]),
+            crit_chance=crit_chance,
+            max_range_px=float(skill_def["max_range_px"]),
+            now=now,
+            rand=rand,
+            skill_code=skill_code,
+        )
+
+        healed_players: list[dict[str, Any]] = []
+        if skill_code == "healing_light" and not impact_only:
+            heal_amount = 28 + int(round(base_power * 1.15))
+            before_self = int(session.current_hp)
+            session.current_hp = min(int(session.max_hp), before_self + heal_amount)
+            healed_players.append(
+                {
+                    "character_id": str(session.character_id),
+                    "name": session.name,
+                    "healer_id": str(session.character_id),
+                    "healer_name": session.name,
+                    "skill_code": "healing_light",
+                    "heal_amount": session.current_hp - before_self,
+                    "hp_after": session.current_hp,
+                    "max_hp": session.max_hp,
+                }
+            )
+            heal_radius = float(skill_def["heal_radius_px"])
+            if (
+                partner_session is not None
+                and not partner_session.is_downed
+                and partner_session.region == region
+                and (region != "ancient_depths" or int(partner_session.dungeon_floor) == int(floor))
+            ):
+                p_dist = math.hypot(
+                    float(partner_session.x) - float(session.x),
+                    float(partner_session.y) - float(session.y),
+                )
+                if p_dist <= heal_radius:
+                    before_p = int(partner_session.current_hp)
+                    partner_session.current_hp = min(
+                        int(partner_session.max_hp),
+                        before_p + heal_amount,
+                    )
+                    healed_players.append(
+                        {
+                            "character_id": str(partner_session.character_id),
+                            "name": partner_session.name,
+                            "healer_id": str(session.character_id),
+                            "healer_name": session.name,
+                            "skill_code": "healing_light",
+                            "heal_amount": partner_session.current_hp - before_p,
+                            "hp_after": partner_session.current_hp,
+                            "max_hp": partner_session.max_hp,
+                        }
+                    )
+
+        return {
+            "skill_code": skill_code,
+            "skill_name": str(skill_def["name"]),
+            "facing": facing,
+            "impact_only": impact_only,
+            "stamina_after": round(float(session.stamina), 1),
+            "mp_after": round(float(getattr(session, "current_mp", 0.0)), 1),
+            "max_mp": round(float(getattr(session, "max_mp", 74.0)), 1),
+            "hp_after": int(session.current_hp),
+            "max_hp": int(session.max_hp),
+            "cooldown_sec": float(skill_def["cooldown"]),
+            "hits": hits,
+            "killed": killed,
+            "healed_players": healed_players,
             "boss_engaged": boss_engaged,
         }
 
@@ -502,6 +960,8 @@ class ActionCombatManager:
         target.is_downed = False
         target.current_hp = max(1, int(round(int(target.max_hp) * 0.50)))
         target.stamina = float(target.max_stamina) * 0.65
+        if hasattr(target, "current_mp") and hasattr(target, "max_mp"):
+            target.current_mp = max(float(target.current_mp), float(target.max_mp) * 0.65)
         target.last_hurt_ts = now
 
         return {

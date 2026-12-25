@@ -204,31 +204,31 @@ func _decorate_village_with_custom_sprites() -> void:
 		VILLAGE_ASSET_DIR + "cottage_straw.png",
 		Vector2(458, 106),
 		1.15,
-		Vector2(54, 28),
+		Vector2(62, 32),
 		Vector2(0, -14),
-		Vector2(0, 8)
+		Vector2(0, 7)
 	)
-	_spawn_building_label(straw_body, "Pondok Tetua", -54.0)
+	_spawn_building_label(straw_body, "Pondok Tetua", -58.0)
 
 	var blue_shop := WorldPropHelper.spawn_solid_prop(
 		ysort_entities,
 		VILLAGE_ASSET_DIR + "cottage_blue.png",
 		Vector2(508, 206),
 		1.15,
-		Vector2(58, 28),
+		Vector2(64, 32),
 		Vector2(0, -14),
-		Vector2(0, 8)
+		Vector2(0, 7)
 	)
-	_spawn_building_label(blue_shop, "Toko Desa", -54.0)
+	_spawn_building_label(blue_shop, "Toko Desa", -58.0)
 
 	WorldPropHelper.spawn_solid_prop(
 		ysort_entities,
 		VILLAGE_ASSET_DIR + "wooden_shed.png",
 		Vector2(72, 212),
 		1.12,
-		Vector2(48, 24),
+		Vector2(54, 26),
 		Vector2(0, -14),
-		Vector2(0, 6)
+		Vector2(0, 5)
 	)
 
 	var barn_body := WorldPropHelper.spawn_solid_prop(
@@ -236,18 +236,18 @@ func _decorate_village_with_custom_sprites() -> void:
 		"res://assets/sprites/custom/environment/house_barn.png",
 		Vector2(176, 344),
 		0.24,
-		Vector2(68, 34),
+		Vector2(70, 34),
 		Vector2(0, -18),
-		Vector2(0, -6)
+		Vector2(0, -3)
 	)
-	_spawn_building_label(barn_body, "Kandang Ternak", -54.0)
+	_spawn_building_label(barn_body, "Kandang Ternak", -58.0)
 
 	WorldPropHelper.spawn_solid_prop(
 		ysort_entities,
 		VILLAGE_ASSET_DIR + "camp_tent.png",
 		Vector2(654, 314),
 		1.08,
-		Vector2(34, 18),
+		Vector2(40, 20),
 		Vector2(0, -10),
 		Vector2(0, 4)
 	)
@@ -255,55 +255,55 @@ func _decorate_village_with_custom_sprites() -> void:
 	# 3. Alun-alun Batu Tengah (Air Mancur, Lampu Jalan, Bangku, Papan Arah, Sumur, Api Unggun)
 	var village_props := [
 		# Air Mancur Tengah Alun-alun
-		{"path": VILLAGE_ASSET_DIR + "fountain.png", "pos": Vector2(384, 272), "scale": 1.12, "col_size": Vector2(28, 16), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 2)},
+		{"path": VILLAGE_ASSET_DIR + "fountain.png", "pos": Vector2(384, 272), "scale": 1.12, "col_size": Vector2(36, 22), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 4)},
 		# 5 Lampu Jalan Desa
-		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 218), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
-		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 218), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
-		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 326), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
-		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 326), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
-		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(116, 248), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 218), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 218), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(326, 326), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(442, 326), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "street_lamp.png", "pos": Vector2(116, 248), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -14), "col_off": Vector2(0, 1)},
 		# Bangku Kayu Alun-alun
-		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(422, 202), "scale": 1.0, "col_size": Vector2(26, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(346, 336), "scale": 1.0, "col_size": Vector2(26, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(422, 202), "scale": 1.0, "col_size": Vector2(30, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "wooden_bench.png", "pos": Vector2(346, 336), "scale": 1.0, "col_size": Vector2(30, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -1)},
 		# Papan Penunjuk Arah
-		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(312, 246), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(576, 246), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(312, 246), "scale": 1.0, "col_size": Vector2(12, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "signpost.png", "pos": Vector2(576, 246), "scale": 1.0, "col_size": Vector2(12, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 1)},
 		# Sumur Desa (Utara Alun-alun)
-		{"path": "res://assets/sprites/custom/environment/well.png", "pos": Vector2(332, 154), "scale": 0.20, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -11), "col_off": Vector2(0, -4)},
+		{"path": "res://assets/sprites/custom/environment/well.png", "pos": Vector2(332, 154), "scale": 0.20, "col_size": Vector2(22, 14), "spr_off": Vector2(0, -11), "col_off": Vector2(0, -3)},
 		# Prop Halaman Rumah, Toko, Kebun & Peternakan
-		{"path": VILLAGE_ASSET_DIR + "mailbox.png", "pos": Vector2(124, 148), "scale": 1.0, "col_size": Vector2(8, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 0)},
-		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(110, 124), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(406, 118), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(546, 98), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(734, 144), "scale": 1.0, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(236, 134), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
-		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(506, 130), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
-		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(464, 232), "scale": 1.0, "col_size": Vector2(22, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 2)},
-		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(116, 366), "scale": 1.05, "col_size": Vector2(16, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(234, 384), "scale": 1.05, "col_size": Vector2(16, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "water_trough.png", "pos": Vector2(114, 444), "scale": 1.05, "col_size": Vector2(24, 10), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
-		{"path": VILLAGE_ASSET_DIR + "campfire.png", "pos": Vector2(612, 336), "scale": 1.05, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 1)},
+		{"path": VILLAGE_ASSET_DIR + "mailbox.png", "pos": Vector2(124, 148), "scale": 1.0, "col_size": Vector2(10, 8), "spr_off": Vector2(0, -8), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(110, 124), "scale": 1.0, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(406, 118), "scale": 1.0, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(546, 98), "scale": 1.0, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "beehive.png", "pos": Vector2(734, 144), "scale": 1.0, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -6), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(236, 134), "scale": 1.0, "col_size": Vector2(26, 14), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(506, 130), "scale": 1.0, "col_size": Vector2(26, 14), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "barrel_crate.png", "pos": Vector2(464, 232), "scale": 1.0, "col_size": Vector2(26, 14), "spr_off": Vector2(0, -5), "col_off": Vector2(0, 0)},
+		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(116, 366), "scale": 1.05, "col_size": Vector2(20, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "hay_bale.png", "pos": Vector2(234, 384), "scale": 1.05, "col_size": Vector2(20, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "water_trough.png", "pos": Vector2(114, 444), "scale": 1.05, "col_size": Vector2(28, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "campfire.png", "pos": Vector2(612, 336), "scale": 1.05, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, 0)},
 		# Pohon Hijau + Pohon Birch Daun Emas (Perimeter & Aksentuasi Desa)
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(52, 68), "scale": 0.125, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
-		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(106, 74), "scale": 1.05, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
-		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(256, 62), "scale": 0.125, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
-		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(314, 72), "scale": 1.0, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(544, 52), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
-		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(726, 60), "scale": 0.12, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
-		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(52, 148), "scale": 1.02, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
-		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(268, 186), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -2)},
-		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(274, 384), "scale": 1.0, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(310, 466), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
-		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(548, 336), "scale": 0.98, "col_size": Vector2(14, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 0)},
-		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(716, 326), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -2)},
-		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(442, 462), "scale": 0.115, "col_size": Vector2(20, 14), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -2)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(52, 68), "scale": 0.125, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(106, 74), "scale": 1.05, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 2)},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(256, 62), "scale": 0.125, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(314, 72), "scale": 1.0, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 2)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(544, 52), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
+		{"path": "res://assets/sprites/custom/environment/tree_pine.png", "pos": Vector2(726, 60), "scale": 0.12, "col_size": Vector2(20, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(52, 148), "scale": 1.02, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 2)},
+		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(268, 186), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(274, 384), "scale": 1.0, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 2)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(310, 466), "scale": 0.12, "col_size": Vector2(22, 16), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
+		{"path": VILLAGE_ASSET_DIR + "tree_autumn.png", "pos": Vector2(548, 336), "scale": 0.98, "col_size": Vector2(18, 12), "spr_off": Vector2(0, -20), "col_off": Vector2(0, 2)},
+		{"path": "res://assets/sprites/custom/environment/tree_apple.png", "pos": Vector2(716, 326), "scale": 0.155, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -16), "col_off": Vector2(0, -1)},
+		{"path": "res://assets/sprites/custom/environment/tree_oak.png", "pos": Vector2(442, 462), "scale": 0.115, "col_size": Vector2(20, 14), "spr_off": Vector2(0, -18), "col_off": Vector2(0, -1)},
 		# Semak, Batu Berlumut, Batang Tumbang, & Tunggul
-		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(256, 232), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
-		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(546, 234), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
-		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(316, 98), "scale": 0.12, "col_size": Vector2(18, 14), "spr_off": Vector2(0, -6), "col_off": Vector2(0, -4)},
-		{"path": "res://assets/sprites/custom/environment/fallen_log.png", "pos": Vector2(218, 56), "scale": 0.13, "col_size": Vector2(26, 12), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -2)},
-		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(138, 66), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
-		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(692, 300), "scale": 0.11, "col_size": Vector2(14, 10), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(256, 232), "scale": 0.11, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/bush.png", "pos": Vector2(546, 234), "scale": 0.11, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/rock_mossy.png", "pos": Vector2(316, 98), "scale": 0.12, "col_size": Vector2(20, 14), "spr_off": Vector2(0, -6), "col_off": Vector2(0, -4)},
+		{"path": "res://assets/sprites/custom/environment/fallen_log.png", "pos": Vector2(218, 56), "scale": 0.13, "col_size": Vector2(28, 14), "spr_off": Vector2(0, -4), "col_off": Vector2(0, -2)},
+		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(138, 66), "scale": 0.11, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
+		{"path": "res://assets/sprites/custom/environment/stump.png", "pos": Vector2(692, 300), "scale": 0.11, "col_size": Vector2(16, 12), "spr_off": Vector2(0, -5), "col_off": Vector2(0, -3)},
 	]
 	for p in village_props:
 		WorldPropHelper.spawn_solid_prop(
@@ -395,20 +395,20 @@ func _decorate_village_with_custom_sprites() -> void:
 func _build_village_fences() -> void:
 	# Pagar Kebun Bersama (x: 564..716, y: 82..190) dengan gerbang masuk lebar di selatan (x: 616..664)
 	for fx in [576, 600, 624, 648, 672, 696]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 82), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 82), 1.0, Vector2(24, 10), Vector2(0, -4), Vector2(0, -1))
 	for fx in [576, 600, 676, 700]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 190), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 190), 1.0, Vector2(24, 10), Vector2(0, -4), Vector2(0, -1))
 	for fy in [98, 122, 146, 170]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(564, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(714, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(564, fy), 1.0, Vector2(10, 24), Vector2(0, -4), Vector2(0, -4))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(714, fy), 1.0, Vector2(10, 24), Vector2(0, -4), Vector2(0, -4))
 
 	# Pagar Padang Ternak Barat Daya (rapi di sisi kiri, kanan, dan sebagian depan, gerbang terbuka lebar)
 	for fx in [48, 72, 96, 120]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 332), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 332), 1.0, Vector2(24, 10), Vector2(0, -4), Vector2(0, -1))
 	for fy in [366, 390, 414, 438, 462]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(256, fy), 1.0, Vector2(8, 22), Vector2(0, -4), Vector2(0, 0))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_v.png", Vector2(256, fy), 1.0, Vector2(10, 24), Vector2(0, -4), Vector2(0, -4))
 	for fx in [48, 72, 96, 120, 144, 168, 192, 216, 240]:
-		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 480), 1.0, Vector2(24, 8), Vector2(0, -4), Vector2(0, 1))
+		WorldPropHelper.spawn_solid_prop(ysort_entities, VILLAGE_ASSET_DIR + "fence_h.png", Vector2(fx, 480), 1.0, Vector2(24, 10), Vector2(0, -4), Vector2(0, -1))
 
 
 func _spawn_farm_animals() -> void:

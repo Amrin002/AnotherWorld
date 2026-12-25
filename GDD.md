@@ -50,10 +50,10 @@ Dua orang secara misterius terbangun di dunia fantasi asing tanpa ingatan tentan
 | **Silverlake** | Area perairan | Memancing (*fishing*), bahan akuatik, eksplorasi | **v1.0** |
 | **Ironpeak** | Area pegunungan & gua | Menambang (*mining*), bijih logam, permata, material langka | **v1.0** |
 
-### 3.2 Prinsip Narasi (Mystery Isekai)
-* Cerita disampaikan secara **bertahap** melalui lingkungan (*environmental storytelling*), dialog NPC, deskripsi item/artefak, quest, dan catatan di dungeon.
-* **Minim cutscene paksa:** Pemain bebas menentukan ritme antara bertani dan mengikuti cerita.
-* Misteri utama tentang alasan kedatangan kedua karakter **tidak dibuka terlalu awal** agar tetap mendukung pembaruan cerita di masa depan.
+### 3.2 Prinsip Narasi (Mystery Isekai — *Aetheria*, Lihat `STORY_BIBLE.md`)
+* Dunia **Aetheria** mengusung premis **"Dunia yang Tidak Mengingat Masa Lalunya"** dengan nuansa **Balanced** (hangat & santai di desa + konflik faksi & petualangan di luar desa) dan misteri *World Echo* **Ringan** sebagai penemuan bertahap.
+* Cerita dibagi dalam 6 babak (*Prologue – Arc 5*) dengan **3 Ending Utama + 1 Secret Ending**, **tanpa romance** (fokus pada Persahabatan Warga Lv. 1–5 & ikatan Co-op 2 pemain).
+* **Minim cutscene paksa:** Pemain bebas menentukan ritme antara bertani, bersahabat dengan warga, dan mengikuti cerita utama maupun fragmen *World Echo* opsional.
 
 ### 3.3 Jam Dunia (*World Clock*) & Progresi Offline
 * **Rasio Waktu:** `1 Hari In-Game = 60 Menit Waktu Nyata` *(nilai ini disimpan di konfigurasi server agar mudah diubah saat balancing)*.

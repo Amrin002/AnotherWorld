@@ -107,6 +107,19 @@ func _build_visuals() -> void:
 	_sprite.flip_h = _facing_right
 	add_child(_sprite)
 
+	# Collider kaki ringkas agar pemain tidak menembus tubuh warga desa
+	var npc_body := StaticBody2D.new()
+	npc_body.name = "NPCCollider"
+	npc_body.collision_layer = 1
+	npc_body.collision_mask = 1
+	var col := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(12, 8)
+	col.shape = rect
+	col.position = Vector2(0.0, -1.0)
+	npc_body.add_child(col)
+	add_child(npc_body)
+
 	# Label nama warga dengan outline tajam
 	_name_label = Label.new()
 	_name_label.text = npc_name

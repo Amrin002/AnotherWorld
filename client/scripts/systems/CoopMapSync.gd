@@ -52,6 +52,8 @@ func _ready() -> void:
 	GameState.partner_region_changed.connect(_on_partner_region_changed)
 	GameState.partner_appearance_changed.connect(_on_partner_appearance_changed)
 	GameState.partner_attacked.connect(_on_partner_attacked)
+	GameState.partner_skill_used.connect(_on_partner_skill_used)
+	GameState.player_healed_synced.connect(_on_player_healed_synced)
 	GameState.world_mobs_synced.connect(_on_world_mobs_synced)
 	GameState.mob_damaged_synced.connect(_on_mob_damaged_synced)
 	GameState.mob_killed_synced.connect(_on_mob_killed_synced)
@@ -107,6 +109,44 @@ func _on_partner_attacked(payload: Dictionary) -> void:
 			_remote_player.call("play_attack_animation", str(payload.get("facing", "down")), str(payload.get("weapon_code", "")))
 
 
+func _on_partner_skill_used(payload: Dictionary) -> void:
+	var sk_region := str(payload.get("region", ""))
+	if sk_region != region_code:
+		return
+	if region_code == "ancient_depths":
+		var sk_floor := int(payload.get("floor", 0))
+		if sk_floor > 0 and sk_floor != GameState.current_dungeon_floor:
+			return
+	if _remote_player != null and is_instance_valid(_remote_player) and _remote_player.visible:
+		if _remote_player.has_method("play_skill_animation"):
+			_remote_player.call(
+				"play_skill_animation",
+				str(payload.get("skill_code", "whirlwind")),
+				str(payload.get("facing", "down")),
+				str(payload.get("weapon_code", ""))
+			)
+
+
+func _on_player_healed_synced(payload: Dictionary) -> void:
+	if _world_root == null or not is_instance_valid(_world_root):
+		return
+	var cid := str(payload.get("character_id", ""))
+	var healer_id := str(payload.get("healer_id", ""))
+	var heal_amt := int(payload.get("heal_amount", 0))
+	if heal_amt <= 0 or cid.is_empty():
+		return
+	var self_cid := GameState.get_self_character_id()
+	if cid == self_cid and healer_id != self_cid:
+		var players := get_tree().get_nodes_in_group("local_player")
+		if not players.is_empty() and is_instance_valid(players[0]) and players[0] is Node2D:
+			var lp := players[0] as Node2D
+			MapVisualHelper.spawn_world_floating_text(_world_root, lp.position + Vector2(0, -24), "+%d HP (Light!)" % heal_amt, Color(0.54, 1.0, 0.78))
+			MapVisualHelper.spawn_pixel_burst(_world_root, lp.position + Vector2(0, -4), Color(0.54, 1.0, 0.78), 8)
+	elif cid != self_cid and _remote_player != null and is_instance_valid(_remote_player) and _remote_player.visible:
+		MapVisualHelper.spawn_world_floating_text(_world_root, _remote_player.position + Vector2(0, -24), "+%d HP" % heal_amt, Color(0.54, 1.0, 0.78))
+		MapVisualHelper.spawn_pixel_burst(_world_root, _remote_player.position + Vector2(0, -4), Color(0.54, 1.0, 0.78), 6)
+
+
 func _on_player_damaged_synced(payload: Dictionary) -> void:
 	var cid := str(payload.get("character_id", ""))
 	if cid.is_empty() or cid == GameState.get_self_character_id():
@@ -146,7 +186,8 @@ func _on_world_mobs_synced(payload: Dictionary) -> void:
 				"apply_network_sync",
 				int(entry.get("hp", 1)),
 				int(entry.get("max_hp", 1)),
-				bool(entry.get("alive", entry.get("is_alive", true)))
+				bool(entry.get("alive", entry.get("is_alive", true))),
+				bool(entry.get("enraged", false))
 			)
 
 
@@ -165,7 +206,8 @@ func _on_mob_damaged_synced(payload: Dictionary) -> void:
 		bool(payload.get("is_crit", false)),
 		int(payload.get("hp_after", 1)),
 		kb_dir,
-		show_popup
+		show_popup,
+		bool(payload.get("enraged", false))
 	)
 
 
@@ -176,10 +218,9 @@ func _on_mob_killed_synced(payload: Dictionary) -> void:
 	if enemy == null or not enemy.has_method("apply_remote_kill"):
 		return
 	var rewards: Variant = payload.get("rewards_by_character", {})
-	var self_cid := GameState.get_self_character_id()
 	var my_reward: Dictionary = {}
-	if typeof(rewards) == TYPE_DICTIONARY and not self_cid.is_empty() and rewards.has(self_cid):
-		my_reward = rewards[self_cid]
+	if typeof(rewards) == TYPE_DICTIONARY:
+		my_reward = GameState._find_self_reward_entry(rewards as Dictionary)
 	enemy.call("apply_remote_kill", my_reward)
 
 

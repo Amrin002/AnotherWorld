@@ -120,7 +120,13 @@ async def _persist_action_rewards(
             exp_gain = max(0, int(rdata.get("exp", 0)))
             gold_gain = max(0, int(rdata.get("gold", 0)))
             lvl_res = stats_service.apply_exp(char, exp_gain, use_mvp_cap=False)
-            derived_after = stats_service.compute_derived_stats(char)
+            bonuses_after = await inventory_service.get_equipment_bonuses(db, char.id)
+            derived_after = stats_service.compute_derived_stats(
+                char,
+                weapon_atk=bonuses_after["weapon_atk"],
+                weapon_matk=bonuses_after["weapon_matk"],
+                armor_def=bonuses_after["armor_def"],
+            )
             char.personal_gold = max(0, int(char.personal_gold) + gold_gain)
             char.updated_at = datetime.now(timezone.utc)
             persisted[cid_str] = {
@@ -261,6 +267,8 @@ async def world_websocket_endpoint(
 
     init_max_hp = int(derived_init["max_hp"])
     init_cur_hp = min(init_max_hp, max(1, int(character.current_hp)))
+    init_max_mp = float(derived_init.get("max_mp", 30 + (character.level * 4) + (character.int_stat * 8)))
+    init_mp_regen = float(derived_init.get("mp_regen", 4.0 + (character.int_stat * 0.45)))
     session = PlayerSession(
         account_id=account_id,
         character_id=character.id,
@@ -271,6 +279,10 @@ async def world_websocket_endpoint(
         websocket=websocket,
         max_hp=init_max_hp,
         current_hp=init_cur_hp,
+        max_mp=init_max_mp,
+        current_mp=init_max_mp,
+        mp_regen_rate=init_mp_regen,
+        int_stat=int(character.int_stat),
         customization=dict(character.customization or {}),
         equipped_weapon=equip_map.get("weapon") or "wooden_sword",
     )
@@ -759,12 +771,17 @@ async def world_websocket_endpoint(
                     facing = session.facing
                 session.facing = facing
 
+                region_changed_for_atk = atk_region != session.region
+                if region_changed_for_atk:
+                    session.region = atk_region
+
                 raw_x = payload.get("x")
                 raw_y = payload.get("y")
                 if raw_x is not None and raw_y is not None:
                     try:
                         ax, ay = float(raw_x), float(raw_y)
-                        if math.isfinite(ax) and math.isfinite(ay) and math.hypot(ax - session.x, ay - session.y) <= MAX_STEP_DISTANCE_PX:
+                        in_bounds = math.isfinite(ax) and math.isfinite(ay) and 0.0 <= ax <= 768.0 and 0.0 <= ay <= 512.0
+                        if in_bounds and (region_changed_for_atk or math.hypot(ax - session.x, ay - session.y) <= (MAX_STEP_DISTANCE_PX + 80.0)):
                             session.x = ax
                             session.y = ay
                     except (TypeError, ValueError):
@@ -826,6 +843,22 @@ async def world_websocket_endpoint(
                     await _send_error(websocket, exc.code, exc.message, req_id)
                     continue
 
+                await room.send_to_account(
+                    account_id,
+                    {
+                        "type": "player_vitals_synced",
+                        "req_id": req_id,
+                        "payload": {
+                            "character_id": str(session.character_id),
+                            "hp_after": session.current_hp,
+                            "max_hp": session.max_hp,
+                            "mp_after": round(float(session.current_mp), 1),
+                            "max_mp": round(float(session.max_mp), 1),
+                            "stamina_after": atk_result["stamina_after"],
+                        },
+                    },
+                )
+
                 # Broadcast animasi tebasan + senjata ke rekan di dunia yang sama
                 await room.broadcast(
                     {
@@ -864,24 +897,224 @@ async def world_websocket_endpoint(
                         if r_mine and r_mine.get("leveled_up"):
                             sess.max_hp = int(r_mine.get("max_hp", sess.max_hp))
                             sess.current_hp = int(r_mine.get("current_hp", sess.max_hp))
+                            derived_up = r_mine.get("derived") or {}
+                            if derived_up.get("max_mp"):
+                                sess.max_mp = float(derived_up["max_mp"])
+                                sess.current_mp = sess.max_mp
+                            if derived_up.get("mp_regen"):
+                                sess.mp_regen_rate = float(derived_up["mp_regen"])
                     kill_payload: dict[str, Any] = {
                         **kill_ev,
                         "rewards_by_character": persisted_rewards,
                     }
                     if kill_ev["region"] == "ancient_depths" and int(kill_ev["floor"]) >= 1:
-                        async with AsyncSessionLocal() as db:
-                            kill_payload["dungeon_progress"] = await dungeon_service.unlock_next_floor(
-                                db,
-                                world_id,
-                                int(kill_ev["floor"]),
-                            )
-                            if kill_ev["is_boss"]:
-                                kill_payload["boss_cooldown"] = await dungeon_service.record_boss_defeat(
-                                    db,
-                                    world_id,
-                                    str(kill_ev["code"]),
-                                )
-                                room.active_boss_assist = None
+                        floor_cleared = bool(kill_ev.get("zone_cleared", False)) or room.action_combat.is_zone_cleared(
+                            "ancient_depths", int(kill_ev["floor"])
+                        )
+                        if floor_cleared or kill_ev["is_boss"]:
+                            async with AsyncSessionLocal() as db:
+                                if floor_cleared:
+                                    kill_payload["dungeon_progress"] = await dungeon_service.unlock_next_floor(
+                                        db,
+                                        world_id,
+                                        int(kill_ev["floor"]),
+                                    )
+                                if kill_ev["is_boss"]:
+                                    kill_payload["boss_cooldown"] = await dungeon_service.record_boss_defeat(
+                                        db,
+                                        world_id,
+                                        str(kill_ev["code"]),
+                                    )
+                                    room.active_boss_assist = None
+                    await room.broadcast({"type": "mob_killed", "payload": kill_payload})
+
+            elif event_type == "player_skill":
+                skill_code = str(payload.get("skill_code", "")).strip()
+                impact_only = bool(payload.get("impact_only", False))
+                sk_region = str(payload.get("region", session.region))
+                if sk_region not in VALID_REGIONS:
+                    sk_region = session.region
+                sk_floor = 0
+                if sk_region == "ancient_depths":
+                    try:
+                        sk_floor = max(1, min(15, int(payload.get("floor", session.dungeon_floor))))
+                    except (TypeError, ValueError):
+                        sk_floor = session.dungeon_floor
+                    session.dungeon_floor = sk_floor
+
+                facing = str(payload.get("facing", session.facing))
+                if facing not in VALID_FACINGS:
+                    facing = session.facing
+                session.facing = facing
+
+                region_changed_for_sk = sk_region != session.region
+                if region_changed_for_sk:
+                    session.region = sk_region
+
+                raw_x = payload.get("x")
+                raw_y = payload.get("y")
+                if raw_x is not None and raw_y is not None and not impact_only:
+                    try:
+                        sx, sy = float(raw_x), float(raw_y)
+                        in_bounds = math.isfinite(sx) and math.isfinite(sy) and 0.0 <= sx <= 768.0 and 0.0 <= sy <= 512.0
+                        if in_bounds and (region_changed_for_sk or math.hypot(sx - session.x, sy - session.y) <= (MAX_STEP_DISTANCE_PX + 80.0)):
+                            session.x = sx
+                            session.y = sy
+                    except (TypeError, ValueError):
+                        pass
+
+                raw_targets = payload.get("target_mob_ids") or []
+                target_mob_ids = [str(m) for m in raw_targets[:6]] if isinstance(raw_targets, list) else []
+
+                raw_mob_pos = payload.get("mob_positions")
+                mob_positions: dict[str, tuple[float, float]] = {}
+                if isinstance(raw_mob_pos, dict):
+                    for mid, pos_val in list(raw_mob_pos.items())[:6]:
+                        if isinstance(pos_val, dict):
+                            try:
+                                mx = float(pos_val.get("x", 0.0))
+                                my = float(pos_val.get("y", 0.0))
+                                if math.isfinite(mx) and math.isfinite(my):
+                                    mob_positions[str(mid)] = (mx, my)
+                            except (TypeError, ValueError):
+                                pass
+
+                zone_mobs = room.action_combat.get_or_spawn_zone(sk_region, sk_floor)
+                if sk_region == "ancient_depths":
+                    for mid in target_mob_ids:
+                        mob_ref = zone_mobs.get(mid)
+                        if mob_ref is not None and mob_ref.is_boss and mob_ref.alive:
+                            try:
+                                async with AsyncSessionLocal() as db:
+                                    await dungeon_service.check_boss_available(db, world_id, mob_ref.code)
+                            except AppError as exc:
+                                await _send_error(websocket, exc.code, exc.message, req_id)
+                                target_mob_ids = []
+                                break
+
+                async with AsyncSessionLocal() as db:
+                    c_res = await db.execute(select(Character).where(Character.id == session.character_id))
+                    fresh_char = c_res.scalar_one_or_none() or character
+                    sk_equip_map = await inventory_service.list_equipment(db, fresh_char.id)
+                    sk_bonuses = await inventory_service.get_equipment_bonuses(db, fresh_char.id)
+                    derived_sk = stats_service.compute_derived_stats(
+                        fresh_char,
+                        weapon_atk=sk_bonuses["weapon_atk"],
+                        weapon_matk=sk_bonuses["weapon_matk"],
+                        armor_def=sk_bonuses["armor_def"],
+                    )
+                    session.int_stat = int(fresh_char.int_stat)
+                    session.max_mp = float(derived_sk.get("max_mp", session.max_mp))
+                    session.current_mp = min(session.max_mp, session.current_mp)
+                    session.mp_regen_rate = float(derived_sk.get("mp_regen", session.mp_regen_rate))
+
+                partner_s = room.get_partner(account_id)
+                try:
+                    skill_result = room.action_combat.process_player_skill(
+                        session=session,
+                        derived_stats=derived_sk,
+                        region=sk_region,
+                        floor=sk_floor,
+                        skill_code=skill_code,
+                        facing=facing,
+                        target_mob_ids=target_mob_ids,
+                        partner_session=partner_s,
+                        mob_positions=mob_positions,
+                        int_stat=int(fresh_char.int_stat),
+                        impact_only=impact_only,
+                    )
+                except AppError as exc:
+                    await _send_error(websocket, exc.code, exc.message, req_id)
+                    continue
+
+                if not impact_only:
+                    await room.send_to_account(
+                        account_id,
+                        {
+                            "type": "player_vitals_synced",
+                            "req_id": req_id,
+                            "payload": {
+                                "character_id": str(session.character_id),
+                                "skill_code": skill_code,
+                                "hp_after": skill_result["hp_after"],
+                                "max_hp": skill_result["max_hp"],
+                                "mp_after": skill_result["mp_after"],
+                                "max_mp": skill_result["max_mp"],
+                                "stamina_after": skill_result["stamina_after"],
+                                "cooldown_sec": skill_result["cooldown_sec"],
+                            },
+                        },
+                    )
+                    await room.broadcast(
+                        {
+                            "type": "partner_skill_used",
+                            "payload": {
+                                "character_id": str(session.character_id),
+                                "name": session.name,
+                                "skill_code": skill_code,
+                                "region": sk_region,
+                                "floor": sk_floor,
+                                "x": round(session.x, 1),
+                                "y": round(session.y, 1),
+                                "facing": facing,
+                                "weapon_code": sk_equip_map.get("weapon") or "wooden_sword",
+                            },
+                        },
+                        exclude_account_id=account_id,
+                    )
+
+                for heal_ev in skill_result["healed_players"]:
+                    await room.broadcast({"type": "player_healed", "payload": heal_ev})
+
+                for hit_ev in skill_result["hits"]:
+                    await room.broadcast({"type": "mob_damaged", "payload": hit_ev})
+
+                boss_engaged = skill_result.get("boss_engaged")
+                if boss_engaged is not None and boss_engaged.alive:
+                    await _notify_partner_boss_assist(
+                        room,
+                        session,
+                        boss_engaged.name,
+                        boss_engaged.code,
+                        sk_floor,
+                    )
+
+                for kill_ev in skill_result["killed"]:
+                    persisted_rewards = await _persist_action_rewards(kill_ev["rewards_by_character"])
+                    for sess in room.sessions.values():
+                        r_mine = persisted_rewards.get(str(sess.character_id))
+                        if r_mine and r_mine.get("leveled_up"):
+                            sess.max_hp = int(r_mine.get("max_hp", sess.max_hp))
+                            sess.current_hp = int(r_mine.get("current_hp", sess.max_hp))
+                            derived_up = r_mine.get("derived") or {}
+                            if derived_up.get("max_mp"):
+                                sess.max_mp = float(derived_up["max_mp"])
+                                sess.current_mp = sess.max_mp
+                            if derived_up.get("mp_regen"):
+                                sess.mp_regen_rate = float(derived_up["mp_regen"])
+                    kill_payload = {
+                        **kill_ev,
+                        "rewards_by_character": persisted_rewards,
+                    }
+                    if kill_ev["region"] == "ancient_depths" and int(kill_ev["floor"]) >= 1:
+                        floor_cleared = bool(kill_ev.get("zone_cleared", False)) or room.action_combat.is_zone_cleared(
+                            "ancient_depths", int(kill_ev["floor"])
+                        )
+                        if floor_cleared or kill_ev["is_boss"]:
+                            async with AsyncSessionLocal() as db:
+                                if floor_cleared:
+                                    kill_payload["dungeon_progress"] = await dungeon_service.unlock_next_floor(
+                                        db,
+                                        world_id,
+                                        int(kill_ev["floor"]),
+                                    )
+                                if kill_ev["is_boss"]:
+                                    kill_payload["boss_cooldown"] = await dungeon_service.record_boss_defeat(
+                                        db,
+                                        world_id,
+                                        str(kill_ev["code"]),
+                                    )
+                                    room.active_boss_assist = None
                     await room.broadcast({"type": "mob_killed", "payload": kill_payload})
 
             elif event_type == "player_damaged":
@@ -896,7 +1129,13 @@ async def world_websocket_endpoint(
                 async with AsyncSessionLocal() as db:
                     c_res = await db.execute(select(Character).where(Character.id == session.character_id))
                     fresh_char = c_res.scalar_one_or_none() or character
-                    derived_def = stats_service.compute_derived_stats(fresh_char)
+                    def_bonuses = await inventory_service.get_equipment_bonuses(db, fresh_char.id)
+                    derived_def = stats_service.compute_derived_stats(
+                        fresh_char,
+                        weapon_atk=def_bonuses["weapon_atk"],
+                        weapon_matk=def_bonuses["weapon_matk"],
+                        armor_def=def_bonuses["armor_def"],
+                    )
 
                 dmg_res = room.action_combat.process_player_damaged(
                     session=session,
@@ -922,6 +1161,7 @@ async def world_websocket_endpoint(
                         pen = await _persist_soft_death_respawn(session.character_id, session.max_hp, room)
                         session.is_downed = False
                         session.current_hp = session.max_hp
+                        session.current_mp = session.max_mp
                         session.stamina = session.max_stamina
                         session.region = "greenvale_village"
                         session.x = 176.0

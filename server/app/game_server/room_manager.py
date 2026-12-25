@@ -23,9 +23,13 @@ class PlayerSession:
     facing: str = "down"
     is_moving: bool = False
     last_move_ts: float = field(default_factory=time.monotonic)
-    # State Real-Time Action Combat (AC-004 & AC-005)
+    # State Real-Time Action Combat (AC-004, AC-005, AC-010)
     max_hp: int = 120
     current_hp: int = 120
+    max_mp: float = 74.0
+    current_mp: float = 74.0
+    mp_regen_rate: float = 6.25
+    int_stat: int = 5
     max_stamina: float = 100.0
     stamina: float = 100.0
     is_downed: bool = False
@@ -35,6 +39,11 @@ class PlayerSession:
     last_attack_ts: float = 0.0
     last_hurt_ts: float = 0.0
     last_stamina_ts: float = field(default_factory=time.monotonic)
+    last_mp_ts: float = field(default_factory=time.monotonic)
+    last_mp_cast_ts: float = 0.0
+    skill_cooldowns: dict[str, float] = field(default_factory=dict)
+    pending_fireball_until: float = 0.0
+    pending_fireball_hits_left: int = 0
     dungeon_floor: int = 1
     return_region: str | None = None
     return_x: float | None = None
@@ -54,6 +63,9 @@ class PlayerSession:
             "is_moving": self.is_moving,
             "current_hp": self.current_hp,
             "max_hp": self.max_hp,
+            "current_mp": round(self.current_mp, 1),
+            "max_mp": round(self.max_mp, 1),
+            "mp_regen_rate": round(self.mp_regen_rate, 2),
             "stamina": round(self.stamina, 1),
             "is_downed": self.is_downed,
             "dungeon_floor": self.dungeon_floor,

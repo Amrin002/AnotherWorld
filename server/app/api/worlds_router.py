@@ -20,7 +20,7 @@ from app.db.session import get_db
 from app.game_server.room_manager import room_manager
 from app.models.account import Account
 from app.models.character import Character
-from app.services import stats_service, world_service
+from app.services import inventory_service, stats_service, world_service
 
 router = APIRouter(prefix="/api/v1/worlds", tags=["Worlds & Characters"])
 
@@ -83,12 +83,20 @@ async def list_my_worlds_endpoint(
     return [WorldSummary(**item) for item in items]
 
 
-def _serialize_character(character: Character) -> CharacterPublic:
-    """Mengonversi model Character menjadi CharacterPublic lengkap dengan statistik turunan."""
-    derived = stats_service.compute_derived_stats(character)
+async def _serialize_character(db: AsyncSession, character: Character) -> CharacterPublic:
+    """Mengonversi model Character menjadi CharacterPublic lengkap dengan bonus equipment & EXP Lv.50."""
+    bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
+    derived = stats_service.compute_derived_stats(
+        character,
+        weapon_atk=bonuses["weapon_atk"],
+        weapon_matk=bonuses["weapon_matk"],
+        armor_def=bonuses["armor_def"],
+    )
     data = CharacterPublic.model_validate(character)
     data.max_hp = int(derived["max_hp"])
-    data.exp_to_next_level = stats_service.exp_required_for_next_level(character.level)
+    data.exp_to_next_level = stats_service.exp_required_for_next_level(
+        character.level, use_mvp_cap=False
+    )
     data.derived = DerivedStats(**derived)
     return data
 
@@ -112,7 +120,7 @@ async def create_character_endpoint(
         name=body.name,
         customization=body.customization.model_dump(),
     )
-    return _serialize_character(character)
+    return await _serialize_character(db, character)
 
 
 @router.get("/{world_id}/character", response_model=CharacterPublic)
@@ -123,7 +131,7 @@ async def get_character_endpoint(
 ) -> CharacterPublic:
     """Mengambil detail karakter milik akun pada dunia tertentu."""
     character = await world_service.get_character(db, world_id, current_account)
-    return _serialize_character(character)
+    return await _serialize_character(db, character)
 
 
 @router.post(
@@ -146,12 +154,32 @@ async def allocate_stats_endpoint(
         int_add=body.int_stat,
         luk_add=body.luk,
     )
+    bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
+    derived_full = stats_service.compute_derived_stats(
+        character,
+        weapon_atk=bonuses["weapon_atk"],
+        weapon_matk=bonuses["weapon_matk"],
+        armor_def=bonuses["armor_def"],
+    )
+    character.current_hp = min(int(character.current_hp), int(derived_full["max_hp"]))
     await db.commit()
     await db.refresh(character)
+
+    room = room_manager.rooms.get(world_id)
+    if room is not None:
+        session = room.sessions.get(current_account.id)
+        if session is not None:
+            session.int_stat = int(character.int_stat)
+            session.max_hp = int(derived_full["max_hp"])
+            session.current_hp = min(session.max_hp, int(character.current_hp))
+            session.max_mp = float(derived_full.get("max_mp", session.max_mp))
+            session.current_mp = min(session.max_mp, session.current_mp)
+            session.mp_regen_rate = float(derived_full.get("mp_regen", session.mp_regen_rate))
+
     return AllocateStatsResponse(
         stat_points_remaining=result["stat_points_remaining"],
         stats=result["stats"],
-        derived=DerivedStats(**result["derived"]),
+        derived=DerivedStats(**derived_full),
     )
 
 
@@ -186,4 +214,4 @@ async def update_customization_endpoint(
             exclude_account_id=current_account.id,
         )
 
-    return _serialize_character(character)
+    return await _serialize_character(db, character)

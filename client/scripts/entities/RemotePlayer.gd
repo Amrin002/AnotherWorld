@@ -23,6 +23,7 @@ var _anim_timer: float = 0.0
 var _dust_timer: float = 0.0
 var _step_frame: int = 0
 var _attack_anim_timer: float = 0.0
+var _spin_anim_timer: float = 0.0
 var _revive_zone: Node2D = null
 var _weapon_pivot: Node2D = null
 var _weapon_sprite: Sprite2D = null
@@ -50,7 +51,7 @@ func _ready() -> void:
 			var a := float(i) * TAU / 10.0
 			pts.append(Vector2(cos(a) * 6.5, sin(a) * 2.6))
 		shadow.polygon = pts
-		shadow.position = Vector2(0, 12.5)
+		shadow.position = Vector2(0, 1.5)
 		shadow.z_index = -1
 		add_child(shadow)
 	if sprite != null:
@@ -59,7 +60,7 @@ func _ready() -> void:
 		sprite.vframes = 10
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.modulate = Color.WHITE
-	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.72)
+	var rig := WeaponVisualHelper.create_weapon_rig(self, _weapon_code, 0.68)
 	_weapon_pivot = rig["pivot"] as Node2D
 	_weapon_sprite = rig["sprite"] as Sprite2D
 	GameState.partner_appearance_changed.connect(_on_partner_appearance_changed)
@@ -178,6 +179,38 @@ func play_attack_animation(atk_facing: String, weapon_code: String = "") -> void
 	_spawn_remote_slash_vfx(_facing_to_vec(facing))
 
 
+func play_skill_animation(skill_code: String, skill_facing: String, weapon_code: String = "") -> void:
+	if is_downed:
+		return
+	if not skill_facing.is_empty():
+		facing = skill_facing
+	if not weapon_code.is_empty():
+		set_weapon_code(weapon_code)
+	var f_dir := _facing_to_vec(facing)
+	match skill_code:
+		"whirlwind":
+			_spin_anim_timer = 0.28
+			_attack_anim_timer = ATTACK_ANIM_SEC
+			_spawn_remote_whirlwind_vfx()
+			if AudioManager.has_method("play_named_sfx"):
+				AudioManager.play_named_sfx("whirlwind")
+		"fireball":
+			_attack_anim_timer = 0.20
+			var host := get_parent()
+			if host != null:
+				PlayerProjectile.spawn_fireball(host, position + (f_dir * 10.0) + Vector2(0, -4.0), f_dir, 0, false, facing, true)
+			if AudioManager.has_method("play_named_sfx"):
+				AudioManager.play_named_sfx("fireball")
+		"healing_light":
+			_spawn_remote_healing_light_vfx()
+			if AudioManager.has_method("play_named_sfx"):
+				AudioManager.play_named_sfx("heal")
+		_:
+			play_attack_animation(facing, weapon_code)
+	_refresh_sprite()
+	_update_weapon_animation(0.0)
+
+
 func _facing_to_vec(f: String) -> Vector2:
 	match f:
 		"up":
@@ -192,6 +225,9 @@ func _facing_to_vec(f: String) -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(target_position, minf(1.0, delta * INTERPOLATION_SPEED))
+
+	if _spin_anim_timer > 0.0:
+		_spin_anim_timer = maxf(0.0, _spin_anim_timer - delta)
 
 	if _attack_anim_timer > 0.0:
 		_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
@@ -233,7 +269,13 @@ func _update_weapon_animation(delta: float) -> void:
 		_weapon_pivot.visible = false
 		return
 	_weapon_pivot.visible = true
-	if _attack_anim_timer > 0.0:
+	if _spin_anim_timer > 0.0:
+		var p := 1.0 - (_spin_anim_timer / 0.28)
+		_weapon_pivot.scale = Vector2(1.0, 1.0)
+		_weapon_pivot.position = Vector2(0.0, -3.0)
+		_weapon_pivot.rotation = p * TAU * 1.35
+		WeaponVisualHelper.set_weapon_depth(_weapon_pivot, false)
+	elif _attack_anim_timer > 0.0:
 		var progress := 1.0 - (_attack_anim_timer / ATTACK_ANIM_SEC)
 		WeaponVisualHelper.update_player_swing_pose(_weapon_pivot, _facing_to_vec(facing), progress, 2.55)
 	else:
@@ -259,7 +301,7 @@ func _spawn_remote_slash_vfx(f_dir: Vector2) -> void:
 		Vector2(4, -5),
 	])
 	slash.color = WeaponVisualHelper.get_trail_color(_weapon_code, Color(0.68, 0.92, 1.0, 0.80))
-	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
+	slash.position = position + (f_dir * 10.0) + Vector2(0, -4.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
 	slash.z_index = 0
@@ -269,6 +311,52 @@ func _spawn_remote_slash_vfx(f_dir: Vector2) -> void:
 	tw.tween_property(slash, "scale", Vector2(1.18, 1.12), 0.14)
 	tw.parallel().tween_property(slash, "modulate:a", 0.0, 0.16)
 	tw.tween_callback(slash.queue_free)
+
+
+func _spawn_remote_whirlwind_vfx() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(18):
+		var a := float(i) * TAU / 18.0
+		pts.append(Vector2(cos(a) * 42.0, sin(a) * 32.0))
+	ring.polygon = pts
+	var base_col := WeaponVisualHelper.get_trail_color(_weapon_code, Color(0.68, 0.92, 1.0, 0.80))
+	ring.color = Color(base_col.r, base_col.g, base_col.b, 0.48)
+	ring.position = position + Vector2(0, -3.0)
+	ring.scale = Vector2(0.42, 0.42)
+	ring.z_index = 4
+	host.add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2(1.08, 1.08), 0.16)
+	tw.parallel().tween_property(ring, "rotation", PI * 0.9, 0.24)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
+	tw.tween_callback(ring.queue_free)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -3.0), base_col, 8)
+
+
+func _spawn_remote_healing_light_vfx() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var a := float(i) * TAU / 16.0
+		pts.append(Vector2(cos(a) * 44.0, sin(a) * 34.0))
+	ring.polygon = pts
+	ring.color = Color(0.54, 1.0, 0.78, 0.48)
+	ring.position = position + Vector2(0, -2.0)
+	ring.scale = Vector2(0.35, 0.35)
+	ring.z_index = 4
+	host.add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2(1.12, 1.12), 0.28)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.36)
+	tw.tween_callback(ring.queue_free)
+	MapVisualHelper.spawn_pixel_burst(host, position + Vector2(0, -4.0), Color(0.62, 1.0, 0.80), 9)
 
 
 func _spawn_footstep_dust() -> void:
@@ -281,7 +369,7 @@ func _spawn_footstep_dust() -> void:
 	puff.vframes = 1
 	puff.frame = 0
 	puff.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	puff.position = position + Vector2(randf_range(-2.5, 2.5), 2.5)
+	puff.position = position + Vector2(randf_range(-2.5, 2.5), 1.5)
 	puff.scale = Vector2(0.8, 0.8)
 	puff.modulate = Color(0.85, 0.95, 1.0, 0.65)
 	puff.z_index = -1

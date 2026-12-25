@@ -11,6 +11,7 @@ var splash_radius: float = 34.0
 var max_lifetime: float = 1.15
 var tint: Color = Color(1.0, 0.48, 0.16)
 var facing_name: String = "right"
+var visual_only: bool = false
 
 var _age: float = 0.0
 var _trail_timer: float = 0.0
@@ -23,7 +24,8 @@ static func spawn_fireball(
 	dir: Vector2,
 	dmg: int,
 	crit: bool,
-	facing_str: String
+	facing_str: String,
+	is_visual_only: bool = false
 ) -> PlayerProjectile:
 	var proj := PlayerProjectile.new()
 	proj.position = start_pos
@@ -31,6 +33,7 @@ static func spawn_fireball(
 	proj.damage = maxi(6, dmg)
 	proj.is_crit = crit
 	proj.facing_name = facing_str
+	proj.visual_only = is_visual_only
 	parent_node.add_child(proj)
 	return proj
 
@@ -93,38 +96,41 @@ func _explode(direct_enemy: Node2D) -> void:
 	var mob_positions: Dictionary = {}
 	var hit_any := false
 
-	for node in get_tree().get_nodes_in_group("action_enemies"):
-		if not is_instance_valid(node) or not (node is Node2D):
-			continue
-		if node.has_method("is_alive") and not bool(node.call("is_alive")):
-			continue
-		var enemy := node as Node2D
-		var enemy_rad := float(enemy.get("hit_radius")) if enemy.get("hit_radius") != null else 12.0
-		var dist := global_position.distance_to(enemy.global_position)
-		if enemy == direct_enemy or dist <= (splash_radius + enemy_rad):
-			var kb_vec := enemy.global_position - global_position
-			var kb_dir := kb_vec.normalized() if kb_vec.length_squared() > 0.01 else direction
-			var net_id := str(enemy.get("mob_id")) if enemy.get("mob_id") != null else ""
-			if not net_id.is_empty():
-				hit_mob_ids.append(net_id)
-				mob_positions[net_id] = {
-					"x": snappedf(enemy.global_position.x, 0.1),
-					"y": snappedf(enemy.global_position.y, 0.1),
-				}
-			if enemy.has_method("receive_hit"):
-				enemy.call("receive_hit", damage, is_crit, kb_dir, 145.0)
-			hit_any = true
+	if not visual_only:
+		for node in get_tree().get_nodes_in_group("action_enemies"):
+			if not is_instance_valid(node) or not (node is Node2D):
+				continue
+			if node.has_method("is_alive") and not bool(node.call("is_alive")):
+				continue
+			var enemy := node as Node2D
+			var enemy_rad := float(enemy.get("hit_radius")) if enemy.get("hit_radius") != null else 12.0
+			var dist := global_position.distance_to(enemy.global_position)
+			if enemy == direct_enemy or dist <= (splash_radius + enemy_rad):
+				var kb_vec := enemy.global_position - global_position
+				var kb_dir := kb_vec.normalized() if kb_vec.length_squared() > 0.01 else direction
+				var net_id := str(enemy.get("mob_id")) if enemy.get("mob_id") != null else ""
+				if not net_id.is_empty():
+					hit_mob_ids.append(net_id)
+					mob_positions[net_id] = {
+						"x": snappedf(enemy.global_position.x, 0.1),
+						"y": snappedf(enemy.global_position.y, 0.1),
+					}
+				if enemy.has_method("receive_hit"):
+					enemy.call("receive_hit", damage, is_crit, kb_dir, 145.0)
+				hit_any = true
 
-	if hit_any and GameState.is_ws_connected:
-		var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
-		NetworkManager.send_player_attack(
-			GameState.current_region,
-			floor_num,
-			facing_name,
-			global_position,
-			hit_mob_ids,
-			mob_positions
-		)
+		if hit_any and GameState.is_ws_connected:
+			var floor_num := GameState.current_dungeon_floor if GameState.current_region == "ancient_depths" else 0
+			NetworkManager.send_player_skill(
+				GameState.current_region,
+				floor_num,
+				"fireball",
+				facing_name,
+				global_position,
+				hit_mob_ids,
+				mob_positions,
+				true
+			)
 
 	var host := get_parent()
 	if host != null:

@@ -929,8 +929,8 @@ class _CharacterPortraitStage extends Control:
 		_weapon_sprite = Sprite2D.new()
 		_weapon_sprite.name = "PreviewWeaponSprite"
 		_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_weapon_sprite.offset = Vector2(6.0, -5.0)
-		_weapon_sprite.scale = Vector2(2.15, 2.15)
+		_weapon_sprite.offset = Vector2(5.5, -4.5)
+		_weapon_sprite.scale = Vector2(2.05, 2.05)
 		_weapon_pivot.add_child(_weapon_sprite)
 
 	func _draw() -> void:
@@ -1001,29 +1001,29 @@ class _CharacterPortraitStage extends Control:
 	func _apply_weapon_pose(bob_px: float) -> void:
 		if _weapon_pivot == null or _hero_sprite == null:
 			return
-		var hand_y := 71.0 + bob_px
+		var hand_y := 74.5 + bob_px
 		match _facing:
 			"right":
-				_weapon_pivot.position = Vector2(76.5, hand_y)
+				_weapon_pivot.position = Vector2(69.0, hand_y)
 				_weapon_pivot.scale = Vector2(1.0, 1.0)
 				_weapon_pivot.rotation = 0.28
 				if _weapon_pivot.get_index() < _hero_sprite.get_index():
 					move_child(_weapon_pivot, _hero_sprite.get_index())
 			"left":
-				_weapon_pivot.position = Vector2(49.5, hand_y)
+				_weapon_pivot.position = Vector2(57.0, hand_y)
 				_weapon_pivot.scale = Vector2(-1.0, 1.0)
 				_weapon_pivot.rotation = -0.28
 				if _weapon_pivot.get_index() < _hero_sprite.get_index():
 					move_child(_weapon_pivot, _hero_sprite.get_index())
 			"up":
-				_weapon_pivot.position = Vector2(76.5, hand_y - 3.0)
+				_weapon_pivot.position = Vector2(72.0, hand_y - 3.0)
 				_weapon_pivot.scale = Vector2(1.0, 1.0)
-				_weapon_pivot.rotation = -0.15
+				_weapon_pivot.rotation = -0.18
 				if _weapon_pivot.get_index() > _hero_sprite.get_index():
 					move_child(_weapon_pivot, _hero_sprite.get_index())
 			_:
-				_weapon_pivot.position = Vector2(76.5, hand_y + 1.5)
+				_weapon_pivot.position = Vector2(72.0, hand_y)
 				_weapon_pivot.scale = Vector2(1.0, 1.0)
-				_weapon_pivot.rotation = 1.12
+				_weapon_pivot.rotation = 0.72
 				if _weapon_pivot.get_index() < _hero_sprite.get_index():
 					move_child(_weapon_pivot, _hero_sprite.get_index())

@@ -10,7 +10,7 @@ size = Vector2(768, 16)
 size = Vector2(16, 512)
 
 [sub_resource type="RectangleShape2D" id="Rect_HouseBody"]
-size = Vector2(90, 48)
+size = Vector2(88, 38)
 
 [node name="GreenvaleVillage" type="Node2D"]
 script = ExtResource("1_village")
@@ -68,15 +68,15 @@ color = Color(0.39, 0.24, 0.14, 1)
 
 [node name="HouseSign" type="Label" parent="SharedHouse"]
 offset_left = -46.0
-offset_top = -54.0
+offset_top = -66.0
 offset_right = 46.0
-offset_bottom = -42.0
+offset_bottom = -54.0
 theme_override_font_sizes/font_size = 7
 text = "Rumah Bersama"
 horizontal_alignment = 1
 
 [node name="HouseCollision" type="CollisionShape2D" parent="SharedHouse"]
-position = Vector2(0, -4)
+position = Vector2(0, 6)
 shape = SubResource("Rect_HouseBody")
 
 [node name="FarmSign" type="Label" parent="."]

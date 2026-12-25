@@ -434,6 +434,31 @@ func send_player_attack(
 	})
 
 
+func send_player_skill(
+	region: String,
+	floor_num: int,
+	skill_code: String,
+	facing: String,
+	pos: Vector2,
+	target_mob_ids: Array = [],
+	mob_positions: Dictionary = {},
+	impact_only: bool = false
+) -> void:
+	if not GameState.is_ws_connected or skill_code.is_empty():
+		return
+	send_ws_event("player_skill", {
+		"region": region,
+		"floor": floor_num,
+		"skill_code": skill_code,
+		"facing": facing,
+		"x": snappedf(pos.x, 0.1),
+		"y": snappedf(pos.y, 0.1),
+		"target_mob_ids": target_mob_ids,
+		"mob_positions": mob_positions,
+		"impact_only": impact_only,
+	})
+
+
 func send_player_damaged(region: String, mob_id: String) -> void:
 	if not GameState.is_ws_connected or mob_id.is_empty():
 		return
@@ -553,6 +578,12 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_world_mobs_sync(payload)
 		"partner_attacked":
 			GameState.apply_partner_attacked(payload)
+		"partner_skill_used":
+			GameState.apply_partner_skill_used(payload)
+		"player_healed":
+			GameState.apply_player_healed_sync(payload)
+		"player_vitals_synced":
+			GameState.apply_player_vitals_synced(payload)
 		"mob_damaged":
 			GameState.apply_mob_damaged(payload)
 		"mob_killed":
