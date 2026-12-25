@@ -20,6 +20,7 @@ const REMOTE_PLAYER_SCENE: PackedScene = preload("res://scenes/entities/RemotePl
 const STATUS_MODAL_SCENE: PackedScene = preload("res://scenes/ui/CharacterStatusModal.tscn")
 const INVENTORY_MODAL_SCENE: PackedScene = preload("res://scenes/ui/InventoryModal.tscn")
 const SHOP_MODAL_SCENE: PackedScene = preload("res://scenes/ui/ShopModal.tscn")
+const QUEST_MODAL_SCENE: PackedScene = preload("res://scenes/ui/QuestLogModal.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/ui/DialogueBox.tscn")
 const JOIN_TOAST_SCENE: PackedScene = preload("res://scenes/ui/JoinBattleToast.tscn")
 const TOUCH_CONTROLS_SCENE: PackedScene = preload("res://scenes/ui/TouchControls.tscn")
@@ -39,6 +40,7 @@ var _inventory_modal: Control = null
 var _shop_modal: Control = null
 var _barn_modal: Control = null
 var _housing_modal: Control = null
+var _quest_modal: Control = null
 var _dialogue_box: PanelContainer = null
 var _tetua_line_idx: int = 0
 var _farm_plots_by_coord: Dictionary = {}
@@ -81,6 +83,7 @@ func _ready() -> void:
 	GameState.player_revived_synced.connect(_on_partner_revived)
 	GameState.animals_changed.connect(_on_animals_changed)
 	GameState.housing_changed.connect(_on_housing_changed)
+	GameState.quests_updated.connect(_on_quests_updated)
 
 	_apply_initial_hud()
 	_setup_mvp_hud()
@@ -121,13 +124,14 @@ func _is_any_modal_open() -> bool:
 		or (_shop_modal != null and _shop_modal.visible)
 		or (_barn_modal != null and _barn_modal.visible)
 		or (_housing_modal != null and _housing_modal.visible)
+		or (_quest_modal != null and _quest_modal.visible)
 		or (_dialogue_box != null and _dialogue_box.visible)
 	)
 
 
 func _close_any_open_modal() -> bool:
 	var closed_any := false
-	for m in [_status_modal, _inventory_modal, _shop_modal, _barn_modal, _housing_modal, _dialogue_box]:
+	for m in [_status_modal, _inventory_modal, _shop_modal, _barn_modal, _housing_modal, _quest_modal, _dialogue_box]:
 		if m != null and m.visible:
 			m.visible = false
 			closed_any = true
@@ -686,7 +690,11 @@ func _setup_interactables() -> void:
 		24.0,
 		"Toko Pak Budi",
 		_on_open_shop,
-		Vector2(0, -34)
+		Vector2(0, -34),
+		func() -> String:
+			if GameState.get_pending_quest_count_for_npc("pak_budi") > 0:
+				return "Toko Pak Budi (!)"
+			return "Toko Pak Budi"
 	)
 	InteractableZoneScript.create_zone(
 		self,
@@ -707,7 +715,11 @@ func _setup_interactables() -> void:
 		24.0,
 		"Bicara Tetua Sari",
 		_on_talk_tetua_sari,
-		Vector2(0, -34)
+		Vector2(0, -34),
+		func() -> String:
+			if GameState.get_pending_quest_count_for_npc("tetua_sari") > 0:
+				return "Tetua Sari (!)"
+			return "Bicara Tetua Sari"
 	)
 	InteractableZoneScript.create_zone(
 		self,
@@ -830,6 +842,11 @@ func _on_talk_villager(npc: VillageNPC) -> void:
 
 func _on_talk_tetua_sari() -> void:
 	_close_any_open_modal()
+	if AudioManager.has_method("play_named_sfx"):
+		AudioManager.play_named_sfx("interact")
+	if _quest_modal != null and _quest_modal.has_method("open_for_npc"):
+		_quest_modal.open_for_npc("tetua_sari")
+		return
 	var phase := str(GameState.world_clock.get("phase", "day")).to_lower()
 	var line := ""
 	if phase == "night" and (_tetua_line_idx % 2 == 0):
@@ -839,8 +856,6 @@ func _on_talk_tetua_sari() -> void:
 	else:
 		line = TETUA_SARI_LINES[_tetua_line_idx % TETUA_SARI_LINES.size()]
 	_tetua_line_idx += 1
-	if AudioManager.has_method("play_named_sfx"):
-		AudioManager.play_named_sfx("interact")
 	if _dialogue_box != null and _dialogue_box.has_method("show_dialogue"):
 		_dialogue_box.show_dialogue("Tetua Sari (Penjaga Desa)", line)
 
@@ -989,6 +1004,8 @@ func _setup_mvp_hud() -> void:
 	_shop_modal = SHOP_MODAL_SCENE.instantiate()
 	_shop_modal.visible = false
 	hud.add_child(_shop_modal)
+	if _shop_modal.has_signal("open_quests_requested"):
+		_shop_modal.open_quests_requested.connect(_on_open_quests_for_npc)
 
 	_barn_modal = BarnModalScript.new()
 	_barn_modal.visible = false
@@ -997,6 +1014,10 @@ func _setup_mvp_hud() -> void:
 	_housing_modal = HousingUpgradeModalScript.new()
 	_housing_modal.visible = false
 	hud.add_child(_housing_modal)
+
+	_quest_modal = QUEST_MODAL_SCENE.instantiate()
+	_quest_modal.visible = false
+	hud.add_child(_quest_modal)
 
 	_dialogue_box = DIALOGUE_BOX_SCENE.instantiate()
 	_dialogue_box.visible = false
@@ -1023,13 +1044,14 @@ func _setup_mvp_hud() -> void:
 	bar.offset_right = -6.0
 	bar.offset_top = -22.0
 	bar.offset_bottom = -4.0
-	bar.add_theme_constant_override("separation", 4)
+	bar.add_theme_constant_override("separation", 3)
 	hud.add_child(bar)
 
 	var buttons := [
 		{"text": "Status", "cb": _on_open_status},
 		{"text": "Tas", "cb": _on_open_inventory},
 		{"text": "Toko", "cb": _on_open_shop},
+		{"text": "Misi", "cb": _on_open_quests},
 		{"text": "Kandang", "cb": _on_open_barn},
 		{"text": "Rumah", "cb": _on_enter_house},
 		{"text": "Hutan", "cb": _on_enter_forest},
@@ -1093,6 +1115,42 @@ func _on_open_housing_upgrade() -> void:
 		_housing_modal.open_and_refresh()
 	else:
 		_housing_modal.visible = false
+
+
+func _on_open_quests() -> void:
+	var should_show := not _quest_modal.visible
+	_close_any_open_modal()
+	if should_show and _quest_modal.has_method("open_for_npc"):
+		_quest_modal.open_for_npc("")
+	else:
+		_quest_modal.visible = false
+
+
+func _on_open_quests_for_npc(npc_key: String) -> void:
+	_close_any_open_modal()
+	if _quest_modal != null and _quest_modal.has_method("open_for_npc"):
+		_quest_modal.open_for_npc(npc_key)
+
+
+func _on_quests_updated(payload: Dictionary) -> void:
+	var actor := str(payload.get("actor_name", ""))
+	var self_name := str(GameState.self_character.get("name", ""))
+	if actor.is_empty() or actor == self_name:
+		return
+	var act := str(payload.get("action", ""))
+	var q_title := str(payload.get("title", "Misi"))
+	if hint_label != null:
+		if act == "started":
+			hint_label.text = "%s menerima misi bersama: %s" % [actor, q_title]
+		elif act == "completed":
+			hint_label.text = "%s menyelesaikan misi '%s'! Cek Buku Misi & Lore." % [actor, q_title]
+	if player != null and act == "completed":
+		MapVisualHelper.spawn_world_floating_text(
+			ysort_entities,
+			player.global_position + Vector2(0, -24),
+			"Misi Selesai! ★",
+			Color(1.0, 0.88, 0.42)
+		)
 
 
 func _on_enter_house() -> void:

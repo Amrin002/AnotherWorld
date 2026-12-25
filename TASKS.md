@@ -1,7 +1,7 @@
 # Task Tracker & Tickets — Project Another World
 
 **Workflow Resmi:** `DISCUSS` → `SPECIFY` → `DOCUMENT` → `CREATE TICKETS` → `IMPLEMENT` → `TEST` → `REVIEW` → `UPDATE DOCUMENTATION`  
-**Tahap Aktif Saat Ini:** ✅ **Fase 12 `I-007` (`I-007A`–`I-007D`): Sinkronisasi Tampilan Karakter, Katalog Dinamis Toko/Crafting, & Integration Testing (`IMPLEMENTED — Belum Tes`, Fase 12 kini `6/7`, sisa `I-004`)** — Fase 16 (`6/6` Belum Tes: `V-001`–`V-006`), Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
+**Tahap Aktif Saat Ini:** ✅ **Fase 12 (`v1.3` — `7/7` — 100% Selesai Diimplementasikan, Menunggu Tes Lokal: `I-001`–`I-007`, terbaru `I-004` `QuestLogModal` & Integrasi Dialog Quest NPC ke Server)** — Fase 16 (`6/6` Belum Tes: `V-001`–`V-006`), Fase 15 (`3/5` Belum Tes: `AC-006`–`AC-008`, sisa `AC-009`–`AC-010`), Fase 14 (`3 DONE`: `AC-001`, `AC-002`, `AC-004`; `2 Belum Tes`: `AC-003`, `AC-005`), Fase 11 (`3 DONE`: `B-002`, `B-003`, `B-006`; `2 Belum Tes`: `B-005`, `B-007`; `2 Mencari Aset`: `B-001`, `B-004`), Fase 13 (`0/4`, Grafis `G-001`–`G-004` ditunda).
 
 ---
 
@@ -566,7 +566,7 @@
 
 ---
 
-## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — 6/7 Selesai Diimplementasikan)
+## Fase 12 — Integrasi Server ↔ Klien & Kelengkapan Gameplay (`[v1.3]` — ✅ 7/7 Selesai Diimplementasikan)
 
 ### 🔴 Prioritas Tinggi — Alur Main Inti (✅ 3/3 Selesai Diimplementasikan)
 
@@ -599,11 +599,18 @@
 ### 🟡 Prioritas Menengah — Fitur Backend v1.0 ke UI Godot
 
 #### `I-004` — UI `QuestLogModal` & Integrasi Dialog Quest NPC ke Server (`quest_router.py`)
-* **Status:** `TODO`
+* **Status:** `IMPLEMENTED (Belum Tes)`
 * **Prioritas:** `🟡 MENENGAH`
 * **Temuan Audit:** Endpoint `/quests/catalog`, `/quests/start`, `/quests/complete` dan 3 quest cerita di `quests.json` sudah siap di server, tetapi Godot belum memiliki `QuestLogModal.tscn` dan dialog *Tetua Sari* masih menggunakan teks statis lokal.
-* **Kriteria Selesai:**
-  * Pemain dapat melihat daftar quest aktif/selesai di `QuestLogModal`, menerima quest dari *Pak Budi* / *Tetua Sari*, dan mengklaim hadiah EXP, Gold, serta catatan *lore* dari server.
+* **Implementasi:**
+  * **Backend (`server/`):**
+    * `services/quest_service.py`: Menambahkan `list_world_quests()` (status per-dunia `available`/`active`/`completed`, pemetaan `npc_key`, serta *gating* catatan *lore* agar hanya terbuka setelah misi selesai) dan melengkapi payload `complete_quest()` dengan `title`, `level`, `exp`, `exp_to_next_level`, `stat_points`, & `derived`.
+    * `api/quest_router.py` & `game_server/ws_router.py`: Menambahkan validasi format `quest_code` ketat (`^[a-z0-9_]+$`), mengembalikan `world_quests` di `GET /quests/catalog`, mengunci baris `Character` (`SELECT ... FOR UPDATE`) saat klaim hadiah (anti-double-claim & anti-race-condition co-op), menyertakan snapshot awal `quests` di `world_joined`, serta menyiarkan event real-time `quests_updated` ke `WorldRoom` saat salah satu pemain memulai atau menyelesaikan misi.
+    * `tests/test_quests.py`: Memperluas pengujian untuk `list_world_quests()`, *lore gating*, validasi `QuestActionRequest`, dan siaran WebSocket co-op `quests_updated`.
+  * **Klien Godot (`client/`):**
+    * `NetworkManager.gd` & `GameState.gd`: Menambahkan helper REST `get_quests_catalog`, `start_quest`, `complete_quest`, handler WS `quests_updated`, sinkronisasi hadiah EXP/Level/Stat/Gold (`apply_quest_completion_rewards`), serta fallback penuh Mode Offline untuk ke-3 misi utama.
+    * `QuestLogModal.tscn` & `QuestLogModal.gd`: Membuat UI **Buku Misi & Lore** bergaya perkamen & kayu berukir (`CozyUiThemeHelper`) dengan panggung potret *Tetua Sari* & *Pak Budi*, balon dialog responsif, tab **`Semua` / `Aktif` / `Lore`**, tombol **`Terima Misi`** & **`Klaim Hadiah`**, serta dukungan `ESC` dan sinkronisasi co-op instan.
+    * `GreenvaleVillage.gd` & `ShopModal.gd`: Menambahkan tombol **`Misi`** di bilah HUD desa, mendaftarkan `_quest_modal` pada pengecekan modal (otomatis menyembunyikan `ActionCombatHUD`), menghubungkan interaksi `[E]` *Tetua Sari* langsung ke misi miliknya, menambahkan pintasan **`Misi (!)`** di Toko *Pak Budi* serta indikator `(!)` dinamis pada prompt interaksi kedua NPC.
 
 #### `I-005` — Sistem Peternakan Co-op, Offline Progression, & Housing/Farm Upgrades (`BarnModal` + `HousingUpgradeModal`)
 * **Status:** `IMPLEMENTED (Belum Tes)`

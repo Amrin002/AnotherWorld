@@ -308,6 +308,33 @@ func upgrade_housing(world_id: String, target: String) -> Dictionary:
 	)
 
 
+func get_quests_catalog(world_id: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_GET,
+		"/worlds/%s/quests/catalog" % world_id,
+		{},
+		true
+	)
+
+
+func start_quest(world_id: String, quest_code: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/quests/start" % world_id,
+		{"quest_code": quest_code},
+		true
+	)
+
+
+func complete_quest(world_id: String, quest_code: String) -> Dictionary:
+	return await request_json(
+		HTTPClient.METHOD_POST,
+		"/worlds/%s/quests/complete" % world_id,
+		{"quest_code": quest_code},
+		true
+	)
+
+
 # ==============================================================================
 # REAL-TIME WEBSOCKET
 # ==============================================================================
@@ -552,6 +579,8 @@ func _handle_ws_message(raw_text: String) -> void:
 			GameState.apply_economy_updated(payload)
 		"shared_storage_updated":
 			GameState.apply_shared_storage_updated(payload)
+		"quests_updated":
+			GameState.apply_quests_updated(payload)
 		"pong":
 			pass
 		"action_error":

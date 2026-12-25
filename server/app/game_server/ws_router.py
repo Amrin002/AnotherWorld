@@ -17,7 +17,7 @@ from app.game_server.room_manager import PlayerSession, room_manager
 from app.game_server.world_clock import calculate_world_clock
 from app.models.character import Character
 from app.models.world import World, WorldMembership
-from app.services import dungeon_service, farm_service, housing_service, inventory_service, stats_service
+from app.services import dungeon_service, farm_service, housing_service, inventory_service, quest_service, stats_service
 
 router = APIRouter(tags=["WebSocket Game Server"])
 
@@ -248,6 +248,7 @@ async def world_websocket_endpoint(
         farm_plots = await farm_service.list_farm_plots(db, world_id, now_utc)
         animals_snapshot = await housing_service.list_animals(db, world_id, house_level=world.house_level, now_utc=now_utc)
         housing_snapshot = await housing_service.get_housing_status(db, world, now_utc=now_utc)
+        quests_snapshot = await quest_service.list_world_quests(db, world_id)
         dungeon_prog = await dungeon_service.get_or_create_progress(db, world_id)
         equip_map = await inventory_service.list_equipment(db, character.id)
         equip_bonuses = await inventory_service.get_equipment_bonuses(db, character.id)
@@ -318,6 +319,7 @@ async def world_websocket_endpoint(
                 "farm_plots": farm_plots,
                 "animals": animals_snapshot,
                 "housing": housing_snapshot,
+                "quests": quests_snapshot,
                 "dungeon_progress": {
                     "dungeon_code": dungeon_prog.dungeon_code,
                     "highest_floor_unlocked": dungeon_prog.highest_floor_unlocked,

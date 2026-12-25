@@ -32,6 +32,7 @@ signal self_appearance_changed(customization: Dictionary)
 signal partner_appearance_changed(partner_data: Dictionary)
 signal economy_updated(payload: Dictionary)
 signal shared_storage_updated(payload: Dictionary)
+signal quests_updated(payload: Dictionary)
 
 var jwt_token: String = ""
 var account: Dictionary = {}
@@ -93,6 +94,45 @@ var shop_catalog_cache: Array = []
 var recipes_catalog_cache: Dictionary = {}
 var personal_inventory_snapshot: Array = []
 var shared_storage_snapshot: Array = []
+
+# Sistem Quest Utama & Lore Bersama (I-004) + Fallback Offline
+const OFFLINE_QUEST_CATALOG: Array = [
+	{
+		"code": "q1_panen_pertama",
+		"title": "Panen Pertama di Greenvale",
+		"npc_name": "Pak Budi (Pedagang Desa)",
+		"npc_key": "pak_budi",
+		"dialogue_intro": "Selamat datang di Greenvale! Cobalah menanam dan memanen Lobak di kebun rumah kalian. Setelah itu, mampir lagi ke sini ya.",
+		"dialogue_complete": "Hebat! Lobak kalian segar sekali. Ngomong-ngomong, kemarin aku melihat cahaya biru aneh di Hutan Berbisik...",
+		"lore_hint": "Prasasti desa mencatat bahwa dua pengembara dari dunia lain pernah muncul di Greenvale seratus tahun lalu.",
+		"reward_exp": 60,
+		"reward_gold": 50,
+	},
+	{
+		"code": "q2_prasasti_hutan",
+		"title": "Prasasti Cahaya di Hutan Berbisik",
+		"npc_name": "Tetua Sari (Penjaga Desa)",
+		"npc_key": "tetua_sari",
+		"dialogue_intro": "Apakah kalian merasakan getaran aneh sejak tiba di dunia ini? Periksalah prasasti kuno di Whispering Forest bersama rekanmu.",
+		"dialogue_complete": "Simbol pada prasasti itu cocok dengan tanda di gerbang Ancient Depths! Jawaban tentang cara pulang mungkin ada di Lantai 5.",
+		"lore_hint": "Terdapat ukiran: 'Hanya dua jiwa yang melangkah bersama yang dapat membuka segel Penjaga Kuno.'",
+		"reward_exp": 120,
+		"reward_gold": 100,
+	},
+	{
+		"code": "q3_penjaga_lantai_5",
+		"title": "Misteri Penjaga Kuno",
+		"npc_name": "Tetua Sari (Penjaga Desa)",
+		"npc_key": "tetua_sari",
+		"dialogue_intro": "Jika kalian sudah siap, tantanglah Ancient Guardian di Lantai 5 Ancient Depths dan bawa pulang artefak peninggalannya.",
+		"dialogue_complete": "Luar biasa! Artefak ini memancarkan peta menuju lantai terdalam... petualangan sejati kalian baru saja dimulai.",
+		"lore_hint": "Artefak berbisik: 'Gerbang antar dunia tertidur di bawah Lantai 15, dijaga oleh Abyssal Overlord.'",
+		"reward_exp": 250,
+		"reward_gold": 200,
+	},
+]
+var world_quests_snapshot: Array = []
+var offline_quest_statuses: Dictionary = {}  # quest_code -> "available" | "active" | "completed"
 
 # Real-Time Action RPG Combat state (AC-001, AC-002, AC-003, AC-008)
 const MAGIC_MIN_INT: int = 10
@@ -189,6 +229,8 @@ func clear_session() -> void:
 	recipes_catalog_cache = {}
 	personal_inventory_snapshot = []
 	shared_storage_snapshot = []
+	world_quests_snapshot = []
+	offline_quest_statuses = {}
 	reset_action_combat_state()
 
 
@@ -278,6 +320,9 @@ func apply_world_joined(payload: Dictionary) -> void:
 	var housing_data: Variant = payload.get("housing", null)
 	if typeof(housing_data) == TYPE_DICTIONARY and not housing_data.is_empty():
 		apply_housing_updated(housing_data)
+	var quests_data: Variant = payload.get("quests", null)
+	if typeof(quests_data) == TYPE_ARRAY:
+		world_quests_snapshot = (quests_data as Array).duplicate(true)
 	var prog_data: Variant = payload.get("dungeon_progress", null)
 	if typeof(prog_data) == TYPE_DICTIONARY and not prog_data.is_empty():
 		dungeon_progress.merge(prog_data, true)
@@ -1450,5 +1495,132 @@ func offline_craft_recipe(recipe: Dictionary) -> Dictionary:
 		"output_quantity": out_qty,
 		"message": "Berhasil membuat %s x%d (Mode Offline)!" % [str(recipe.get("name", out_code)), out_qty],
 	}
+
+
+# ==============================================================================
+# SISTEM QUEST UTAMA & LORE BERSAMA + FALLBACK OFFLINE (I-004)
+# ==============================================================================
+
+func apply_quests_updated(payload: Dictionary) -> void:
+	var list: Variant = payload.get("quests", payload.get("world_quests", null))
+	if typeof(list) == TYPE_ARRAY:
+		world_quests_snapshot = (list as Array).duplicate(true)
+	quests_updated.emit(payload)
+
+
+func apply_quest_completion_rewards(data: Dictionary) -> void:
+	ensure_self_character_defaults()
+	if data.has("personal_gold"):
+		var pg := maxi(0, int(data["personal_gold"]))
+		self_character["personal_gold"] = pg
+		offline_personal_gold = pg
+	if data.has("level"):
+		var lvl := maxi(1, int(data["level"]))
+		self_character["level"] = lvl
+		offline_level = lvl
+	if data.has("exp"):
+		var ex := maxi(0, int(data["exp"]))
+		self_character["exp"] = ex
+		offline_exp = ex
+	if data.has("exp_to_next_level"):
+		self_character["exp_to_next_level"] = maxi(0, int(data["exp_to_next_level"]))
+	if data.has("stat_points"):
+		self_character["stat_points"] = maxi(0, int(data["stat_points"]))
+	if data.has("derived") and typeof(data["derived"]) == TYPE_DICTIONARY:
+		self_character["derived"] = (data["derived"] as Dictionary).duplicate(true)
+	sync_action_stats_from_character()
+	if int(data.get("levels_gained", 0)) > 0:
+		action_hp = action_max_hp
+		action_mp = action_max_mp
+		action_stamina = action_max_stamina
+		self_character["current_hp"] = action_hp
+		action_stats_changed.emit()
+
+
+func get_quests_view() -> Array:
+	if is_online_world() and not world_quests_snapshot.is_empty():
+		return world_quests_snapshot.duplicate(true)
+	var list: Array = []
+	for raw in OFFLINE_QUEST_CATALOG:
+		var q: Dictionary = (raw as Dictionary).duplicate(true)
+		var code := str(q["code"])
+		var status := str(offline_quest_statuses.get(code, "available"))
+		q["status"] = status
+		q["lore_unlocked"] = (status == "completed")
+		if status != "completed":
+			q["lore_hint"] = ""
+		list.append(q)
+	return list
+
+
+func get_pending_quest_count_for_npc(npc_key: String) -> int:
+	var count := 0
+	for q_var in get_quests_view():
+		if typeof(q_var) != TYPE_DICTIONARY:
+			continue
+		var q := q_var as Dictionary
+		if str(q.get("npc_key", "")) == npc_key and str(q.get("status", "available")) != "completed":
+			count += 1
+	return count
+
+
+func get_total_pending_quests() -> int:
+	var count := 0
+	for q_var in get_quests_view():
+		if typeof(q_var) != TYPE_DICTIONARY:
+			continue
+		if str((q_var as Dictionary).get("status", "available")) != "completed":
+			count += 1
+	return count
+
+
+func offline_start_quest(quest_code: String) -> Dictionary:
+	for raw in OFFLINE_QUEST_CATALOG:
+		var q := raw as Dictionary
+		if str(q["code"]) == quest_code:
+			var cur := str(offline_quest_statuses.get(quest_code, "available"))
+			if cur == "completed":
+				return {"ok": false, "message": "Misi '%s' sudah pernah diselesaikan." % str(q["title"])}
+			offline_quest_statuses[quest_code] = "active"
+			var updated_list := get_quests_view()
+			quests_updated.emit({"action": "started", "quest_code": quest_code, "quests": updated_list})
+			return {
+				"ok": true,
+				"quest_code": quest_code,
+				"title": str(q["title"]),
+				"status": "active",
+				"dialogue_intro": str(q["dialogue_intro"]),
+			}
+	return {"ok": false, "message": "Misi tidak ditemukan."}
+
+
+func offline_complete_quest(quest_code: String) -> Dictionary:
+	for raw in OFFLINE_QUEST_CATALOG:
+		var q := raw as Dictionary
+		if str(q["code"]) == quest_code:
+			var cur := str(offline_quest_statuses.get(quest_code, "available"))
+			if cur == "completed":
+				return {"ok": false, "message": "Hadiah misi '%s' sudah diklaim sebelumnya." % str(q["title"])}
+			offline_quest_statuses[quest_code] = "completed"
+			var exp_g := int(q.get("reward_exp", 0))
+			var gold_g := int(q.get("reward_gold", 0))
+			var rew := grant_action_reward(exp_g, gold_g, false)
+			var updated_list := get_quests_view()
+			quests_updated.emit({"action": "completed", "quest_code": quest_code, "quests": updated_list})
+			return {
+				"ok": true,
+				"quest_code": quest_code,
+				"title": str(q["title"]),
+				"status": "completed",
+				"dialogue_complete": str(q["dialogue_complete"]),
+				"lore_hint": str(q["lore_hint"]),
+				"reward_exp": exp_g,
+				"reward_gold": gold_g,
+				"levels_gained": int(rew.get("levels_gained", 0)),
+				"new_level": int(rew.get("level", offline_level)),
+				"personal_gold": int(self_character.get("personal_gold", offline_personal_gold)),
+			}
+	return {"ok": false, "message": "Misi tidak ditemukan."}
+
 
 
