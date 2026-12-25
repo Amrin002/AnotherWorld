@@ -262,7 +262,7 @@ func _spawn_remote_slash_vfx(f_dir: Vector2) -> void:
 	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
-	slash.z_index = 4
+	slash.z_index = 0
 	host.add_child(slash)
 
 	var tw := slash.create_tween()

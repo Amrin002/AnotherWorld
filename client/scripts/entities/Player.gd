@@ -161,7 +161,7 @@ func _update_weapon_animation(delta: float) -> void:
 		_weapon_pivot.scale = Vector2(1.0, 1.0)
 		_weapon_pivot.position = Vector2(0.0, 8.5)
 		_weapon_pivot.rotation = p * TAU * 1.35
-		_weapon_pivot.z_index = 4
+		WeaponVisualHelper.set_weapon_depth(_weapon_pivot, false)
 	elif _attack_anim_timer > 0.0:
 		var progress := 1.0 - (_attack_anim_timer / ATTACK_ANIM_SEC)
 		WeaponVisualHelper.update_player_swing_pose(_weapon_pivot, _attack_swing_dir, progress, 2.55)
@@ -754,7 +754,7 @@ func _spawn_slash_arc_vfx(f_dir: Vector2) -> void:
 	slash.position = position + (f_dir * 12.0) + Vector2(0, 8.0)
 	slash.rotation = f_dir.angle()
 	slash.scale = Vector2(0.75, 0.75)
-	slash.z_index = 4
+	slash.z_index = 0
 	host.add_child(slash)
 
 	var tw := slash.create_tween()
